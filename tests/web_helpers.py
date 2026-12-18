@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from engine_helpers import NIGHT_EXPRESS, T0
 
@@ -49,6 +49,9 @@ class FakeCatalog:
         if self.title is None:
             raise CatalogError("missing title")
         return self.title
+
+    def released_between(self, first: date, last: date) -> list[Candidate]:
+        return []
 
 
 class MutableFinder:

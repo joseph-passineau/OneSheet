@@ -28,6 +28,7 @@ from onesheet.web.companion_view import (
     CompanionOption,
     option_list,
 )
+from onesheet.web.settings_routes import SettingsContext, register_settings_routes
 from onesheet.web.view_parts import PosterUrl
 
 TEMPLATES_FOLDER = Path(__file__).parent / "templates"
@@ -55,6 +56,7 @@ class Context:
     poster_url: PosterUrl
     port: int
     package_version: str
+    settings: SettingsContext
 
 
 def companion_address(tracker: AddressTracker, port: int) -> str | None:
@@ -160,3 +162,4 @@ def register_routes(app: FastAPI, context: Context) -> None:
     _register_event_routes(app, context)
     _register_search_route(app, context)
     _register_pick_routes(app, context)
+    register_settings_routes(app, context.settings)

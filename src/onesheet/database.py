@@ -169,6 +169,14 @@ def _migrate(connection: sqlite3.Connection, current: int) -> None:
             raise
 
 
+def open_memory_database() -> sqlite3.Connection:
+    """Open a fresh in-memory database with the current tables."""
+    connection = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+    connection.execute("PRAGMA secure_delete = ON")
+    _migrate(connection, 0)
+    return connection
+
+
 def open_database(path: Path) -> sqlite3.Connection:
     """Open the SQLite file, creating the folder and upgrading its tables."""
     path = Path(path)

@@ -81,3 +81,6 @@ class SimulatorCatalog:
             if title.kind is kind and title.tmdb_id == tmdb_id:
                 return title
         raise CatalogError("missing simulator title")
+
+    def released_between(self, first: object, last: object) -> list[Candidate]:
+        return []

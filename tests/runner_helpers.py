@@ -143,6 +143,9 @@ class BlockingCatalog:
     def details(self, kind: TitleKind, tmdb_id: int) -> Title:
         raise CatalogError("missing fake title")
 
+    def released_between(self, first: object, last: object) -> list[Candidate]:
+        return []
+
 
 class ExplodingCatalog:
     def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
@@ -150,6 +153,9 @@ class ExplodingCatalog:
 
     def details(self, kind: TitleKind, tmdb_id: int) -> Title:
         raise RuntimeError("catalog blew up")
+
+    def released_between(self, first: object, last: object) -> list[Candidate]:
+        return []
 
 
 def player_entries(at: datetime, player: str, title: str) -> list[Entry]:

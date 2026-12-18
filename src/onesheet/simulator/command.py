@@ -20,10 +20,10 @@ from onesheet.simulator.catalog import SimulatorCatalog
 from onesheet.simulator.routes import add_simulator_routes
 from onesheet.simulator.source import SimulatedSource
 from onesheet.system_time import local_clock
-from onesheet.tmdb import Catalog, TmdbCatalog, create_client
+from onesheet.tmdb import TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import ServiceCatalog, WebOptions, create_app
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,
@@ -82,7 +82,7 @@ def _choose_catalog(
     environment: Mapping[str, str],
     stream: TextIO,
     stack: ExitStack,
-) -> tuple[Catalog, PosterUrl] | None:
+) -> tuple[ServiceCatalog, PosterUrl] | None:
     if not args.real_titles:
         return SimulatorCatalog(), simulator_poster_url
     token = environment.get(TOKEN_ENV)

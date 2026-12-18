@@ -12,7 +12,14 @@ from onesheet.display_format import format_runtime
 from onesheet.engine import EngineState
 from onesheet.now_playing import ManualPick, MatchedPlayback
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.web.view_parts import DEFAULT_PLAYER, SEPARATOR, PosterUrl
+from onesheet.web.view_parts import (
+    DEFAULT_PLAYER,
+    MOVIE_LABEL,
+    SEPARATOR,
+    TV_LABEL,
+    PosterUrl,
+    poster_link,
+)
 
 COMPANION_POSTER_SIZE = "w185"
 UNKNOWN_HEADING_COMPANION = UNKNOWN_HEADING
@@ -28,8 +35,6 @@ ENDS_AROUND = "Ends around {value}"
 TIME_LEFT = "{value} left"
 PICK_HINT = "This changes the display only. It doesn't control your TV."
 NOTHING_PLAYING = "Nothing is playing"
-MOVIE_LABEL = "Movie"
-TV_LABEL = "TV show"
 
 
 class CompanionKind(StrEnum):
@@ -74,9 +79,7 @@ def _title_meta(title: Title) -> str | None:
 
 
 def _poster_link(poster_url: PosterUrl, path: str | None) -> str | None:
-    if path is None or not path.strip():
-        return None
-    return poster_url(path.strip(), COMPANION_POSTER_SIZE)
+    return poster_link(poster_url, path, COMPANION_POSTER_SIZE)
 
 
 def _fact(content_lines: list[tuple[str, str]], label: str) -> str | None:
