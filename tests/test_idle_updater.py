@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from idle_helpers import TODAY, make_history, make_title, release
 from idle_updater_helpers import (
     FIVE_SECONDS,
@@ -148,6 +150,66 @@ def test_a_list_older_than_24_hours_is_fetched_again_but_not_before(
         ("details", TitleKind.MOVIE, 102),
     ]
     assert cache.get_list(COMING_SOON.value, clock.now) == [101, 102]
+
+
+def test_a_missing_title_is_skipped_and_lists_still_refresh(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    history_title = make_title(10, "Removed Film", certification="PG")
+    catalog = FakeCatalog(
+        {
+            (release(1), release(90)): [candidate(101)],
+            (release(-60), TODAY): [],
+        },
+        {(TitleKind.MOVIE, 101): make_title(101, "Film 101", release=release(10))},
+    )
+    chosen = IdleSettings(kinds=(PREVIOUSLY_SHOWN, COMING_SOON))
+    views: list[IdleLists] = []
+    updater, _cache = build_updater(
+        tmp_path,
+        catalog,
+        UpdaterSetup(
+            settings=lambda: chosen,
+            history=lambda: [make_history(history_title)],
+            on_lists=views.append,
+        ),
+    )
+
+    async def scenario() -> None:
+        async with asyncio.timeout(FIVE_SECONDS):
+            for _ in range(3):
+                await updater.refresh()
+
+    with caplog.at_level(logging.WARNING):
+        asyncio.run(scenario())
+    assert ("list", release(1), release(90)) in catalog.calls
+    assert ("details", TitleKind.MOVIE, 101) in catalog.calls
+    assert [title.tmdb_id for title in views[-1].coming_soon] == [101]
+    assert "missing fake title" in caplog.text
+
+
+def test_another_catalog_error_still_stops_the_refresh(tmp_path: Path) -> None:
+    history_title = make_title(10, "History Film")
+    catalog = FakeCatalog(
+        {(release(1), release(90)): [candidate(101)]},
+        error="network down",
+    )
+    chosen = IdleSettings(kinds=(PREVIOUSLY_SHOWN, COMING_SOON))
+    updater, _cache = build_updater(
+        tmp_path,
+        catalog,
+        UpdaterSetup(
+            settings=lambda: chosen,
+            history=lambda: [make_history(history_title)],
+        ),
+    )
+
+    async def scenario() -> None:
+        async with asyncio.timeout(FIVE_SECONDS):
+            await updater.refresh()
+
+    asyncio.run(scenario())
+    assert catalog.calls == [("details", TitleKind.MOVIE, 10)]
 
 
 def test_details_older_than_7_days_are_fetched_again_but_not_before(

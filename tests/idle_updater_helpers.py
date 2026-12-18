@@ -19,7 +19,7 @@ from onesheet.runner import Clock
 from onesheet.settings import IdleSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb_parsing import CatalogError
+from onesheet.tmdb_parsing import CatalogError, CatalogNotFoundError
 
 FIVE_SECONDS = 5.0
 
@@ -93,7 +93,7 @@ class FakeCatalog:
                 raise CatalogError(self.error)
             title = self.titles.get((kind, tmdb_id))
             if title is None:
-                raise CatalogError("missing fake title")
+                raise CatalogNotFoundError("missing fake title")
             return title
         finally:
             self._end()

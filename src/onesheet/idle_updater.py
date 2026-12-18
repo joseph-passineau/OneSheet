@@ -18,7 +18,7 @@ from onesheet.runner import Clock
 from onesheet.settings import IdleKind, IdleSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb_parsing import CatalogError
+from onesheet.tmdb_parsing import CatalogError, CatalogNotFoundError
 
 REFRESH_INTERVAL = timedelta(hours=1)
 RETRY_DELAY = timedelta(minutes=10)
@@ -121,7 +121,11 @@ class IdleUpdater:
     async def _ensure_title(self, kind: TitleKind, tmdb_id: int, now: datetime) -> None:
         if self._title_is_fresh(kind, tmdb_id, now):
             return
-        title = await run_in_daemon(partial(self._catalog.details, kind, tmdb_id))
+        try:
+            title = await run_in_daemon(partial(self._catalog.details, kind, tmdb_id))
+        except CatalogNotFoundError as error:
+            _LOGGER.warning("Skipping missing TMDB title %s %d: %s", kind.value, tmdb_id, error)
+            return
         self._cache.save_title(title, self._config.language, now)
 
     async def _fetch_needed(self, now: datetime) -> None:

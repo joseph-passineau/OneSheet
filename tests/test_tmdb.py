@@ -11,7 +11,7 @@ from tmdb_helpers import TOKEN, json_response, make_catalog
 
 from onesheet.titles import TitleKind
 from onesheet.tmdb import BASE_URL, create_client, poster_url
-from onesheet.tmdb_parsing import CatalogError
+from onesheet.tmdb_parsing import CatalogError, CatalogNotFoundError
 
 API = "/3"
 OK = 200
@@ -218,6 +218,15 @@ def test_tv_details_certification_and_no_runtime(
     assert title.year == TV_YEAR
     assert title.runtime is None
     assert title.certification == expected
+
+
+def test_not_found_raises_a_missing_title_error() -> None:
+    def not_found(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(NOT_FOUND)
+
+    with pytest.raises(CatalogNotFoundError, match="404") as error:
+        make_catalog(not_found).details(TitleKind.MOVIE, 10)
+    assert isinstance(error.value, CatalogError)
 
 
 def test_search_errors_become_catalog_errors() -> None:

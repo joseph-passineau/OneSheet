@@ -13,6 +13,7 @@ from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb_parsing import (
     UNREADABLE_RESPONSE,
     CatalogError,
+    CatalogNotFoundError,
     parse_details,
     parse_search_results,
     wait_seconds,
@@ -26,6 +27,7 @@ ADULT_FILTER = "false"
 FIRST_PAGE = 1
 DISCOVER_PAGE_COUNT = 3
 TOO_MANY_REQUESTS = 429
+NOT_FOUND = 404
 DISCOVER_REGION = "CA"
 DISCOVER_RELEASE_TYPES = "3|2"
 DISCOVER_SORT = "popularity.desc"
@@ -82,6 +84,8 @@ class TmdbCatalog:
             wait = wait_seconds(response.headers.get("Retry-After"))
             self._sleep(wait)
             response = self._send(path, params)
+        if response.status_code == NOT_FOUND:
+            raise CatalogNotFoundError(f"TMDB returned status {response.status_code}")
         if not response.is_success:
             raise CatalogError(f"TMDB returned status {response.status_code}")
         try:

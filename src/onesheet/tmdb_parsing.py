@@ -24,6 +24,10 @@ class CatalogError(Exception):
     """A catalog request failed or returned something unreadable."""
 
 
+class CatalogNotFoundError(CatalogError):
+    """TMDB no longer has the requested title."""
+
+
 def _as_dict(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise CatalogError(UNREADABLE_RESPONSE)
