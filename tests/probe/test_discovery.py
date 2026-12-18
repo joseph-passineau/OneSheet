@@ -46,6 +46,7 @@ class FakePlayer:
         self.connection_listeners: list[object] = []
         self.started_event = threading.Event()
         self.disconnected = False
+        self.disconnect_calls = 0
         self.disconnect_timeout: float | None = None
         self.wait_error: BaseException | None = None
         self.media_controller = FakeMediaController(active)
@@ -64,6 +65,9 @@ class FakePlayer:
             raise self.wait_error
 
     def disconnect(self, timeout: float | None = None) -> None:
+        self.disconnect_calls += 1
+        if not self.started_event.is_set():
+            raise RuntimeError("cannot join thread before it is started")
         self.disconnected = True
         self.disconnect_timeout = timeout
 

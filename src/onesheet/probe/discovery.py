@@ -127,22 +127,33 @@ class PlayerRecorder:
 
     def _start_listening(self, player_id: str, player: Chromecast) -> bool:
         if self._is_stopping():
-            self._disconnect(player)
             return False
         try:
             listen_to_player(player, self._record)
-            with self._lock:
-                stopping = self._stopping
-                if not stopping:
-                    self._players[player_id] = player
-            if stopping:
-                self._disconnect(player)
-                return False
-            player.start()
         except (PyChromecastError, OSError, TimeoutError) as error:
-            self._fail_player(player_id, player, error)
+            if not self._is_stopping():
+                self._record_error(player_id, error)
             return False
-        return True
+        return self._start_player(player_id, player)
+
+    def _start_player(self, player_id: str, player: Chromecast) -> bool:
+        failure: BaseException | None = None
+        stopping = False
+        with self._lock:
+            if self._stopping:
+                return False
+            self._players[player_id] = player
+            try:
+                player.start()
+            except (PyChromecastError, OSError, TimeoutError) as error:
+                failure = error
+                stopping = self._stopping
+                self._players.pop(player_id, None)
+            else:
+                return True
+        if failure is not None and not stopping:
+            self._record_error(player_id, failure)
+        return False
 
     def _fail_player(self, player_id: str, player: Chromecast, error: BaseException) -> None:
         with self._lock:
