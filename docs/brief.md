@@ -24,7 +24,7 @@ Out of scope for version 1: an Android app, sources other than Cast and manual p
 - When TMDB has several posters for the title, the display takes turns between them: up to 5, best rated first, every 10 minutes. They are in the chosen language or have no text. This can be turned off. A title with one poster keeps it until it ends.
 - If several devices play, the most recently started wins.
 - YouTube is ignored, because video titles collide with film names.
-- A manual pick beats Cast until its estimated end, until it is cleared, or until Cast reports a recognized title different from the one it reported when the pick was made.
+- A manual pick beats Cast until its estimated end, until it is cleared, until Cast reports a recognized title different from the one it reported when the pick was made, or until a player that was playing an unknown title at that moment stops.
 - If something is playing but the title is unknown, the idle posters stay up and the companion asks what it is.
 - A title enters history after 10 minutes of play.
 

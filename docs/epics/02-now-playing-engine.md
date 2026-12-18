@@ -1,0 +1,216 @@
+# Epic 02: now playing engine
+
+**Branch:** `epic/02-now-playing-engine`
+
+## Goal
+
+The logic between a player's messages and what the display shows: understand the messages, find the title on TMDB, decide what is Now Playing, and produce the content of the screen. No web page yet.
+
+**Not in this epic:** web pages, the simulator and live connections to players (epic 03); history, idle posters, the rating limit and cycling posters (milestone 3).
+
+## Before starting
+
+- [ ] Epic 01 is reviewed and merged.
+- [ ] The owner has approved this epic, including `httpx` as a runtime dependency and the rule marked **new** in task 5.
+
+## Order
+
+| # | Task | Needs |
+|---|---|---|
+| 1 | [Shared types](#task-1-shared-types) | nothing |
+| 2 | [TMDB client](#task-2-tmdb-client) | 1 |
+| 3 | [Matching](#task-3-matching) | 1 |
+| 4 | [Player tracker](#task-4-player-tracker) | 1 |
+| 5 | [Choosing what is shown](#task-5-choosing-what-is-shown) | 1 |
+| 6 | [Display content](#task-6-display-content) | 5 |
+| 7 | [Whole path and match command](#task-7-whole-path-and-match-command) | 2, 3, 4, 6 |
+
+## Decisions for every task
+
+**Files.** Code goes in `src/onesheet/`, tests in `tests/`, with the same names.
+
+**Plain logic.** Tasks 3 to 6 have no network, disk or clock access. The current time is always an argument. Every `datetime` is aware.
+
+**Dependency.** Add `httpx` with `uv add httpx` in task 2. Add no others.
+
+**The key.** The application uses TMDB's *API Read Access Token*, sent in the `Authorization: Bearer` header. Never use the `api_key` query parameter: it would put the key in URLs, which end up in logs and errors.
+
+**Test data.** Invented titles only, in the style of `docs/mockup/scenarios.js`. Tests never use the network.
+
+## Task 1: shared types
+
+**Goal:** one definition of the things every other task talks about.
+
+**File:** `src/onesheet/titles.py` for the first three, `src/onesheet/playback.py` for the others. Frozen dataclasses and `StrEnum`, with no behaviour except what is described.
+
+| Type | Fields |
+|---|---|
+| `TitleKind` | `MOVIE`, `TV` |
+| `Candidate`: a search result | `kind`, `tmdb_id`, `name`, `original_name`, `year`, `poster_path` |
+| `Title`: a known title | `kind`, `tmdb_id`, `name`, `year`, `runtime`, `certification`, `poster_path` |
+| `ReportedTitle`: what a player said | `name`, `kind`, `year`, `season`, `episode` |
+| `PlaybackState` | `PLAYING`, `PAUSED` |
+| `Playback`: what one player is doing | `player`, `app_name`, `reported`, `state`, `position`, `duration`, `updated_at`, `first_seen_at`, `position_when_first_seen` |
+
+- Everything a player or TMDB may leave out is optional: `year`, `poster_path`, `runtime`, `certification`, `season`, `episode`, `app_name`, `position`, `duration`, `position_when_first_seen`, the `kind` of a `ReportedTitle`, and `reported` itself, which is `None` when the player gives no title.
+- Durations and positions are `timedelta`.
+- `Playback.position_at(now)`: the reported position plus the time since `updated_at` while playing, and just the reported position while paused. Never more than `duration`. `None` if no position is known.
+
+**Done when** tests cover `position_at` while playing, while paused, past the end, and without a position or a duration.
+
+## Task 2: TMDB client
+
+**Goal:** search titles and get their details.
+
+**File:** `src/onesheet/tmdb.py`
+
+`Catalog` is a `Protocol`, so other code can be tested with a fake:
+
+- `search(name, kind)`: returns candidates. `kind` can be `None` for both.
+- `details(kind, tmdb_id)`: returns a `Title`.
+
+`TmdbCatalog` implements it with an `httpx.Client`, received as an argument. A helper creates that client with the base URL `https://api.themoviedb.org/3`, the header and a 10-second timeout.
+
+| Need | Request |
+|---|---|
+| Search movies, TV, or both | `/search/movie`, `/search/tv`, `/search/multi` |
+| Movie details | `/movie/{id}?append_to_response=release_dates` |
+| TV details | `/tv/{id}?append_to_response=content_ratings` |
+
+- **Languages:** search in `en-CA` and `fr-CA`, because apps report titles in either. A title found in both gives two candidates if the names differ, and one if they are the same. Details use the poster language, received as an argument.
+- **Search results:** first page only, without adult titles. `/search/multi` also returns people: skip them. Movies use `title`, `original_title` and `release_date`; TV uses `name`, `original_name` and `first_air_date`. Dates can be empty.
+- **Runtime:** a movie runtime of `0` means unknown. TV shows get `None`.
+- **Certification:** Canada first, then the United States, else `None`. A movie has several releases per country and many have an empty certification: take the theatrical one (type 3) if it has a value, otherwise the first with a value.
+- **Errors:** any network problem, error status or unreadable answer raises `CatalogError` with a short message. The message never contains the request or its headers. After a 429, wait for `Retry-After`, at most 10 seconds, and try once more. The wait is a function received as an argument, so tests don't really wait.
+- `poster_url(path, size)`: builds `https://image.tmdb.org/t/p/{size}{path}`.
+
+**Done when** tests with `httpx.MockTransport` cover each bullet, and one test sets every logger to `DEBUG`, makes a successful and a failed request, and shows that the token appears neither in the logs nor in the exception.
+
+## Task 3: matching
+
+**Goal:** turn a reported title into one TMDB title, or nothing. A wrong poster is worse than none.
+
+**File:** `src/onesheet/matching.py`
+
+`find_match(reported, duration, catalog)` returns a `MatchResult`: the `title` or `None`, the `reason` as a `StrEnum`, and the candidates considered. Follow these steps exactly:
+
+1. Search with the reported name and kind.
+2. Keep candidates whose `name` or `original_name` equals the reported name after normalizing both: lower case (`casefold`), without accents, `&` read as `and`, punctuation read as spaces, repeated spaces merged. No partial or approximate matches.
+3. Merge candidates that are the same title (same kind and identifier).
+4. If a year was reported, drop those more than one year away. Keep those without a year.
+5. If none is left, stop: `NO_MATCH`. If more than 10 are left, stop: `AMBIGUOUS`.
+6. Get the details of each one left.
+7. For movies, if both the reported duration and the runtime are known, drop those that differ by more than 10 minutes. This also rejects trailers and clips.
+8. Exactly one left: `MATCHED`. None: `DURATION_MISMATCH`. Several: `AMBIGUOUS`.
+
+- Never choose by popularity or by the order of the results.
+- A `CatalogError` gives the reason `CATALOG_ERROR`, so the caller can try again later.
+- Log each result once, with the reported title, the reason and the candidates ([0006](../adr/0006-local-diagnostics.md)).
+
+**Done when** tests cover every reason, and: accents, punctuation and `&`; a French name for an English title; a remake settled by the year; a remake settled by the duration; a remake that can't be settled; a movie and a TV show with the same name; a trailer of a real film.
+
+## Task 4: player tracker
+
+**Goal:** turn the raw messages of one player into a `Playback`, without ever keeping an old title.
+
+**File:** `src/onesheet/tracker.py`
+
+`PlayerTracker(player)` has `apply(namespace, payload, received_at)` and a `playback` property, `None` when nothing is playing. It receives the same raw messages as the probe, so it works with live players and with recordings. The message shapes are in [epic 01](01-probe.md#decisions-for-every-task).
+
+- **Which app:** from the receiver status. No app, an idle screen or a different `appId` clears the playback.
+- **Ignored apps:** those whose `displayName` starts with "YouTube". Their playback is always `None`.
+- **Ignored media:** music (`metadataType` 3) and photos (4).
+- **State:** `PLAYING`, `BUFFERING` and `LOADING` count as playing; `PAUSED` as paused. `IDLE`, or an empty status list, clears the playback. An unknown value changes nothing.
+- **New or same media:** it is new when `mediaSessionId` or `contentId` changes. New media starts from nothing: whatever it doesn't report is unknown, even if the previous one had it. For the same media, a missing field keeps its value. This is the fix for [G2](../gaps.md#g2-stale-titles).
+- **Title:** `seriesTitle` if there is one, with kind TV, season and episode. Otherwise `title`, with kind movie for `metadataType` 1, TV for 2, and unknown for the others. Blank text counts as missing. The year comes from `releaseDate`, for movies only.
+- **Same app, no media status yet:** `None`, until a media status arrives.
+- Any field can be missing or have the wrong type. Ignore that field and carry on: a strange message must never raise an exception.
+
+**Done when** tests cover each bullet, including the three stale-title cases listed in G2, a title in `extendedStatus`, and a set of malformed messages.
+
+## Task 5: choosing what is shown
+
+**Goal:** decide what is Now Playing, from the players and the manual pick.
+
+**File:** `src/onesheet/now_playing.py`
+
+- `MatchedPlayback`: a `Playback` with its `Title`, or `None` when it has no accepted match.
+- `ManualPick`: the `title`, `picked_at`, `paused_at`, the total time paused, and a snapshot of the players at that moment: for each, its identifier and the title it had, or `None`.
+- Functions `pause(pick, now)` and `resume(pick, now)` return a new pick. `estimated_end(pick, now)` is `picked_at`, plus the runtime, plus all the time paused so far, or `None` without a runtime.
+- `choose(playbacks, pick, now)` returns a `Choice`: the manual pick, a matched playback, an unknown title, or nothing.
+
+A pick is over when any of these is true:
+
+1. It isn't paused and its estimated end has passed.
+2. It has no runtime and 6 hours have passed since it was picked, or it has been paused for 6 hours.
+3. A player now has a matched title different from the one it had in the snapshot.
+4. **New:** a player that had an unknown title in the snapshot is no longer playing anything. If someone picks a title because Netflix doesn't report one, the pick ends when Netflix stops.
+
+Order of choice:
+
+1. The manual pick, if it isn't over.
+2. Among players with a matched title: playing before paused, then the one first seen last.
+3. The same order among players with an unknown title.
+4. Nothing.
+
+**Done when** tests cover every rule and each level of the order, plus a pick that is paused and resumed twice.
+
+## Task 6: display content
+
+**Goal:** everything the display needs to draw one screen, already worded.
+
+**File:** `src/onesheet/display_content.py`
+
+`build_content(choice, now)` returns `DisplayContent` with the fields of `docs/mockup/scenarios.js`: `state`, `marquee`, `poster` (path and title), `facts` (an ordered list of name and value), `progress` (0 to 100), `message` and `notice`. The display only draws it and decides nothing.
+
+| Situation | Marquee | Facts, in order |
+|---|---|---|
+| Detected movie | Now playing | Started, Ends at, Time left, Rated |
+| Detected TV | Now playing | Season *n*: Episode *n*, Ends at, Time left, Rated |
+| Detected, position or duration unknown | Now playing | Season and episode for TV, Runtime, Rated |
+| Manual pick | Now playing | Started, Ends around, Runtime, Rated |
+| Any of them, paused | Intermission | Ends at or Ends around, Time left, Rated |
+| Unknown title, or nothing | as the `after-start` scenario, without the code | none |
+
+- Leave out any fact whose value is unknown. Never guess one.
+- **Started:** for a detected title, only if its position was under 2 minutes when first seen. Otherwise it was resumed, and we don't know.
+- **While paused,** the end time is recalculated from `now`, so it moves back.
+- **Closing message:** a detected movie with 5 minutes or less left shows "Please remain seated for the credits" instead of facts. Never for TV, a paused title or an estimated end.
+- **Progress:** only when the position and duration are known, or for a manual pick with a runtime.
+- **Wording:** times as `9:42 PM`, in the time zone of `now`. Durations as `47 min`, `2 h` or `2 h 12`. Minutes left are rounded up, so it never says 0 before the end.
+- A title without a poster: `poster` is `None`, and the `notice` has the title's name as its heading.
+
+Until milestone 3 brings idle posters, "nothing playing" and "unknown title" use the notice.
+
+**Done when** tests cover each row of the table and each bullet, including an end time after midnight.
+
+## Task 7: whole path and match command
+
+**Goal:** prove the pieces fit, and let the owner try matching on real titles.
+
+**Files:** `tests/test_engine.py`, `src/onesheet/match_command.py`
+
+- One test file follows the whole path with invented data: recording entries, `PlayerTracker`, `find_match` with a fake catalog, `choose`, `build_content`. Cover a film from start to credits with a pause, a switch to an app without titles, and a manual pick replacing it.
+- `python -m onesheet.match_command "Title" [--kind movie|tv] [--year YEAR] [--minutes MINUTES]` prints the match or the reason there is none, and the candidates. It reads the token from the environment variable `ONESHEET_TMDB_TOKEN` and explains what to do if it is missing. Print the way the probe's command does: reuse its function, and move it to a shared place if needed.
+- Add a short section to `docs/engineering.md` on setting the variable for one terminal session. Never suggest putting the token in a file of the project.
+
+**Done when** the tests pass, and `--help` and the missing-token message work. The coder has no token, so write under "Not tested" that no real request was made.
+
+## Finishing
+
+Run every check, fill in the Report, commit it and stop. Don't push or merge.
+
+Once real recordings exist, the reviewer adds a sanitized one as test data and checks [G1](../gaps.md#g1-what-do-the-players-report) and [G3](../gaps.md#g3-wrong-matches) against it. Expect the tracker and the matching rules to need adjustments then.
+
+## Report
+
+*Filled in by the coder.*
+
+- **Tasks done:**
+- **Differences from the plan, and why:**
+- **Not tested, or not certain:**
+- **Questions for the owner:**
+
+## Review
+
+*Filled in by the reviewer.*
