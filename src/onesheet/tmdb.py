@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -97,6 +98,8 @@ def _wait_seconds(value: str | None) -> float:
         if when.tzinfo is None:
             when = when.replace(tzinfo=UTC)
         seconds = (when - datetime.now(UTC)).total_seconds()
+    if not math.isfinite(seconds):
+        return 0.0
     return min(max(seconds, 0.0), MAX_RETRY_WAIT_SECONDS)
 
 
