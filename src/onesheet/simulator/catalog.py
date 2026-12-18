@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 
 
 def _movie(tmdb_id: int, name: str, year: int, minutes: int, poster: str) -> Title:

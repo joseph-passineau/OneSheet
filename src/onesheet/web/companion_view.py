@@ -1,30 +1,20 @@
-"""Turn engine states and catalog results into worded views for the pages."""
+"""Turn engine states and catalog results into worded companion views."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
 from onesheet.display_content import UNKNOWN_APP_FALLBACK, UNKNOWN_HEADING, DisplayState
-from onesheet.display_content import Notice as ContentNotice
 from onesheet.display_format import format_runtime
 from onesheet.engine import EngineState
 from onesheet.now_playing import ManualPick, MatchedPlayback
 from onesheet.titles import Candidate, Title, TitleKind
+from onesheet.web.view_parts import DEFAULT_PLAYER, SEPARATOR, PosterUrl
 
-PosterUrl = Callable[[str, str], str]
-
-DISPLAY_POSTER_SIZE = "original"
 COMPANION_POSTER_SIZE = "w185"
-NO_NETWORK_MARQUEE = "Stand by"
-NO_NETWORK_HEADING = "No network connection"
-NO_NETWORK_LINES = (
-    "Check that your Wi-Fi is working.",
-    "If its name or password is wrong, connect this Raspberry Pi to your router with a cable.",
-)
-NO_NETWORK_MESSAGE = "Trying again every few seconds"
 UNKNOWN_HEADING_COMPANION = UNKNOWN_HEADING
 NEAR_HEADING = "Is it one of these?"
 NEAR_SENTENCE = "{player} says \u201c{reported}\u201d. No title has exactly that name."
@@ -40,35 +30,6 @@ PICK_HINT = "This changes the display only. It doesn't control your TV."
 NOTHING_PLAYING = "Nothing is playing"
 MOVIE_LABEL = "Movie"
 TV_LABEL = "TV show"
-DEFAULT_PLAYER = "A player"
-SEPARATOR = " \u00b7 "
-
-
-class DisplayPoster(BaseModel):
-    url: str
-    title: str
-
-
-class NoticeLine(BaseModel):
-    text: str
-    address: str | None = None
-
-
-class DisplayNotice(BaseModel):
-    heading: str
-    lines: list[NoticeLine]
-
-
-class DisplayView(BaseModel):
-    state: DisplayState
-    marquee: str
-    poster: DisplayPoster | None
-    facts: list[tuple[str, str]]
-    progress: int | None
-    message: str | None
-    notice: DisplayNotice | None
-    companion_address: str | None
-    show_code: bool
 
 
 class CompanionKind(StrEnum):
@@ -97,68 +58,6 @@ class CompanionView(BaseModel):
     lines: list[str] = Field(default_factory=list)
     suggestions: list[CompanionOption] = Field(default_factory=list)
     hint: str | None = None
-
-
-def _notice_from_content(notice: ContentNotice, companion_address: str | None) -> DisplayNotice:
-    lines: list[NoticeLine] = []
-    for index, line in enumerate(notice.lines):
-        address = (
-            companion_address
-            if notice.show_code and companion_address is not None and index == len(notice.lines) - 1
-            else None
-        )
-        lines.append(NoticeLine(text=line, address=address))
-    return DisplayNotice(heading=notice.heading, lines=lines)
-
-
-def _no_network_view() -> DisplayView:
-    return DisplayView(
-        state=DisplayState.NOTICE,
-        marquee=NO_NETWORK_MARQUEE,
-        poster=None,
-        facts=[],
-        progress=None,
-        message=NO_NETWORK_MESSAGE,
-        notice=DisplayNotice(
-            heading=NO_NETWORK_HEADING,
-            lines=[NoticeLine(text=line) for line in NO_NETWORK_LINES],
-        ),
-        companion_address=None,
-        show_code=False,
-    )
-
-
-def build_display_view(
-    state: EngineState,
-    poster_url: PosterUrl,
-    companion_address: str | None,
-) -> DisplayView:
-    """Build the display view, replacing a code notice when there is no address."""
-    content = state.content
-    if content.notice is not None and content.notice.show_code and companion_address is None:
-        return _no_network_view()
-    poster = None
-    if content.poster is not None:
-        poster = DisplayPoster(
-            url=poster_url(content.poster.path, DISPLAY_POSTER_SIZE),
-            title=content.poster.title,
-        )
-    notice = None
-    show_code = False
-    if content.notice is not None:
-        show_code = content.notice.show_code
-        notice = _notice_from_content(content.notice, companion_address)
-    return DisplayView(
-        state=content.state,
-        marquee=content.marquee,
-        poster=poster,
-        facts=content.facts,
-        progress=content.progress,
-        message=content.message,
-        notice=notice,
-        companion_address=companion_address,
-        show_code=show_code,
-    )
 
 
 def _title_meta(title: Title) -> str | None:

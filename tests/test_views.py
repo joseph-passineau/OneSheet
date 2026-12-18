@@ -11,12 +11,12 @@ from onesheet.engine import EngineState
 from onesheet.now_playing import Choice, MatchedPlayback
 from onesheet.playback import Playback, ReportedTitle
 from onesheet.titles import Candidate, TitleKind
-from onesheet.web.views import (
+from onesheet.web.companion_view import (
     CompanionKind,
     build_companion_view,
-    build_display_view,
     option_list,
 )
+from onesheet.web.display_view import build_display_view
 
 COMPANION_ADDRESS = "192.0.2.10:8080"
 POSTER_BASE = "https://images.test"

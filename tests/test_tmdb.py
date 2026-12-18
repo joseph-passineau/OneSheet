@@ -10,7 +10,8 @@ import httpx
 import pytest
 
 from onesheet.titles import TitleKind
-from onesheet.tmdb import BASE_URL, CatalogError, TmdbCatalog, create_client, poster_url
+from onesheet.tmdb import BASE_URL, TmdbCatalog, create_client, poster_url
+from onesheet.tmdb_parsing import CatalogError
 
 TOKEN = "fake-read-access-token"
 API = "/3"

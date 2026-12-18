@@ -20,8 +20,9 @@ from onesheet.simulator.command import simulator_poster_url
 from onesheet.simulator.scenarios import SCENARIO_BY_ID, SCENARIOS
 from onesheet.simulator.source import SimulatedSource, retime_recording
 from onesheet.titles import TitleKind
-from onesheet.tmdb import CatalogError
-from onesheet.web.views import DisplayView, build_companion_view, build_display_view
+from onesheet.tmdb_parsing import CatalogError
+from onesheet.web.companion_view import build_companion_view
+from onesheet.web.display_view import DisplayView, build_display_view
 
 COMPANION_ADDRESS = "192.0.2.10:8080"
 

@@ -85,8 +85,13 @@ def test_early_entry_failure_is_logged(caplog: pytest.LogCaptureFixture) -> None
 
     runner = Runner(FailingEngine(), StaticCatalog({}, {}), FakeClock())
     runner.record(Entry(time=T0, kind=Kind.NOTE, player=None, data={"text": "x"}))
+
+    async def run_runner() -> None:
+        async with asyncio.timeout(5):
+            await runner.run()
+
     with caplog.at_level(logging.ERROR), pytest.raises(RuntimeError, match="early failure"):
-        asyncio.run(runner.run())
+        asyncio.run(run_runner())
     assert "The runner failed" in caplog.text
 
 

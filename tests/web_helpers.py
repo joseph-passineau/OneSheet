@@ -8,9 +8,9 @@ from engine_helpers import NIGHT_EXPRESS, T0
 
 from onesheet.runner import Clock
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 from onesheet.web.address import AddressTracker
-from onesheet.web.views import PosterUrl
+from onesheet.web.view_parts import PosterUrl
 
 
 def fake_poster_url(path: str, size: str) -> str:

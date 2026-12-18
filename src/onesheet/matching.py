@@ -10,7 +10,8 @@ from enum import StrEnum
 
 from onesheet.playback import ReportedTitle
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import Catalog, CatalogError
+from onesheet.tmdb import Catalog
+from onesheet.tmdb_parsing import CatalogError
 
 MAX_CANDIDATES = 10
 MAX_SUGGESTIONS = 5

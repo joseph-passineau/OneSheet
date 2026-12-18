@@ -16,7 +16,7 @@ from onesheet.display_content import DisplayContent, DisplayState
 from onesheet.engine import Engine, EngineState
 from onesheet.feed import Feed
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 
 STATE_TIMEOUT_SECONDS = 5.0
 TOTAL_RECORDINGS = 1000

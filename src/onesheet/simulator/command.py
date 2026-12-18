@@ -30,7 +30,7 @@ from onesheet.web.server import (
     create_server,
     port_is_free,
 )
-from onesheet.web.views import PosterUrl
+from onesheet.web.view_parts import PosterUrl
 
 DEFAULT_HOST = "127.0.0.1"
 LAN_HOST = "0.0.0.0"

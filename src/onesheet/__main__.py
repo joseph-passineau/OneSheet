@@ -21,7 +21,8 @@ from onesheet.system_time import local_clock
 from onesheet.tmdb import TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, companion_address, create_app
+from onesheet.web.app import WebOptions, create_app
+from onesheet.web.routes import companion_address
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,
