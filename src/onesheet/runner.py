@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import threading
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -49,6 +50,7 @@ class Runner:
         self._pending: deque[MatchRequest] = deque()
         self._active: set[asyncio.Task[MatchResult]] = set()
         self._failure: BaseException | None = None
+        self.ready = threading.Event()
 
     def record(self, entry: Entry) -> None:
         """Pass an entry to the event loop, safely from any thread."""
@@ -130,6 +132,7 @@ class Runner:
         """Refresh after every change and at least once per second."""
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
+        self.ready.set()
         try:
             while True:
                 if self._failure is not None:

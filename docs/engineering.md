@@ -33,6 +33,20 @@ uv run python -m onesheet.match_command "Title" [--kind movie|tv] [--year YEAR] 
 
 Close the terminal, or clear the variable, when you are done.
 
+## Running the simulator
+
+From the project folder:
+
+```sh
+uv run python -m onesheet.simulator
+```
+
+Open `http://127.0.0.1:8080/simulator` for the scenario buttons, then the
+display or the companion. With `--lan` it also listens on the home network so a
+phone can open the companion. With `--real-titles` it uses TMDB, and needs
+`ONESHEET_TMDB_TOKEN` set for that terminal. With `--recording FILE` it replays
+a probe recording instead, moved to today with pauses of at most 5 seconds.
+
 ## Code
 
 | Do | Don't |

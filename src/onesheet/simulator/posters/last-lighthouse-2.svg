@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#f0e2c4"/>
+  <circle cx="500" cy="690" r="390" fill="#b8402c"/>
+  <path d="M500 690 110 300H890Z" fill="#f6c65b"/>
+  <circle cx="500" cy="690" r="120" fill="#0c2c3a"/><circle cx="500" cy="690" r="52" fill="#ffe9a8"/>
+  <path d="M0 1010q125-60 250 0t250 0 250 0 250 0V1500H0Z" fill="#123f4e"/>
+  <path d="M0 1100q125-60 250 0t250 0 250 0 250 0V1500H0Z" fill="#0c2c3a"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" text-anchor="middle"><text x="500" y="170" font-size="84" letter-spacing="26" fill="#0c2c3a">THE LAST</text><text x="500" y="1370" font-size="170" font-weight="700" textLength="860" lengthAdjust="spacingAndGlyphs" fill="#f0e2c4">LIGHTHOUSE</text></g>
+</svg>
