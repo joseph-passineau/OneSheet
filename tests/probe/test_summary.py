@@ -192,6 +192,25 @@ def test_title_found_in_extended_status() -> None:
     assert rows[0].title == "Paper Foxes"
 
 
+def test_empty_media_falls_back_to_extended_status() -> None:
+    item = {
+        "playerState": "LOADING",
+        "media": {},
+        "extendedStatus": {"media": {"metadata": {"title": "Paper Foxes"}}},
+    }
+    rows = summarize(
+        [
+            receiver_status(PLAYER_ONE, "Example Movies"),
+            entry(
+                Kind.MESSAGE,
+                PLAYER_ONE,
+                {"namespace": MEDIA, "payload": {"type": "MEDIA_STATUS", "status": [item]}},
+            ),
+        ]
+    )
+    assert rows[0].title == "Paper Foxes"
+
+
 def test_note_and_idle_app_rules() -> None:
     rows = summarize(
         [

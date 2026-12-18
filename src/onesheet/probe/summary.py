@@ -64,12 +64,12 @@ def _running_app(payload: dict[str, Any]) -> str | None:
 
 def _media_for_item(item: dict[str, Any]) -> dict[str, Any] | None:
     media = _as_dict(item.get("media"))
-    if media is not None:
+    if media:
         return media
     extended = _as_dict(item.get("extendedStatus"))
     if extended is None:
         return None
-    return _as_dict(extended.get("media"))
+    return _as_dict(extended.get("media")) or None
 
 
 def _status_items(payload: dict[str, Any]) -> list[dict[str, Any]]:

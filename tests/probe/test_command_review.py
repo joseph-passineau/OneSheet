@@ -24,6 +24,18 @@ class NetworkErrorRecorder:
         pass
 
 
+class EmptyRecorder:
+    def __init__(self, record: Callable[[Entry], None], addresses: list[str] | None = None) -> None:
+        self.record = record
+        self.addresses = addresses
+
+    def __enter__(self) -> EmptyRecorder:
+        return self
+
+    def __exit__(self, *_exc_info: object) -> None:
+        pass
+
+
 def test_network_error_prints_one_sentence_and_returns_one(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -40,3 +52,34 @@ def test_network_error_prints_one_sentence_and_returns_one(
         in output
     )
     assert "Recording saved to:" not in output
+
+
+def test_recording_path_is_printed_before_summary_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(command, "PlayerRecorder", EmptyRecorder)
+
+    def fail_summary(_entries: list[Entry]) -> list[object]:
+        raise RuntimeError("summary failed")
+
+    monkeypatch.setattr(command, "summarize", fail_summary)
+    stdout = io.StringIO()
+
+    with pytest.raises(RuntimeError, match="summary failed"):
+        command.main([], stdin=io.StringIO("q\n"), stdout=stdout, home=tmp_path)
+
+    path = next((tmp_path / "onesheet-probe").glob("*.jsonl"))
+    assert str(path.resolve()) in stdout.getvalue()
+
+
+def test_sanitize_missing_input_prints_one_sentence(tmp_path: Path) -> None:
+    input_path = tmp_path / "missing.jsonl"
+    output_path = tmp_path / "output.jsonl"
+    stdout = io.StringIO()
+
+    code = command.main(["sanitize", str(input_path), str(output_path)], stdout=stdout)
+
+    assert code == 1
+    assert "Could not find the input file" in stdout.getvalue()
+    assert not output_path.exists()

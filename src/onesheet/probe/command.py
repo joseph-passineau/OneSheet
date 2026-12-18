@@ -152,10 +152,10 @@ def _run_probe_session(
         except OSError:
             write_line(stdout, NETWORK_ERROR_MESSAGE)
             return 1
-    entries = read_recording(path)
-    write_line(stdout, "")
-    write_line(stdout, format_summary(summarize(entries)))
     write_line(stdout, f"Recording saved to: {path.resolve()}")
+    write_line(stdout, "")
+    entries = read_recording(path)
+    write_line(stdout, format_summary(summarize(entries)))
     write_line(stdout, REVEAL_REMINDER)
     return 0
 
@@ -164,7 +164,11 @@ def _run_sanitize_command(input_path: Path, output_path: Path, stdout: TextIO) -
     if output_path.exists():
         write_line(stdout, f"Refusing to overwrite existing file: {output_path}")
         return 1
-    entries = sanitize(read_recording(input_path))
+    try:
+        entries = sanitize(read_recording(input_path))
+    except FileNotFoundError:
+        write_line(stdout, f"Could not find the input file: {input_path}")
+        return 1
     with RecordingWriter(output_path) as writer:
         for entry in entries:
             writer.write(entry)

@@ -221,8 +221,8 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Must fix 6: an entry that arrives while stopping raises an error.** `recording.py`. `write` after `close` raises `ValueError`, which `record_safely` doesn't catch, so the friend could see a traceback. Make `write` do nothing once closed, with `close` using the same lock. In `_connect`, check `_stopping` before calling `listen_to_player`.
 - [x] **Must fix 7: starting without a network shows a traceback.** `command.py`. `Zeroconf()` can raise `OSError`. Print one clear sentence, such as "Could not use the network. Check that this computer is connected, then try again.", and return 1.
 - [x] **Must fix 8: the two namespaces are defined twice,** in `listener.py` and `summary.py`. Define them once, in `recording.py`, and import them.
-- [ ] **Suggestion 1:** in `command.py`, print the file's path before building the summary, so the friend still knows which file to send if the summary fails.
-- [ ] **Suggestion 2:** `sanitize` shows a traceback when the input file doesn't exist. Print one sentence and return 1.
-- [ ] **Suggestion 3:** in `summary.py`, `_media_for_item` ignores `extendedStatus` when `media` is present but empty. Treat an empty `media` as missing, as PyChromecast does.
+- [x] **Suggestion 1:** in `command.py`, print the file's path before building the summary, so the friend still knows which file to send if the summary fails.
+- [x] **Suggestion 2:** `sanitize` shows a traceback when the input file doesn't exist. Print one sentence and return 1.
+- [x] **Suggestion 3:** in `summary.py`, `_media_for_item` ignores `extendedStatus` when `media` is present but empty. Treat an empty `media` as missing, as PyChromecast does.
 
 **Not verified:** discovery on a real network, a real Cast player, a Raspberry Pi, and Ctrl+C in a real terminal, especially on Windows.
