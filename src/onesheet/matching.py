@@ -64,7 +64,7 @@ def _name_matches(candidate: Candidate, normalized_name: str) -> bool:
     )
 
 
-def _merge_same_title(candidates: list[Candidate]) -> list[Candidate]:
+def merge_same_title(candidates: list[Candidate]) -> list[Candidate]:
     merged: list[Candidate] = []
     seen: set[tuple[TitleKind, int]] = set()
     for candidate in candidates:
@@ -127,7 +127,7 @@ def _match(
         )
     search_results = catalog.search(reported.name, reported.kind)
     exact = [c for c in search_results if _name_matches(c, normalized_name)]
-    kept = _filter_by_year(_merge_same_title(exact), reported.year)
+    kept = _filter_by_year(merge_same_title(exact), reported.year)
 
     def no_match_result(reason: MatchReason) -> MatchResult:
         return MatchResult(
