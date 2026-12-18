@@ -233,3 +233,9 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 
 - [x] **Must fix 9: stopping while a player is being connected raises an error.** `discovery.py`. PyChromecast's `disconnect` raises `RuntimeError: cannot join thread before it is started` when the player was never started. This happens in two places: `_start_listening` disconnects a player it has not started, and `__exit__` can disconnect one that is in `_players` but not started yet. The second ends the probe without a summary and leaves the other players connected. In `_start_listening`, do the `_stopping` check, the addition to `_players` and `player.start()` together under `self._lock` (`start()` only starts a thread, so it doesn't wait). A player that was never started needs no `disconnect`: just return. The same applies when `listen_to_player` fails. Make `FakePlayer.disconnect` raise this `RuntimeError` when `start` was not called, then test stopping before the player is created and stopping just before it starts.
 - [x] **Must fix 10: any file error is reported as a network problem.** `command.py`, `_run_probe_session`. `except OSError` covers the whole session, so a full disk while saving a note prints "Could not use the network" and hides the path of the recording. Only a failure to start `PlayerRecorder` may give the network message. If a note can't be saved, print "Could not save the note. Check that the disk is not full." and continue, so the summary and the path still appear. Test a note that raises `OSError`.
+
+### Verdict
+
+**Accept** (2026-12-18). Findings 9 and 10 are fixed. All checks pass, and every case that failed during the review now passes against the real PyChromecast with a fake player.
+
+**Not verified:** discovery on a real network, a real Cast player, a Raspberry Pi, and Ctrl+C in a real terminal. Try the probe at home before sending it to the friend.
