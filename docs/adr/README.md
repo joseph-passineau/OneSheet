@@ -13,3 +13,4 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0007](0007-install.md) | One-command install, setup from a phone | Accepted |
 | [0008](0008-simulation.md) | Simulate on a PC, use a container only for the installer | Accepted |
 | [0009](0009-web-stack.md) | FastAPI, HTML templates and plain JavaScript | Accepted |
+| [0010](0010-rating-levels.md) | One scale of rating levels | Accepted |

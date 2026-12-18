@@ -22,6 +22,7 @@ Use these words in the docs and the code.
 | **Near match** | A TMDB title close to what a player reported, offered in the companion. A person has to choose it. |
 | **Now Playing** | The state when a known title is playing, and that title. |
 | **One sheet** | The film industry's name for a standard theater poster. |
+| **Play** | One time a title was Now Playing for at least 10 minutes. Several episodes in a row are one play. |
 | **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |
 | **Probe** | The test tool that records what players report. |
 | **Rating level** | The common scale (G, PG, PG-13, R) that certifications are mapped to. |
