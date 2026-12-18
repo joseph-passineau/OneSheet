@@ -163,6 +163,19 @@ class TitleCache:
             return None
         return _title_from_json(row[0])
 
+    def title_fetched_at(self, kind: TitleKind, tmdb_id: int, language: str) -> datetime | None:
+        """Return when a title was fetched, or None when that cannot be read."""
+        row = self._connection.execute(
+            "SELECT fetched_at FROM title_cache WHERE kind = ? AND tmdb_id = ? AND language = ?",
+            (kind.value, tmdb_id, language),
+        ).fetchone()
+        if row is None or not isinstance(row[0], str):
+            return None
+        try:
+            return parse_utc(row[0])
+        except (TypeError, ValueError):
+            return None
+
     def save_list(self, name: str, identifiers: Sequence[int], now: datetime) -> None:
         """Store a list of TMDB identifiers as fetched now."""
         values: list[int] = []
@@ -185,6 +198,18 @@ class TitleCache:
         if row is None or not isinstance(row[0], str) or not _fresh(row[1], now):
             return None
         return _identifiers_from_json(row[0])
+
+    def list_fetched_at(self, name: str) -> datetime | None:
+        """Return when a list was fetched, or None when that cannot be read."""
+        row = self._connection.execute(
+            "SELECT fetched_at FROM list_cache WHERE name = ?", (name,)
+        ).fetchone()
+        if row is None or not isinstance(row[0], str):
+            return None
+        try:
+            return parse_utc(row[0])
+        except (TypeError, ValueError):
+            return None
 
     def purge(self, now: datetime) -> None:
         """Delete entries that are 150 days old or more."""
