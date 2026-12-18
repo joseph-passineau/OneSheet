@@ -10,7 +10,7 @@ The logic between a player's messages and what the display shows: understand the
 
 ## Before starting
 
-- [ ] Epic 01 is reviewed and merged.
+- [x] Epic 01 is reviewed and merged.
 - [x] The owner has approved this epic, including `httpx` as a runtime dependency (2026-12-18).
 
 ## Order
@@ -210,10 +210,23 @@ Once real recordings exist, the reviewer adds a sanitized one as test data and c
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All 7 tasks, one commit each, plus the report commit. Every task ran `uv run python -m tools.check` before its commit.
 - **Differences from the plan, and why:**
+  - The epic document and its updated reference docs (brief, gaps, glossary, mockups) were only on `origin/docs/epic-02`, not on `main`. They were brought onto the branch in one setup commit before task 1; the code changes stayed on task branches.
+  - `ReportedTitle` is in `playback.py` with the other playback types, as task 1 specifies. A small follow-up commit moved it there after the task commits and merged multiple `release_dates` entries for one country instead of keeping only the last.
+  - **Shared helpers:** `output.py` now holds `write_line`, used by both commands. `cast_messages.py` holds the Cast message readers shared by the tracker and probe summary. `display_format.py` holds the pure wording and percentage helpers so `display_content.py` stays under the module line limit.
+  - **Task 2 choices:** `create_client` builds the client; `TmdbCatalog(client, poster_language, sleep=...)` receives the poster language and wait function. `Retry-After` accepts seconds or an HTTP date, capped at 10 seconds, and waits 0 when the header is missing or invalid. Error messages contain only a short reason or status code. Search deduplicates candidates with the same kind, identifier and name.
+  - **Task 3 choices:** `MatchResult.candidates` are the exact-name candidates after merging and year filtering. Suggestions deduplicate by kind and identifier, prefer an exact-named spelling of a title, then stable-order the exact names first and take five. `CATALOG_ERROR` results have no candidates or suggestions.
+  - **Task 4 choices:** an accepted status updates `updated_at` to `received_at`. Same-media partial metadata keeps missing fields. Ignored music and photos clear playback and keep their media identity so later updates for the same media stay ignored. A year is the first four digits of `releaseDate` for movies only.
+  - **Task 5 choices:** `ManualPick` fields are `title`, `picked_at`, `paused_at`, `total_paused` and `player_snapshot`. `Choice` is `ManualPick | MatchedPlayback | None`; an unknown title is a `MatchedPlayback` with `title` `None` and its suggestions. A pick ends at the exact estimated end (`now >= end`) and after six hours of continuous pause. `pause` and `resume` always return a new pick, unchanged when the call would not change anything.
+  - **Task 6 choices:** `DisplayState` is a `StrEnum` with `now-playing`, `intermission` and `notice`. `Poster` has `path` and `title`; `Notice` has `heading`, `lines` and `show_code`; `facts` is a list of `(name, value)` tuples. Progress is a rounded integer from 0 to 100; runtime rounds to the nearest minute and time left rounds up. A known title without a poster keeps its state, marquee and facts, sets `poster` to `None`, and uses a notice whose heading is the title name, with no lines or code. The unknown-title and after-start notices leave the address and code to epic 03.
+  - **Task 7 choices:** the match command prints the match or reason, the candidates, and any near matches. It exits 0 after a completed attempt (including no match or a catalog error) and 1 when the token is missing. The poster language for detail lookups defaults to `en-CA`. `docs/engineering.md` explains setting `ONESHEET_TMDB_TOKEN` for one terminal session only.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - No real TMDB request was made because there is no token. The TMDB client and match command were tested with `httpx.MockTransport` and a fake catalog only.
+  - No real Cast player or real recording was used. The tracker was tested with invented messages, including the three stale-title cases from G2 and malformed messages. Real apps may report fields differently (G1), and the matching rules still need real reported titles (G3).
+  - The display content is tested in memory; no display page exists yet in this epic. Time zones were tested with a fixed offset, not every daylight-saving transition.
+  - The match command's `--help` and missing-token message were also run by hand. No real Pi, network or live player was used.
+- **Questions for the owner:** None.
 
 ## Review
 
