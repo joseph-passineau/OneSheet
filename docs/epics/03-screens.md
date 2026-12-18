@@ -332,6 +332,6 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Suggestion 2:** duplicated code. `_local_clock` and `DEFAULT_PORT` are both in `__main__.py` and `simulator/command.py`: move the clock to `system_time.py`. `_base_url` in `__main__.py` repeats the port 80 rule of `companion_address`: use that function. The two feeds are closed in three places: give `Runner` one public `close_feeds`.
 - [x] **Suggestion 3:** `simulator/command.py`: when the port is in use, the simulator prints its address, then a system error. Use the check and the sentence of the live command. Giving a folder to `--recording` ends in a `PermissionError` traceback: catch `OSError`.
 - [x] **Suggestion 4:** `companion.css`: the TMDB logo fills the width of the page and is larger than the name of the application. Limit it to about 160 px wide.
-- [ ] **Suggestion 5:** `companion.js`: after a pick, the search screen keeps the old text and results. Empty it, so the next search starts clean.
+- [x] **Suggestion 5:** `companion.js`: after a pick, the search screen keeps the old text and results. Empty it, so the next search starts clean.
 
 **Not verified:** a real player, a real TMDB request through the service, a phone scanning the code, a real `Ctrl+C` in a terminal, and a Raspberry Pi.

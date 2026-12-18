@@ -197,6 +197,8 @@ async function pickOption(button, option, errorElement) {
   errorElement.hidden = true;
   try {
     await sendChange("/api/pick", { kind: option.kind, tmdb_id: option.tmdb_id });
+    searchField.value = "";
+    searchController.input("");
     window.location.hash = "#now";
   } catch (error) {
     errorElement.textContent = sentence(error, CHANGE_ERROR);
