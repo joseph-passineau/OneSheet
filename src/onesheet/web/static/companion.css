@@ -117,7 +117,8 @@ body {
   margin-bottom: 16px;
 }
 
-.field input {
+.field input,
+.field select {
   display: block;
   box-sizing: border-box;
   width: 100%;

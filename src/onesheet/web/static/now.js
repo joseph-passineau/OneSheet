@@ -28,10 +28,11 @@ const NOW_BUTTONS = {
     { label: "Pick another title", href: "#search" },
   ],
   unknown: [{ label: "Pick a title", href: "#search", primary: true }],
+  idle: [{ label: "Pick a title", href: "#search", primary: true }],
   nothing: [{ label: "Pick a title", href: "#search", primary: true }],
   near: [{ label: "None of these, search", href: "#search" }],
 };
-const CURRENT_KINDS = new Set(["detected", "manual", "paused"]);
+const CURRENT_KINDS = new Set(["detected", "manual", "paused", "idle"]);
 
 function currentBlock(view) {
   const article = createElement("article", "current");

@@ -43,6 +43,7 @@ class CompanionKind(StrEnum):
     PAUSED = "paused"
     UNKNOWN = "unknown"
     NEAR = "near"
+    IDLE = "idle"
     NOTHING = "nothing"
 
 
@@ -187,6 +188,19 @@ def _near_view(
     )
 
 
+def _idle_view(state: EngineState, poster_url: PosterUrl) -> CompanionView:
+    content = state.content
+    if content.state is DisplayState.IDLE and content.poster is not None:
+        return CompanionView(
+            kind=CompanionKind.IDLE,
+            title=content.poster.title,
+            meta=content.marquee,
+            poster_url=_poster_link(poster_url, content.poster.path),
+            lines=[NOTHING_PLAYING],
+        )
+    return CompanionView(kind=CompanionKind.NOTHING, lines=[NOTHING_PLAYING])
+
+
 def build_companion_view(state: EngineState, poster_url: PosterUrl) -> CompanionView:
     """Build the companion view for the current state."""
     choice = state.choice
@@ -198,4 +212,4 @@ def build_companion_view(state: EngineState, poster_url: PosterUrl) -> Companion
         if choice.suggestions:
             return _near_view(choice, state, poster_url)
         return _unknown_view(choice, state)
-    return CompanionView(kind=CompanionKind.NOTHING, lines=[NOTHING_PLAYING])
+    return _idle_view(state, poster_url)

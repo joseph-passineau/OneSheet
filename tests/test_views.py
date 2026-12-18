@@ -6,8 +6,9 @@ from dataclasses import replace
 
 from display_helpers import NOW, make_playback, matched, movie, pick, reported_episode, show
 
-from onesheet.display_content import build_content
+from onesheet.display_content import DisplayContent, DisplayState, Poster, build_content
 from onesheet.engine import EngineState
+from onesheet.idle_content import dark_content
 from onesheet.now_playing import Choice, MatchedPlayback
 from onesheet.playback import Playback, ReportedTitle
 from onesheet.titles import Candidate, TitleKind
@@ -229,3 +230,34 @@ def test_show_title_meta_has_no_runtime() -> None:
     view = build_companion_view(state_for(choice, player="Living room TV"), poster_url)
     assert view.meta == "14+"
     assert isinstance(choice, MatchedPlayback)
+
+
+def test_idle_companion_view_has_poster_title_kind_and_nothing_playing() -> None:
+    content = DisplayContent(
+        state=DisplayState.IDLE,
+        marquee="Previously shown",
+        poster=Poster("/lighthouse.svg", "The Last Lighthouse"),
+        facts=[],
+        progress=None,
+        message=None,
+        notice=None,
+    )
+    state = EngineState(choice=None, content=content, player_name=None, reported_name=None)
+    view = build_companion_view(state, poster_url)
+
+    assert view.kind is CompanionKind.IDLE
+    assert view.title == "The Last Lighthouse"
+    assert view.meta == "Previously shown"
+    assert view.poster_url == "https://images.test/w185/lighthouse.svg"
+    assert view.lines == ["Nothing is playing"]
+
+
+def test_dark_companion_view_only_says_nothing_is_playing() -> None:
+    state = EngineState(choice=None, content=dark_content(), player_name=None, reported_name=None)
+    view = build_companion_view(state, poster_url)
+
+    assert view.kind is CompanionKind.NOTHING
+    assert view.title is None
+    assert view.meta is None
+    assert view.poster_url is None
+    assert view.lines == ["Nothing is playing"]

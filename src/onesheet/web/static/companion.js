@@ -2,10 +2,21 @@
 
 import { openContentStream } from "./connection.js";
 import { setAllButtonsDisabled } from "./elements.js";
+import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
 import { createPicker } from "./pick.js";
+import { createIdleSettingsScreen, createSettingsMenu } from "./settings.js";
 
-const SCREEN_NAMES = new Set(["now", "search", "about"]);
+const SCREEN_NAMES = new Set([
+  "now",
+  "search",
+  "settings",
+  "settings-idle",
+  "settings-history",
+  "settings-history-clear",
+  "about",
+]);
+const DISPLAY_SCREENS = new Set(["now", "search"]);
 
 const companion = document.querySelector(".companion");
 const nowContent = companion.querySelector(".now-content");
@@ -42,16 +53,58 @@ const nowScreen = createNowScreen({
   setBusy,
   optionItem: picker.optionItem,
 });
+const settingsMenu = createSettingsMenu({
+  companion,
+  errorElement: companion.querySelector(".settings-menu-error"),
+});
+const idleSettings = createIdleSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".idle-error"),
+});
+const historyScreen = createHistoryScreen({
+  elements: {
+    list: companion.querySelector(".history"),
+    empty: companion.querySelector(".history-empty"),
+    clearButton: companion.querySelector(".clear-history"),
+    undoBar: companion.querySelector(".undo"),
+    undoText: companion.querySelector(".undo__text"),
+    undoButton: companion.querySelector(".undo-button"),
+    error: companion.querySelector(".history-error"),
+    clearHeading: companion.querySelector(".clear-heading"),
+    clearConfirm: companion.querySelector(".clear-history-confirm"),
+  },
+  navigate: (hash) => {
+    window.location.hash = hash;
+  },
+});
+
+function showCurrentTab(id) {
+  const tab = DISPLAY_SCREENS.has(id) ? "now" : "settings";
+  for (const link of companion.querySelectorAll(".tabs a")) {
+    if (link.dataset.tab === tab) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function loadScreenValues(id) {
+  if (id === "settings") void settingsMenu.load();
+  else if (id === "settings-idle") void idleSettings.load();
+  else if (id === "settings-history" || id === "settings-history-clear") {
+    void historyScreen.load();
+  }
+}
 
 function showScreen() {
   const requested = window.location.hash.slice(1);
   const id = SCREEN_NAMES.has(requested) ? requested : "now";
-  if (id !== requested) window.history.replaceState(null, "", "#now");
+  if (id !== requested) window.history.replaceState(null, "", `#${id}`);
   for (const section of companion.querySelectorAll("[data-screen]")) {
     section.hidden = section.dataset.screen !== id;
     section.scrollTop = 0;
   }
+  showCurrentTab(id);
   if (id === "search") searchField.focus();
+  loadScreenValues(id);
 }
 
 searchField.addEventListener("input", () => picker.input(searchField.value));

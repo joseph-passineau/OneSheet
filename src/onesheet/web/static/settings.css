@@ -1,0 +1,140 @@
+/* Settings, history and bottom tabs for the companion. */
+
+.choices {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--raised);
+}
+
+.menu,
+.history {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  display: block;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--raised);
+  color: var(--text-quiet);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.menu b,
+.history b {
+  display: block;
+  color: var(--text);
+}
+
+.history b {
+  font-size: 17px;
+}
+
+.menu b {
+  font-size: 18px;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--raised);
+  color: var(--text-quiet);
+  font-size: 15px;
+}
+
+.history img,
+.history .no-poster {
+  flex: none;
+  width: 56px;
+  height: 84px;
+  background: var(--raised);
+}
+
+.history span {
+  flex: 1;
+}
+
+.history em {
+  display: block;
+  color: #ffb54a;
+  font-style: normal;
+}
+
+.history button,
+.undo button {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 14px;
+  border-radius: 6px;
+  background: var(--raised);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+
+.tabs a {
+  padding: 14px;
+  border-top: 3px solid transparent;
+  color: var(--text-quiet);
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-color: var(--lamp);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.choices label span {
+  padding: 10px 0;
+  color: var(--text-quiet);
+  font-size: 15px;
+}
+
+.choices label b {
+  display: block;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.choices input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--lamp);
+}
