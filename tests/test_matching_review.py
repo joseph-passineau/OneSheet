@@ -74,3 +74,19 @@ def test_catalog_error_reason_is_logged_as_warning_and_kept(
     assert len(records) == 1
     assert records[0].levelno == logging.WARNING
     assert "search failed" in records[0].getMessage()
+
+
+@pytest.mark.parametrize(
+    ("reported_name", "candidate_name"),
+    [("Cœur", "Coeur"), ("Encyclopædia", "Encyclopaedia")],
+)
+def test_ligatures_are_read_as_letters(reported_name: str, candidate_name: str) -> None:
+    candidate = make_candidate(name=candidate_name)
+    title = make_title(name=candidate_name)
+    result = find_match(
+        ReportedTitle(name=reported_name, kind=TitleKind.MOVIE),
+        None,
+        FakeCatalog([candidate], {(TitleKind.MOVIE, 1): title}),
+    )
+    assert result.reason is MatchReason.MATCHED
+    assert result.title == title

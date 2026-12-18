@@ -53,7 +53,8 @@ def _normalize_name(name: str) -> str:
         " and " if ch == "&" else " " if unicodedata.category(ch).startswith("P") else ch
         for ch in recomposed
     )
-    return " ".join(mapped.casefold().split())
+    folded = mapped.casefold().replace("œ", "oe").replace("æ", "ae")
+    return " ".join(folded.split())
 
 
 def _name_matches(candidate: Candidate, normalized_name: str) -> bool:
