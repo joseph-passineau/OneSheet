@@ -14,7 +14,7 @@ The friend plays something in each app they use, from the phone and with the rem
 
 ## Milestone 2: now playing
 
-[Epic 02](epics/02-now-playing-engine.md), then epic 03
+[Epic 02](epics/02-now-playing-engine.md), then [epic 03](epics/03-screens.md)
 
 Title sources, TMDB matching and the display with the modern theme, developed against replayed recordings. Includes a basic companion with title search and manual pick, and the [simulator](adr/0008-simulation.md).
 
