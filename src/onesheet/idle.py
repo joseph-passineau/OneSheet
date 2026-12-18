@@ -174,7 +174,8 @@ class IdleRotation:
             seen = {key for key in self._seen.get(kind, set()) if key in by_key}
             for key, poster in by_key.items():
                 if key not in remaining_keys and key not in seen:
-                    remaining.append(poster)
+                    position = self._random.randint(0, len(remaining))
+                    remaining.insert(position, poster)
                     remaining_keys.add(key)
             self._remaining[kind] = remaining
             self._seen[kind] = seen

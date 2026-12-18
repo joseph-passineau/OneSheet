@@ -99,6 +99,52 @@ def test_the_same_seed_gives_the_same_order_and_another_seed_can_differ() -> Non
     assert len(set(first_cycle)) == FOUR_POSTERS
 
 
+def test_two_seeds_can_give_different_first_passes() -> None:
+    posters = {PREVIOUSLY_SHOWN: _posters(PREVIOUSLY_SHOWN, FOUR_POSTERS)}
+    duration = timedelta(minutes=1)
+    received = tuple(poster.title.tmdb_id for poster in posters[PREVIOUSLY_SHOWN])
+
+    def first_pass(seed: int) -> tuple[int, ...]:
+        rotation = IdleRotation(Random(seed))
+        order: list[int] = []
+        for step in range(FOUR_POSTERS):
+            chosen = rotation.current(posters, duration, START + duration * step)
+            assert chosen is not None
+            order.append(chosen.title.tmdb_id)
+        return tuple(order)
+
+    orders = {first_pass(seed) for seed in range(20)}
+    assert len(orders) > 1
+    assert any(order != received for order in orders)
+
+
+def test_posters_added_later_are_inserted_at_random_positions() -> None:
+    duration = timedelta(minutes=1)
+    initial = _posters(PREVIOUSLY_SHOWN, 3)
+    added = [
+        make_poster(make_title(200, "New Film"), PREVIOUSLY_SHOWN),
+        make_poster(make_title(201, "Another New Film"), PREVIOUSLY_SHOWN),
+    ]
+    old_ids = {poster.title.tmdb_id for poster in initial}
+
+    def later_pass(seed: int) -> tuple[int, ...]:
+        rotation = IdleRotation(Random(seed))
+        first = rotation.current({PREVIOUSLY_SHOWN: initial}, duration, START)
+        assert first is not None
+        everything = [poster for poster in initial if poster != first] + added
+        order: list[int] = []
+        for step in range(1, 5):
+            chosen = rotation.current(
+                {PREVIOUSLY_SHOWN: everything}, duration, START + duration * step
+            )
+            assert chosen is not None
+            order.append(chosen.title.tmdb_id)
+        return tuple(order)
+
+    orders = {later_pass(seed) for seed in range(20)}
+    assert any(set(order[:2]) - old_ids for order in orders)
+
+
 def test_a_single_poster_repeats_only_when_it_is_the_only_one() -> None:
     rotation = IdleRotation(Random(4))
     single = _posters(PREVIOUSLY_SHOWN, 1)
