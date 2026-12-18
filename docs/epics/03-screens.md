@@ -335,3 +335,15 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Suggestion 5:** `companion.js`: after a pick, the search screen keeps the old text and results. Empty it, so the next search starts clean.
 
 **Not verified:** a real player, a real TMDB request through the service, a phone scanning the code, a real `Ctrl+C` in a terminal, and a Raspberry Pi.
+
+### Check of the fixes
+
+**Changes needed** (2026-12-18). Must fix 1 to 9 and the five suggestions work: every case that failed now gives the expected result, the server stops in 0.2 seconds while TMDB is blocked, and the pages were checked again in a browser. Of 16 new deliberate breakages, the tests caught 14. Three small problems remain, all in the fixes or beside them.
+
+- [ ] **Must fix 10: a check is bypassed.** `background.py`. `WORKER_ERRORS = (Exception,)` hides from Ruff that every exception is caught, which its rule `BLE001` refuses. Bypassing a check is never allowed, even when the code is right: say so in the report instead. Catching everything is needed here, because the error is passed on. Remove the constant, write `except Exception as error:`, and log it in that block with `_LOGGER.debug("A background call failed", exc_info=True)`. Ruff accepts a catch that logs the exception.
+- [ ] **Must fix 11: two fixes are not protected by a test.** All tests still pass with each of these changes.
+  - `runner.py`: `record` drops the entries received before `run` starts, instead of keeping them. Record a player and a film from a thread before starting the runner, then check that the film is displayed.
+  - `background.py`: the thread is started with `daemon=False`. Python would then wait for TMDB before exiting. Check inside the function given to `run_in_daemon` that its thread is a daemon.
+- [ ] **Must fix 12: a failure during the start is not logged.** `runner.py`, `run`. The entries received early are handled before the `try`, so an exception there stops the service without "The runner failed" in the log. Move that loop inside the `try`. Test it with an engine that fails on an early entry.
+
+**Not verified:** the same as above, and must fix 7 on Linux.
