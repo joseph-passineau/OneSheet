@@ -19,14 +19,14 @@ When nothing is playing, the display shows the "Welcome" notice of epic 02.
 ## Before starting
 
 - [x] Epic 02 is reviewed and merged.
-- [ ] The owner has approved this epic, and:
-  - [ ] `segno` as a runtime dependency, for the QR code. FastAPI, Uvicorn and Jinja are already approved ([0009](../adr/0009-web-stack.md)).
-  - [ ] Biome as a development tool, to check the JavaScript and CSS. It needs Node.js on the developer's PC, never on the Pi.
-  - [ ] Barlow Semi Condensed as the bundled font. Its license is the SIL Open Font License 1.1.
-  - [ ] [0008](../adr/0008-simulation.md), the simulator, which is still a proposal.
-- [ ] The reviewer has added, so the coder never edits the checks:
-  - [ ] the JavaScript and CSS checks, and the JavaScript tests, to `tools/check.py` and the GitHub workflow
-  - [ ] the font with its license, and the official TMDB logo, in `src/onesheet/web/static/`
+- [x] The owner has approved this epic (2026-12-18), and:
+  - [x] `segno` as a runtime dependency, for the QR code. FastAPI, Uvicorn and Jinja are already approved ([0009](../adr/0009-web-stack.md)).
+  - [x] Biome as a development tool, to check the JavaScript and CSS. It needs Node.js on the developer's PC, never on the Pi.
+  - [x] Barlow Semi Condensed as the bundled font. Its license is the SIL Open Font License 1.1.
+  - [x] [0008](../adr/0008-simulation.md), the simulator.
+- [x] The reviewer has added, so the coder never edits the checks:
+  - [x] the JavaScript and CSS checks, and the JavaScript tests, to `tools/check.py` and the GitHub workflow
+  - [x] the font with its license, and the official TMDB logo, in `src/onesheet/web/static/`
 
 **Coder: if a box above is not ticked, stop and say so.**
 
@@ -64,7 +64,7 @@ title source (threads) -> runner (event loop) -> engine (plain code)
 
 **Pages.** Plain HTML, CSS and JavaScript modules, with no build step and nothing loaded from another site except TMDB posters. Never put text in a page with `innerHTML`: use `textContent`, because titles come from outside.
 
-**Guards.** Don't edit `tools/`, `.github/`, `package.json` or `biome.json`. If a check seems wrong, stop and say so.
+**Guards.** Don't edit `tools/`, `.github/`, `package.json` or `biome.json`. If a check seems wrong, stop and say so. Biome checks the JavaScript and CSS, and `tools/check_pages.py` checks the rules for pages. Suppression comments and skipped tests are refused.
 
 **Test data.** Invented titles only, as in `docs/mockup/scenarios.js`. Tests never use the network, except the computer's own address.
 
@@ -191,7 +191,7 @@ Use `git mv` for whole files. Move their tests too. Import each name from its ne
 
 **Files:** `web/templates/display.html`, `web/static/display.css`, `theme-modern.css`, `display.js` and small modules beside it
 
-- Copy the HTML and CSS of the mockup's display, not its controls. Replace the font with the bundled one, through `@font-face`. Leave out the parts for idle posters and the classic theme.
+- Copy the HTML and CSS of the mockup's display, not its controls. Replace the font with the bundled one, in `web/static/fonts/`, through `@font-face`: regular (400), semi-bold (600) and bold (700). Leave out the parts for idle posters and the classic theme.
 - Copy the marquee fitting. Fit it again once the font has loaded and when the size changes.
 - **Posters are never cropped.** Load the new poster completely before replacing the old one. If another view arrives meanwhile, only the latest counts. If a poster can't be loaded, show the title's name in the notice instead.
 - **Power-on** plays only when the poster's title or the marquee changes, never when only a time changes.
@@ -208,7 +208,7 @@ Use `git mv` for whole files. Move their tests too. Import each name from its ne
 
 - **Display screen:** the mockup's `now` screen in its states `cast`, `manual`, `paused`, `unknown`, `near` and nothing playing, with the same wording and buttons. It follows `/events/companion`.
 - **Search screen:** search starts 300 ms after the last key, from 2 characters. An answer to an older search is ignored. Tapping a title picks it at once and returns to the display screen. Show "No title found…" as in the mockup, and an error as one sentence.
-- **About screen:** version, TMDB logo and the exact notice of the mockup, required by TMDB. Reach it with a link at the bottom of the display screen. There is no settings tab yet: leave out what doesn't work.
+- **About screen:** version, TMDB logo (`web/static/tmdb-logo.svg`, unchanged) and the exact notice of the mockup, required by TMDB. Reach it with a link at the bottom of the display screen. There is no settings tab yet: leave out what doesn't work.
 - Each screen has its own address (`#now`, `#search`, `#about`), so the phone's back button works.
 - While a change is being sent, its button is disabled, so a double tap does it once.
 - Titles, names and addresses with accents, `&`, `<` and quotes appear exactly as written.

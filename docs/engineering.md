@@ -52,6 +52,7 @@ Close the terminal, or clear the variable, when you are done.
 - `src/onesheet/`: the application
 - `tests/`: tests, with sanitized data in `tests/fixtures/`
 - `tools/`: development checks, never imported by the application
+- `package.json`, `biome.json`: checks for the JavaScript and CSS. The application never needs Node.js.
 - `docs/mockup/`: the visual reference, never imported by the application
 
 Keep decisions (matching, rating limit, what to show) in plain functions with no network, disk or clock access. Code that talks to players, TMDB, the database or the browser stays at the edges and calls them. That makes the rules testable without hardware.
@@ -76,5 +77,5 @@ The repository is public.
 
 - A new runtime dependency
 - A change to an accepted decision, or to behaviour in the [brief](brief.md)
-- Turning off or loosening a check, including `noqa`, `type: ignore` and the limits in `pyproject.toml`
+- Turning off or loosening a check, including `noqa`, `type: ignore`, `biome-ignore` and the limits in `pyproject.toml` and `biome.json`
 - Anything that sends data out of the home, other than requests to TMDB

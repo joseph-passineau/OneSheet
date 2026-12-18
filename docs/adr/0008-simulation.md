@@ -1,6 +1,6 @@
 # 0008: simulate on a PC, use a container only for the installer
 
-**Status:** Proposed, 2026-12-18
+**Status:** Accepted, 2026-12-18
 
 ## Context
 

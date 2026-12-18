@@ -63,7 +63,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Diagnostics** says what the file contains before the download.
 - Buttons and fields are at least 48 px high. The page is dark, for use during a film.
 
-# Not settled
+# Different in the application
 
-- **Font:** the mockup uses Bahnschrift, which exists only on Windows. The application needs a bundled font with a free license.
-- **TMDB logo:** the About section needs the official one. The mockup only marks its place.
+- **Font:** the mockup uses Bahnschrift, which exists only on Windows. The application uses Barlow Semi Condensed, bundled in `src/onesheet/web/static/fonts/`.
+- **TMDB logo:** the mockup only marks its place. The application uses the official one, `src/onesheet/web/static/tmdb-logo.svg`.
