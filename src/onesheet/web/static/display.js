@@ -5,6 +5,7 @@ import {
   createPosterLoader,
   createPosterState,
   decidePoster,
+  POSTER_RETRY_MS,
   qrCodeUrl,
   shouldPlayPowerOn,
 } from "./display_logic.js";
@@ -28,7 +29,9 @@ const messageElement = display.querySelector(".message");
 const messageText = display.querySelector(".message__text");
 
 let previousView = null;
+let currentView = null;
 let posterState = createPosterState();
+let retryTimerId = null;
 const posterLoader = createPosterLoader(() => new Image());
 
 function createElement(tag, text) {
@@ -103,21 +106,62 @@ function showPosterFailure(title) {
   noticeElement.hidden = false;
 }
 
+function clearPosterRetry() {
+  if (retryTimerId !== null) {
+    window.clearTimeout(retryTimerId);
+    retryTimerId = null;
+  }
+}
+
+function retryPoster(url) {
+  const view = currentView;
+  if (view === null || view.poster === null || view.poster.url !== url) return;
+  const decision = decidePoster(posterState, view.poster, Date.now());
+  if (decision.action === "load") {
+    posterState = decision.state;
+    startPosterLoad(view.poster);
+  } else if (decision.action === "failure") {
+    schedulePosterRetry(url);
+  }
+}
+
+function schedulePosterRetry(url) {
+  clearPosterRetry();
+  retryTimerId = window.setTimeout(() => {
+    retryTimerId = null;
+    retryPoster(url);
+  }, POSTER_RETRY_MS);
+}
+
 function startPosterLoad(poster) {
   posterLoader.load(poster, {
     onLoaded() {
-      posterState = { ...posterState, shownUrl: poster.url, pendingUrl: null, failedUrl: null };
+      clearPosterRetry();
+      posterState = {
+        ...posterState,
+        shownUrl: poster.url,
+        pendingUrl: null,
+        failedUrl: null,
+        failedAt: null,
+      };
       showPoster(poster);
     },
     onFailed() {
-      posterState = { shownUrl: null, pendingUrl: null, failedUrl: poster.url };
+      posterState = {
+        shownUrl: null,
+        pendingUrl: null,
+        failedUrl: poster.url,
+        failedAt: Date.now(),
+      };
       showPosterFailure(poster.title);
+      schedulePosterRetry(poster.url);
     },
   });
 }
 
 function renderPoster(view) {
   if (view.poster === null) {
+    clearPosterRetry();
     posterLoader.invalidate();
     posterState = createPosterState();
     posterElement.hidden = true;
@@ -127,6 +171,7 @@ function renderPoster(view) {
   const poster = view.poster;
   const decision = decidePoster(posterState, poster);
   if (decision.action === "keep") {
+    clearPosterRetry();
     if (posterState.pendingUrl !== null) posterLoader.invalidate();
     posterState = decision.state;
     posterElement.hidden = false;
@@ -136,8 +181,10 @@ function renderPoster(view) {
   if (decision.action === "wait") return;
   if (decision.action === "failure") {
     showPosterFailure(poster.title);
+    if (retryTimerId === null) schedulePosterRetry(poster.url);
     return;
   }
+  clearPosterRetry();
   posterState = decision.state;
   startPosterLoad(poster);
 }
@@ -159,6 +206,7 @@ function replayPowerOn() {
 }
 
 function applyView(view) {
+  currentView = view;
   display.dataset.state = view.state;
   renderMarquee(view.marquee);
   renderPoster(view);

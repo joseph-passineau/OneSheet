@@ -14,27 +14,38 @@ export function qrCodeUrl(address) {
   return `/code.svg?address=${encodeURIComponent(address)}`;
 }
 
+export const POSTER_RETRY_MS = 60000;
+
 export function createPosterState() {
-  return { shownUrl: null, pendingUrl: null, failedUrl: null };
+  return { shownUrl: null, pendingUrl: null, failedUrl: null, failedAt: null };
 }
 
-export function decidePoster(state, poster) {
+function loadState(state, poster) {
+  return {
+    ...state,
+    pendingUrl: poster.url,
+    failedUrl: null,
+    failedAt: null,
+  };
+}
+
+export function decidePoster(state, poster, now = Date.now()) {
   if (poster.url === state.shownUrl) {
     return {
       action: "keep",
-      state: { ...state, pendingUrl: null, failedUrl: null },
+      state: { ...state, pendingUrl: null, failedUrl: null, failedAt: null },
     };
   }
   if (poster.url === state.pendingUrl) {
     return { action: "wait", state };
   }
   if (poster.url === state.failedUrl) {
+    if (typeof state.failedAt === "number" && now - state.failedAt >= POSTER_RETRY_MS) {
+      return { action: "load", state: loadState(state, poster) };
+    }
     return { action: "failure", state };
   }
-  return {
-    action: "load",
-    state: { ...state, pendingUrl: poster.url, failedUrl: null },
-  };
+  return { action: "load", state: loadState(state, poster) };
 }
 
 export function createPosterLoader(createImage) {

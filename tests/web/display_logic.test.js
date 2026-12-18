@@ -123,6 +123,22 @@ test("poster decisions keep, wait, load, fail and cancel an old pending load", (
   assert.equal(decidePoster(failedB, b).action, "failure");
 });
 
+test("a failed poster is tried again after sixty seconds while still wanted", () => {
+  const b = { url: "https://images.test/original/b.svg", title: "B" };
+  const failed = {
+    shownUrl: null,
+    pendingUrl: null,
+    failedUrl: b.url,
+    failedAt: 1000,
+  };
+  assert.equal(decidePoster(failed, b, 1000 + 59999).action, "failure");
+  const retry = decidePoster(failed, b, 1000 + 60000);
+  assert.equal(retry.action, "load");
+  assert.equal(retry.state.pendingUrl, b.url);
+  assert.equal(retry.state.failedUrl, null);
+  assert.equal(retry.state.failedAt, null);
+});
+
 test("a poster that cannot load reports failure and stale failures are ignored", () => {
   const fakes = fakeImages();
   const loader = createPosterLoader(fakes.createImage);
