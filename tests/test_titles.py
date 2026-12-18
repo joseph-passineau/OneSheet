@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from onesheet.titles import Candidate, ReportedTitle, Title, TitleKind
+from onesheet.titles import Candidate, Title, TitleKind
 
 
 def test_candidate_keeps_optional_fields_empty() -> None:
@@ -31,11 +31,3 @@ def test_title_fields_are_frozen() -> None:
     assert title.kind is TitleKind.TV
     assert title.runtime == timedelta(minutes=42)
     assert title.certification == "14+"
-
-
-def test_reported_title_allows_unknown_kind_and_extras() -> None:
-    reported = ReportedTitle(name="Paper Foxes")
-    assert reported.kind is None
-    assert reported.year is None
-    assert reported.season is None
-    assert reported.episode is None

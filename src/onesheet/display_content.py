@@ -13,8 +13,8 @@ from onesheet.display_format import (
     progress_percent,
 )
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, estimated_end
-from onesheet.playback import Playback, PlaybackState
-from onesheet.titles import ReportedTitle, Title, TitleKind
+from onesheet.playback import Playback, PlaybackState, ReportedTitle
+from onesheet.titles import Title, TitleKind
 
 NOW_PLAYING_MARQUEE = "Now playing"
 INTERMISSION_MARQUEE = "Intermission"

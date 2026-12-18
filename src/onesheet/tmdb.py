@@ -134,7 +134,7 @@ def _movie_certification(data: dict[str, Any]) -> str | None:
         country = entry.get("iso_3166_1")
         releases = entry.get("release_dates")
         if isinstance(country, str) and releases is not None:
-            by_country[country] = _as_items(releases)
+            by_country.setdefault(country, []).extend(_as_items(releases))
     for country in RATING_COUNTRIES:
         certification = _certification_from_releases(by_country.get(country, []))
         if certification is not None:

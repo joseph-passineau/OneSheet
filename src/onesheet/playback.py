@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from onesheet.titles import ReportedTitle
+from onesheet.titles import TitleKind
 
 
 class PlaybackState(StrEnum):
@@ -14,6 +14,17 @@ class PlaybackState(StrEnum):
 
     PLAYING = "playing"
     PAUSED = "paused"
+
+
+@dataclass(frozen=True)
+class ReportedTitle:
+    """What a player said is playing."""
+
+    name: str
+    kind: TitleKind | None = None
+    year: int | None = None
+    season: int | None = None
+    episode: int | None = None
 
 
 @dataclass(frozen=True)

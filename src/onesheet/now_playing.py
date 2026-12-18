@@ -40,14 +40,14 @@ Choice: TypeAlias = ManualPick | MatchedPlayback | None
 def pause(pick: ManualPick, now: datetime) -> ManualPick:
     """Pause a manual pick at now."""
     if pick.paused_at is not None:
-        return pick
+        return replace(pick)
     return replace(pick, paused_at=now)
 
 
 def resume(pick: ManualPick, now: datetime) -> ManualPick:
     """Resume a paused manual pick at now."""
     if pick.paused_at is None:
-        return pick
+        return replace(pick)
     elapsed = now - pick.paused_at
     return replace(pick, paused_at=None, total_paused=pick.total_paused + elapsed)
 

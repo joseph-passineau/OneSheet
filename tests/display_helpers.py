@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from onesheet.now_playing import ManualPick, MatchedPlayback
-from onesheet.playback import Playback, PlaybackState
-from onesheet.titles import ReportedTitle, Title, TitleKind
+from onesheet.playback import Playback, PlaybackState, ReportedTitle
+from onesheet.titles import Title, TitleKind
 
 NOW = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
 

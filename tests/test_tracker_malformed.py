@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from onesheet.playback import Playback
+from onesheet.playback import Playback, ReportedTitle
 from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
-from onesheet.titles import ReportedTitle, TitleKind
+from onesheet.titles import TitleKind
 from onesheet.tracker import PlayerTracker
 
 PLAYER = "00000000-0000-0000-0000-000000000001"

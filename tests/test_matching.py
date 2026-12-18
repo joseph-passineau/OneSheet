@@ -8,7 +8,8 @@ from datetime import timedelta
 import pytest
 
 from onesheet.matching import MAX_CANDIDATES, MAX_SUGGESTIONS, MatchReason, find_match
-from onesheet.titles import Candidate, ReportedTitle, Title, TitleKind
+from onesheet.playback import ReportedTitle
+from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb import CatalogError
 
 REMAKE_ID = 2

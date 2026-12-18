@@ -13,7 +13,8 @@ from tracker_helpers import (
     send_receiver,
 )
 
-from onesheet.titles import ReportedTitle, TitleKind
+from onesheet.playback import ReportedTitle
+from onesheet.titles import TitleKind
 from onesheet.tracker import PlayerTracker
 
 

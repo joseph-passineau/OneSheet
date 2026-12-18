@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from onesheet.playback import Playback, PlaybackState
-from onesheet.titles import ReportedTitle
+from onesheet.playback import Playback, PlaybackState, ReportedTitle
 
 START = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)
 
@@ -52,3 +51,11 @@ def test_position_without_position_is_unknown() -> None:
 def test_position_without_duration_still_advances() -> None:
     playback = make_playback(duration=None)
     assert playback.position_at(START + timedelta(minutes=5)) == timedelta(minutes=15)
+
+
+def test_reported_title_allows_unknown_kind_and_extras() -> None:
+    reported = ReportedTitle(name="Paper Foxes")
+    assert reported.kind is None
+    assert reported.year is None
+    assert reported.season is None
+    assert reported.episode is None

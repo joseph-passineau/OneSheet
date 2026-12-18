@@ -16,9 +16,9 @@ from tracker_helpers import (
     start_movie,
 )
 
-from onesheet.playback import PlaybackState
+from onesheet.playback import PlaybackState, ReportedTitle
 from onesheet.probe.recording import RECEIVER_NAMESPACE
-from onesheet.titles import ReportedTitle, TitleKind
+from onesheet.titles import TitleKind
 from onesheet.tracker import PlayerTracker
 
 

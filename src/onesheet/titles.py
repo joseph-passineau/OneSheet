@@ -37,14 +37,3 @@ class Title:
     runtime: timedelta | None = None
     certification: str | None = None
     poster_path: str | None = None
-
-
-@dataclass(frozen=True)
-class ReportedTitle:
-    """What a player said is playing."""
-
-    name: str
-    kind: TitleKind | None = None
-    year: int | None = None
-    season: int | None = None
-    episode: int | None = None

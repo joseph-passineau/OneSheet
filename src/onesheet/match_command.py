@@ -11,7 +11,8 @@ from typing import TextIO
 
 from onesheet.matching import MatchResult, find_match
 from onesheet.output import write_line
-from onesheet.titles import ReportedTitle, TitleKind
+from onesheet.playback import ReportedTitle
+from onesheet.titles import TitleKind
 from onesheet.tmdb import Catalog, TmdbCatalog, create_client
 
 TOKEN_ENV = "ONESHEET_TMDB_TOKEN"

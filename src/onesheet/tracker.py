@@ -15,9 +15,9 @@ from onesheet.cast_messages import (
     whole_number,
     year_from_date,
 )
-from onesheet.playback import Playback, PlaybackState
+from onesheet.playback import Playback, PlaybackState, ReportedTitle
 from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
-from onesheet.titles import ReportedTitle, TitleKind
+from onesheet.titles import TitleKind
 
 IDLE_STATE = "IDLE"
 STATE_NAMES = {

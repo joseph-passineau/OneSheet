@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
 
-from onesheet.titles import Candidate, ReportedTitle, Title, TitleKind
+from onesheet.playback import ReportedTitle
+from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb import Catalog, CatalogError
 
 MAX_CANDIDATES = 10

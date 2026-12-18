@@ -13,8 +13,9 @@ from onesheet.display_content import (
 )
 from onesheet.matching import find_match
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose
+from onesheet.playback import ReportedTitle
 from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE, Entry, Kind
-from onesheet.titles import Candidate, ReportedTitle, Title, TitleKind
+from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb import CatalogError
 from onesheet.tracker import PlayerTracker
 
