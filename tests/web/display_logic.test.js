@@ -5,6 +5,7 @@ import {
   createPosterLoader,
   createPosterState,
   decidePoster,
+  qrCodeUrl,
   shouldPlayPowerOn,
 } from "../../src/onesheet/web/static/display_logic.js";
 
@@ -46,6 +47,15 @@ test("power-on does not play when only a time or poster address changes", () => 
     progress: 65,
   });
   assert.equal(shouldPlayPowerOn(view(), changed), false);
+});
+
+test("the QR image address changes whenever the companion address changes", () => {
+  const first = qrCodeUrl("192.0.2.10:8080");
+  const second = qrCodeUrl("192.0.2.20:8080");
+  assert.equal(first, "/code.svg?address=192.0.2.10%3A8080");
+  assert.equal(second, "/code.svg?address=192.0.2.20%3A8080");
+  assert.notEqual(first, second);
+  assert.equal(qrCodeUrl(null), "/code.svg");
 });
 
 test("a poster is only replaced after it has completely loaded", () => {

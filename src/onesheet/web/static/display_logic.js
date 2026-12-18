@@ -9,6 +9,11 @@ export function shouldPlayPowerOn(previous, next) {
   return previous.marquee !== next.marquee || posterTitle(previous) !== posterTitle(next);
 }
 
+export function qrCodeUrl(address) {
+  if (address === null || address === undefined || address === "") return "/code.svg";
+  return `/code.svg?address=${encodeURIComponent(address)}`;
+}
+
 export function createPosterState() {
   return { shownUrl: null, pendingUrl: null, failedUrl: null };
 }

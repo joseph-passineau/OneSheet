@@ -5,6 +5,7 @@ import {
   createPosterLoader,
   createPosterState,
   decidePoster,
+  qrCodeUrl,
   shouldPlayPowerOn,
 } from "./display_logic.js";
 
@@ -82,6 +83,7 @@ function renderNotice(view) {
   }
   noticeHeading.textContent = notice.heading;
   noticeQr.hidden = !view.show_code;
+  if (view.show_code) noticeQr.src = qrCodeUrl(view.companion_address);
   noticeLines.replaceChildren(...notice.lines.map(createNoticeLine));
   noticeElement.hidden = false;
 }
