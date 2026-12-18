@@ -160,3 +160,125 @@ def test_media_takes_priority_over_extended_status() -> None:
     playback = tracker.playback
     assert playback is not None
     assert playback.reported == ReportedTitle(name="The Last Lighthouse", kind=TitleKind.MOVIE)
+
+
+def test_episode_title_does_not_replace_the_series_title() -> None:
+    tracker = PlayerTracker(PLAYER)
+    send_receiver(tracker)
+    first_media = {
+        "contentId": "show-1",
+        "metadata": {
+            "seriesTitle": "Hollow Orbit",
+            "title": "The Episode",
+            "metadataType": 2,
+            "season": 2,
+            "episode": 4,
+        },
+    }
+    send_media(tracker, [item(mediaSessionId=1, media=first_media)])
+    send_media(
+        tracker,
+        [
+            item(
+                mediaSessionId=1,
+                media={
+                    "metadata": {
+                        "title": "The Next Episode",
+                        "metadataType": 2,
+                    }
+                },
+            )
+        ],
+    )
+    playback = tracker.playback
+    assert playback is not None
+    assert playback.reported == ReportedTitle(
+        name="Hollow Orbit", kind=TitleKind.TV, season=2, episode=4
+    )
+    send_media(
+        tracker,
+        [
+            item(
+                mediaSessionId=1,
+                media={
+                    "metadata": {
+                        "title": "The Next Episode",
+                        "metadataType": 2,
+                        "season": 3,
+                        "episode": 5,
+                    }
+                },
+            )
+        ],
+        at=T1,
+    )
+    playback = tracker.playback
+    assert playback is not None
+    assert playback.reported == ReportedTitle(
+        name="Hollow Orbit", kind=TitleKind.TV, season=3, episode=5
+    )
+
+
+def test_new_series_title_replaces_and_new_media_starts_from_nothing() -> None:
+    tracker = PlayerTracker(PLAYER)
+    send_receiver(tracker)
+    send_media(
+        tracker,
+        [
+            item(
+                mediaSessionId=1,
+                media={
+                    "contentId": "show-1",
+                    "metadata": {
+                        "seriesTitle": "Hollow Orbit",
+                        "title": "The Episode",
+                        "metadataType": 2,
+                        "season": 2,
+                        "episode": 4,
+                    },
+                },
+            )
+        ],
+    )
+    send_media(
+        tracker,
+        [
+            item(
+                mediaSessionId=1,
+                media={
+                    "metadata": {
+                        "seriesTitle": "Paper Foxes",
+                        "title": "First",
+                        "metadataType": 2,
+                        "season": 1,
+                        "episode": 1,
+                    }
+                },
+            )
+        ],
+        at=T1,
+    )
+    playback = tracker.playback
+    assert playback is not None
+    assert playback.reported == ReportedTitle(
+        name="Paper Foxes", kind=TitleKind.TV, season=1, episode=1
+    )
+    send_media(
+        tracker,
+        [
+            item(
+                mediaSessionId=1,
+                media={
+                    "contentId": "show-2",
+                    "metadata": {
+                        "title": "Another Episode",
+                        "metadataType": 2,
+                    },
+                },
+            )
+        ],
+        at=T1,
+    )
+    playback = tracker.playback
+    assert playback is not None
+    assert playback.reported == ReportedTitle(name="Another Episode", kind=TitleKind.TV)

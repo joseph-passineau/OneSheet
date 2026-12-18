@@ -91,10 +91,25 @@ def _reported_from_metadata(metadata: dict[str, Any]) -> ReportedTitle | None:
 
 
 def _merge_reported(
-    previous: ReportedTitle | None, new: ReportedTitle | None
+    previous: ReportedTitle | None,
+    new: ReportedTitle | None,
+    *,
+    previous_from_series: bool,
+    metadata: dict[str, Any] | None,
 ) -> ReportedTitle | None:
-    if new is None or previous is None or previous.name != new.name:
+    if new is None or previous is None:
         return new if new is not None else previous
+    has_new_series = metadata is not None and text(metadata.get("seriesTitle")) is not None
+    if previous_from_series and not has_new_series:
+        season = whole_number(metadata.get("season")) if metadata is not None else None
+        episode = whole_number(metadata.get("episode")) if metadata is not None else None
+        return replace(
+            previous,
+            season=season if season is not None else previous.season,
+            episode=episode if episode is not None else previous.episode,
+        )
+    if previous.name != new.name:
+        return new
     return ReportedTitle(
         name=new.name,
         kind=new.kind if new.kind is not None else previous.kind,
@@ -116,6 +131,7 @@ class PlayerTracker:
         self._session_id: str | None = None
         self._content_id: str | None = None
         self._media_ignored = False
+        self._reported_from_series = False
 
     @property
     def playback(self) -> Playback | None:
@@ -137,6 +153,7 @@ class PlayerTracker:
         self._session_id = None
         self._content_id = None
         self._media_ignored = False
+        self._reported_from_series = False
 
     def _set_app(self, app_id: str | None, app_name: str | None) -> None:
         self._clear_playback()
@@ -250,13 +267,18 @@ class PlayerTracker:
         previous: Playback | None,
         received_at: datetime,
     ) -> Playback:
-        reported = (
-            _reported_from_metadata(as_dict(media.get("metadata")) or {})
-            if media is not None
-            else None
-        )
+        metadata = as_dict(media.get("metadata")) if media is not None else None
+        reported = _reported_from_metadata(metadata) if metadata is not None else None
+        previous_from_series = previous is not None and self._reported_from_series
         if previous is not None:
-            reported = _merge_reported(previous.reported, reported)
+            reported = _merge_reported(
+                previous.reported,
+                reported,
+                previous_from_series=previous_from_series,
+                metadata=metadata,
+            )
+        has_new_series = metadata is not None and text(metadata.get("seriesTitle")) is not None
+        self._reported_from_series = has_new_series or previous_from_series
         position = seconds(item.get("currentTime"))
         if position is None and previous is not None:
             position = previous.position_at(received_at)
