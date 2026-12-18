@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from collections.abc import Callable
 from typing import TypeVar, cast
 
 T = TypeVar("T")
-WORKER_ERRORS: tuple[type[BaseException], ...] = (Exception,)
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _deliver(
@@ -46,7 +48,8 @@ def _work(
 ) -> None:
     try:
         result = function()
-    except WORKER_ERRORS as error:
+    except Exception as error:
+        _LOGGER.debug("A background call failed", exc_info=True)
         _schedule(None, error, loop, future)
     else:
         _schedule(result, None, loop, future)
