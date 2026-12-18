@@ -76,18 +76,25 @@ class RecordingWriter:
     def __init__(self, path: Path) -> None:
         self._file = path.open("a", encoding="utf-8")
         self._lock = threading.Lock()
+        self._closed = False
 
     def write(self, entry: Entry) -> None:
         """Write one entry and flush it to disk."""
-        line = _entry_to_json(entry) + "\n"
         with self._lock:
+            if self._closed:
+                return
+            line = _entry_to_json(entry) + "\n"
             self._file.write(line)
             self._file.flush()
             os.fsync(self._file.fileno())
 
     def close(self) -> None:
         """Close the recording file."""
-        self._file.close()
+        with self._lock:
+            if self._closed:
+                return
+            self._file.close()
+            self._closed = True
 
     def __enter__(self) -> RecordingWriter:
         return self

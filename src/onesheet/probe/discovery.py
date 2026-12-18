@@ -126,6 +126,9 @@ class PlayerRecorder:
             self._fail_player(player_id, player, error)
 
     def _start_listening(self, player_id: str, player: Chromecast) -> bool:
+        if self._is_stopping():
+            self._disconnect(player)
+            return False
         try:
             listen_to_player(player, self._record)
             with self._lock:

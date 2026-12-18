@@ -102,6 +102,17 @@ def test_unicode_line_separators_stay_inside_one_entry(tmp_path: Path) -> None:
     assert read_recording(path) == [entry]
 
 
+def test_write_after_close_is_ignored(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    writer = RecordingWriter(path)
+    writer.write(make_entry())
+    writer.close()
+
+    writer.write(make_entry(data={"text": "too late"}))
+
+    assert read_recording(path) == [make_entry()]
+
+
 def test_damaged_last_line_is_skipped(tmp_path: Path) -> None:
     path = tmp_path / "recording.jsonl"
     with RecordingWriter(path) as writer:
