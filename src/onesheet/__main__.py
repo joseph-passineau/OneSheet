@@ -57,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _port_is_free(port: int) -> bool:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform != "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         sock.bind((LIVE_HOST, port))
     except OSError:
