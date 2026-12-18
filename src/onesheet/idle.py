@@ -21,6 +21,8 @@ COMING_SOON_DAYS = 90
 JUST_RELEASED_DAYS = 60
 
 PosterKey = tuple[IdleKind, TitleKind, int]
+TitleKey = tuple[TitleKind, int]
+Available = Mapping[IdleKind, Mapping[PosterKey, "IdlePoster"]]
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,10 @@ def _poster_key(poster: IdlePoster) -> PosterKey:
     return (poster.kind, poster.title.kind, poster.title.tmdb_id)
 
 
+def _title_key(poster: IdlePoster) -> TitleKey:
+    return (poster.title.kind, poster.title.tmdb_id)
+
+
 PosterSource = Mapping[IdleKind, Sequence[IdlePoster]] | Sequence[IdlePoster]
 
 
@@ -143,7 +149,7 @@ class IdleRotation:
         self._current: IdlePoster | None = None
         self._shown_at: datetime | None = None
         self._last_kind: IdleKind | None = None
-        self._last_key: PosterKey | None = None
+        self._last_title: TitleKey | None = None
         self._remaining: dict[IdleKind, list[IdlePoster]] = {}
         self._seen: dict[IdleKind, set[PosterKey]] = {}
 
@@ -187,36 +193,70 @@ class IdleRotation:
             return kinds[(index + 1) % len(kinds)]
         return kinds[0]
 
-    def _avoid_last(self, bag: list[IdlePoster], by_key: Mapping[PosterKey, IdlePoster]) -> None:
-        if len(by_key) <= 1 or not bag or _poster_key(bag[0]) != self._last_key:
-            return
-        for index in range(1, len(bag)):
-            if _poster_key(bag[index]) != self._last_key:
-                bag[0], bag[index] = bag[index], bag[0]
-                return
-
-    def _choose(
-        self,
-        kind: IdleKind,
-        now: datetime,
-        available: Mapping[IdleKind, Mapping[PosterKey, IdlePoster]],
-    ) -> IdlePoster:
-        by_key = available[kind]
+    def _kind_has_other_title(self, kind: IdleKind, available: Available) -> bool:
+        if self._last_title is None:
+            return True
         bag = self._remaining[kind]
-        if not bag:
-            self._seen[kind] = set()
-            bag = list(by_key.values())
-            self._random.shuffle(bag)
-            self._remaining[kind] = bag
-        self._avoid_last(bag, by_key)
+        candidates = bag if bag else available[kind].values()
+        return any(_title_key(poster) != self._last_title for poster in candidates)
+
+    def _refill(self, kind: IdleKind, available: Available) -> list[IdlePoster]:
+        self._seen[kind] = set()
+        bag = list(available[kind].values())
+        self._random.shuffle(bag)
+        self._remaining[kind] = bag
+        return bag
+
+    def _bag(self, kind: IdleKind, available: Available) -> list[IdlePoster]:
+        bag = self._remaining[kind]
+        return bag if bag else self._refill(kind, available)
+
+    def _avoid_last(
+        self,
+        bag: list[IdlePoster],
+        avoid_title: TitleKey | None = None,
+    ) -> None:
+        for banned in (
+            (self._last_title, avoid_title),
+            (self._last_title,),
+        ):
+            for index, poster in enumerate(bag):
+                if _title_key(poster) not in banned:
+                    bag[0], bag[index] = bag[index], bag[0]
+                    return
+
+    def _next_forced_title(self, kind: IdleKind, available: Available) -> TitleKey | None:
+        kinds = list(available)
+        if kind not in kinds:
+            return None
+        next_kind = kinds[(kinds.index(kind) + 1) % len(kinds)]
+        next_bag = self._remaining[next_kind]
+        if next_kind != kind and len(next_bag) == 1:
+            return _title_key(next_bag[0])
+        return None
+
+    def _choose(self, kind: IdleKind, now: datetime, available: Available) -> IdlePoster:
+        bag = self._bag(kind, available)
+        self._avoid_last(bag, self._next_forced_title(kind, available))
         poster = bag.pop(0)
         key = _poster_key(poster)
         self._seen.setdefault(kind, set()).add(key)
         self._last_kind = kind
-        self._last_key = key
+        self._last_title = _title_key(poster)
         self._current = poster
         self._shown_at = now
         return poster
+
+    def _choose_kind(self, kinds: list[IdleKind], available: Available) -> IdleKind:
+        kind = self._next_kind(kinds)
+        start = kinds.index(kind)
+        for offset in range(len(kinds)):
+            following = kinds[(start + offset) % len(kinds)]
+            if self._kind_has_other_title(following, available):
+                return following
+        if self._last_title is not None and self._any_other_title(available):
+            self._refill(kind, available)
+        return kind
 
     def current(
         self,
@@ -241,5 +281,12 @@ class IdleRotation:
             else:
                 self._current = None
                 self._shown_at = None
-        kind = self._next_kind(kinds)
+        kind = self._choose_kind(kinds, available)
         return self._choose(kind, now, available)
+
+    def _any_other_title(self, available: Available) -> bool:
+        return any(
+            _title_key(poster) != self._last_title
+            for by_key in available.values()
+            for poster in by_key.values()
+        )

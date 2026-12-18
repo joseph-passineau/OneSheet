@@ -10,6 +10,7 @@ from idle_helpers import START, make_poster, make_title
 
 from onesheet.idle import IdlePoster, IdleRotation
 from onesheet.settings import IdleKind
+from onesheet.titles import TitleKind
 
 PREVIOUSLY_SHOWN = IdleKind.PREVIOUSLY_SHOWN
 COMING_SOON = IdleKind.COMING_SOON
@@ -17,8 +18,11 @@ JUST_RELEASED = IdleKind.JUST_RELEASED
 FOUR_POSTERS = 4
 
 
-def _posters(kind: IdleKind, count: int) -> list[IdlePoster]:
-    return [make_poster(make_title(100 + index, f"Film {index}"), kind) for index in range(count)]
+def _posters(kind: IdleKind, count: int, first_id: int = 100) -> list[IdlePoster]:
+    return [
+        make_poster(make_title(first_id + index, f"Film {first_id + index}"), kind)
+        for index in range(count)
+    ]
 
 
 @pytest.mark.parametrize("seconds", [30, 60, 300, 900])
@@ -38,7 +42,7 @@ def test_the_poster_changes_when_its_time_has_passed(seconds: int) -> None:
 def test_it_alternates_between_kinds_that_have_posters() -> None:
     rotation = IdleRotation(Random(2))
     first_kind = _posters(PREVIOUSLY_SHOWN, 2)
-    second_kind = _posters(COMING_SOON, 3)
+    second_kind = _posters(COMING_SOON, 3, first_id=200)
     empty_kind: list[IdlePoster] = []
     posters = {
         JUST_RELEASED: empty_kind,
@@ -145,6 +149,60 @@ def test_posters_added_later_are_inserted_at_random_positions() -> None:
     assert any(set(order[:2]) - old_ids for order in orders)
 
 
+def _title_id(poster: IdlePoster) -> tuple[TitleKind, int]:
+    return (poster.title.kind, poster.title.tmdb_id)
+
+
+def test_a_film_does_not_follow_itself_across_kinds_for_200_changes() -> None:
+    rotation = IdleRotation(Random(20261218))
+    films = [make_title(100 + index, f"Film {index}") for index in range(3)]
+    posters = {
+        PREVIOUSLY_SHOWN: [make_poster(film, PREVIOUSLY_SHOWN) for film in films],
+        JUST_RELEASED: [make_poster(film, JUST_RELEASED) for film in films],
+    }
+    duration = timedelta(minutes=1)
+    sequence: list[IdlePoster] = []
+    for step in range(201):
+        chosen = rotation.current(posters, duration, START + duration * step)
+        assert chosen is not None
+        sequence.append(chosen)
+    for previous_poster, current_poster in zip(sequence, sequence[1:], strict=False):
+        assert _title_id(previous_poster) != _title_id(current_poster)
+
+
+def test_a_kind_with_only_the_last_film_is_skipped_for_the_following_kind() -> None:
+    rotation = IdleRotation(Random(7))
+    film_a = make_title(100, "Film A")
+    film_b = make_title(101, "Film B")
+    posters = {
+        PREVIOUSLY_SHOWN: [make_poster(film_a, PREVIOUSLY_SHOWN)],
+        JUST_RELEASED: [make_poster(film_a, JUST_RELEASED)],
+        COMING_SOON: [make_poster(film_b, COMING_SOON)],
+    }
+    duration = timedelta(minutes=1)
+    first = rotation.current(posters, duration, START)
+    second = rotation.current(posters, duration, START + duration)
+    third = rotation.current(posters, duration, START + duration * 2)
+    assert first is not None and second is not None and third is not None
+    assert (first.kind, _title_id(first)) == (PREVIOUSLY_SHOWN, (film_a.kind, 100))
+    assert (second.kind, _title_id(second)) == (COMING_SOON, (film_b.kind, 101))
+    assert (third.kind, _title_id(third)) == (PREVIOUSLY_SHOWN, (film_a.kind, 100))
+
+
+def test_a_film_may_follow_itself_when_no_other_film_exists() -> None:
+    rotation = IdleRotation(Random(8))
+    film = make_title(100, "Only Film")
+    posters = {
+        PREVIOUSLY_SHOWN: [make_poster(film, PREVIOUSLY_SHOWN)],
+        JUST_RELEASED: [make_poster(film, JUST_RELEASED)],
+    }
+    duration = timedelta(minutes=1)
+    first = rotation.current(posters, duration, START)
+    second = rotation.current(posters, duration, START + duration)
+    assert first is not None and second is not None
+    assert _title_id(first) == _title_id(second)
+
+
 def test_a_single_poster_repeats_only_when_it_is_the_only_one() -> None:
     rotation = IdleRotation(Random(4))
     single = _posters(PREVIOUSLY_SHOWN, 1)
@@ -196,8 +254,8 @@ def test_pause_makes_the_rotation_start_with_a_new_poster() -> None:
 def test_an_evening_of_one_hundred_changes_with_a_fixed_seed() -> None:
     rotation = IdleRotation(Random(20261218))
     previous = _posters(PREVIOUSLY_SHOWN, 5)
-    coming = _posters(COMING_SOON, 4)
-    just = _posters(JUST_RELEASED, 3)
+    coming = _posters(COMING_SOON, 4, first_id=200)
+    just = _posters(JUST_RELEASED, 3, first_id=300)
     posters = {
         PREVIOUSLY_SHOWN: previous,
         COMING_SOON: coming,
