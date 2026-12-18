@@ -9,6 +9,29 @@ export function shouldPlayPowerOn(previous, next) {
   return previous.marquee !== next.marquee || posterTitle(previous) !== posterTitle(next);
 }
 
+export function createPosterState() {
+  return { shownUrl: null, pendingUrl: null, failedUrl: null };
+}
+
+export function decidePoster(state, poster) {
+  if (poster.url === state.shownUrl) {
+    return {
+      action: "keep",
+      state: { ...state, pendingUrl: null, failedUrl: null },
+    };
+  }
+  if (poster.url === state.pendingUrl) {
+    return { action: "wait", state };
+  }
+  if (poster.url === state.failedUrl) {
+    return { action: "failure", state };
+  }
+  return {
+    action: "load",
+    state: { ...state, pendingUrl: poster.url, failedUrl: null },
+  };
+}
+
 export function createPosterLoader(createImage) {
   let generation = 0;
 

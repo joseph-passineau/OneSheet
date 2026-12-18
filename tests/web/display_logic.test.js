@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import {
   createPosterLoader,
+  createPosterState,
+  decidePoster,
   shouldPlayPowerOn,
 } from "../../src/onesheet/web/static/display_logic.js";
 
@@ -83,6 +85,32 @@ test("only the latest poster counts while an older one is still loading", () => 
   assert.deepEqual(loadedTitles, []);
   fakes.images[1].onload();
   assert.deepEqual(loadedTitles, ["second"]);
+});
+
+test("poster decisions keep, wait, load, fail and cancel an old pending load", () => {
+  const a = { url: "https://images.test/original/a.svg", title: "A" };
+  const b = { url: "https://images.test/original/b.svg", title: "B" };
+  const initial = createPosterState();
+  const loadA = decidePoster(initial, a);
+  assert.equal(loadA.action, "load");
+  assert.equal(loadA.state.pendingUrl, a.url);
+
+  const shownA = { ...loadA.state, shownUrl: a.url, pendingUrl: null };
+  const waitA = decidePoster(shownA, a);
+  assert.equal(waitA.action, "keep");
+
+  const loadB = decidePoster(shownA, b);
+  assert.equal(loadB.action, "load");
+  assert.equal(loadB.state.pendingUrl, b.url);
+  assert.equal(decidePoster(loadB.state, b).action, "wait");
+
+  const backToA = decidePoster(loadB.state, a);
+  assert.equal(backToA.action, "keep");
+  assert.equal(backToA.state.shownUrl, a.url);
+  assert.equal(backToA.state.pendingUrl, null);
+
+  const failedB = { ...loadB.state, shownUrl: null, pendingUrl: null, failedUrl: b.url };
+  assert.equal(decidePoster(failedB, b).action, "failure");
 });
 
 test("a poster that cannot load reports failure and stale failures are ignored", () => {

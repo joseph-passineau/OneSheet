@@ -1,7 +1,12 @@
 /* Draw the display from the live views. */
 
 import { openContentStream } from "./connection.js";
-import { createPosterLoader, shouldPlayPowerOn } from "./display_logic.js";
+import {
+  createPosterLoader,
+  createPosterState,
+  decidePoster,
+  shouldPlayPowerOn,
+} from "./display_logic.js";
 
 const DISPLAY_WIDTH = 1080;
 const DISPLAY_HEIGHT = 1920;
@@ -22,9 +27,7 @@ const messageElement = display.querySelector(".message");
 const messageText = display.querySelector(".message__text");
 
 let previousView = null;
-let shownPosterUrl = null;
-let pendingPosterUrl = null;
-let failedPosterUrl = null;
+let posterState = createPosterState();
 const posterLoader = createPosterLoader(() => new Image());
 
 function createElement(tag, text) {
@@ -99,18 +102,13 @@ function showPosterFailure(title) {
 }
 
 function startPosterLoad(poster) {
-  pendingPosterUrl = poster.url;
   posterLoader.load(poster, {
     onLoaded() {
-      pendingPosterUrl = null;
-      failedPosterUrl = null;
-      shownPosterUrl = poster.url;
+      posterState = { ...posterState, shownUrl: poster.url, pendingUrl: null, failedUrl: null };
       showPoster(poster);
     },
     onFailed() {
-      pendingPosterUrl = null;
-      shownPosterUrl = null;
-      failedPosterUrl = poster.url;
+      posterState = { shownUrl: null, pendingUrl: null, failedUrl: poster.url };
       showPosterFailure(poster.title);
     },
   });
@@ -119,24 +117,26 @@ function startPosterLoad(poster) {
 function renderPoster(view) {
   if (view.poster === null) {
     posterLoader.invalidate();
-    shownPosterUrl = null;
-    pendingPosterUrl = null;
-    failedPosterUrl = null;
+    posterState = createPosterState();
     posterElement.hidden = true;
     renderNotice(view);
     return;
   }
   const poster = view.poster;
-  if (poster.url === shownPosterUrl) {
+  const decision = decidePoster(posterState, poster);
+  if (decision.action === "keep") {
+    if (posterState.pendingUrl !== null) posterLoader.invalidate();
+    posterState = decision.state;
     posterElement.hidden = false;
     noticeElement.hidden = true;
     return;
   }
-  if (poster.url === pendingPosterUrl) return;
-  if (poster.url === failedPosterUrl) {
+  if (decision.action === "wait") return;
+  if (decision.action === "failure") {
     showPosterFailure(poster.title);
     return;
   }
+  posterState = decision.state;
   startPosterLoad(poster);
 }
 
