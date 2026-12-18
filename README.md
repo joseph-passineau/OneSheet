@@ -4,11 +4,12 @@ A Raspberry Pi app that turns a vertical screen into a movie-theater poster case
 
 "One sheet" is the film industry's name for a standard theater poster.
 
-**Status: design.** There is no code yet. The first milestone is a [device test](docs/roadmap.md#milestone-1-probe).
+**Status: early development.** The probe records what Cast players report; the display is not built yet. The first milestone is a [device test](docs/roadmap.md#milestone-1-probe).
 
 ## Documents
 
 - [Brief](docs/brief.md): what it does and how it behaves
+- [Probe instructions](docs/probe.md): how to run the first device test
 - [Roadmap](docs/roadmap.md): what gets built, in order
 - [Epics](docs/epics/README.md): the detailed tasks, and how they are built and reviewed
 - [Gaps](docs/gaps.md): open questions, risks and unverified claims
