@@ -51,6 +51,8 @@ def _print_result(result: MatchResult, stdout: TextIO) -> None:
         write_line(stdout, f"Matched: {title.name} ({title.kind.value} {title.tmdb_id})")
     else:
         write_line(stdout, f"No match: {result.reason.value}")
+        if result.error is not None:
+            write_line(stdout, f"Error: {result.error}")
     write_line(stdout, "Candidates:")
     if result.candidates:
         for candidate in result.candidates:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+
+import pytest
 from test_matching import FakeCatalog, make_candidate, make_title
 
 from onesheet.matching import MatchReason, find_match
@@ -54,3 +57,20 @@ def test_latin_accents_still_match() -> None:
     )
     assert result.reason is MatchReason.MATCHED
     assert result.title == title
+
+
+def test_catalog_error_reason_is_logged_as_warning_and_kept(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING, logger="onesheet.matching")
+    result = find_match(
+        ReportedTitle(name="The Last Lighthouse", kind=TitleKind.MOVIE),
+        None,
+        FakeCatalog([], search_error=True),
+    )
+    assert result.reason is MatchReason.CATALOG_ERROR
+    assert result.error == "search failed"
+    records = [record for record in caplog.records if record.name == "onesheet.matching"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.WARNING
+    assert "search failed" in records[0].getMessage()

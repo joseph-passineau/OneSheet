@@ -9,6 +9,7 @@ import pytest
 
 from onesheet import match_command
 from onesheet.titles import Candidate, Title, TitleKind
+from onesheet.tmdb import CatalogError
 
 TOKEN = "fake-read-access-token"
 MATCHED = Title(
@@ -42,6 +43,14 @@ class StubCatalog:
 
     def details(self, kind: TitleKind, tmdb_id: int) -> Title:
         return MATCHED
+
+
+class FailingCatalog:
+    def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
+        raise CatalogError("TMDB returned status 401")
+
+    def details(self, kind: TitleKind, tmdb_id: int) -> Title:
+        raise CatalogError("TMDB returned status 401")
 
 
 class FakeClient:
@@ -110,3 +119,13 @@ def test_command_prints_reason_and_near_matches(monkeypatch: pytest.MonkeyPatch)
     output = stdout.getvalue()
     assert "No match: no_match" in output
     assert "The Last Light (2021) [movie 11]" in output
+
+
+def test_command_prints_catalog_error_message() -> None:
+    args = match_command.build_parser().parse_args(["The Last Lighthouse", "--kind", "movie"])
+    stdout = io.StringIO()
+    code = match_command._run(args, FailingCatalog(), stdout)
+    assert code == 0
+    output = stdout.getvalue()
+    assert "No match: catalog_error" in output
+    assert "TMDB returned status 401" in output

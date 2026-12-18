@@ -40,6 +40,7 @@ class MatchResult:
     reason: MatchReason
     candidates: list[Candidate]
     suggestions: list[Candidate]
+    error: str | None = None
 
 
 def _normalize_name(name: str) -> str:
@@ -162,17 +163,27 @@ def find_match(
     """Find one catalog title for what a player reported."""
     try:
         result = _match(reported, duration, catalog)
-    except CatalogError:
+    except CatalogError as error:
         result = MatchResult(
             title=None,
             reason=MatchReason.CATALOG_ERROR,
             candidates=[],
             suggestions=[],
+            error=str(error),
         )
-    _LOGGER.info(
-        "Match for %r: %s; candidates=%r",
-        reported,
-        result.reason.value,
-        result.candidates,
-    )
+    if result.error is None:
+        _LOGGER.info(
+            "Match for %r: %s; candidates=%r",
+            reported,
+            result.reason.value,
+            result.candidates,
+        )
+    else:
+        _LOGGER.warning(
+            "Match for %r: %s: %s; candidates=%r",
+            reported,
+            result.reason.value,
+            result.error,
+            result.candidates,
+        )
     return result
