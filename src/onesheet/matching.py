@@ -110,8 +110,15 @@ def _match(
     duration: timedelta | None,
     catalog: Catalog,
 ) -> MatchResult:
-    search_results = catalog.search(reported.name, reported.kind)
     normalized_name = _normalize_name(reported.name)
+    if not normalized_name:
+        return MatchResult(
+            title=None,
+            reason=MatchReason.NO_MATCH,
+            candidates=[],
+            suggestions=[],
+        )
+    search_results = catalog.search(reported.name, reported.kind)
     exact = [c for c in search_results if _name_matches(c, normalized_name)]
     kept = _filter_by_year(_merge_same_title(exact), reported.year)
 
