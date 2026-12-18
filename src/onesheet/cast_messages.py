@@ -7,6 +7,7 @@ from datetime import timedelta
 from typing import Any, cast
 
 YEAR_LENGTH = 4
+MAX_DURATION = timedelta(days=7)
 
 
 def as_dict(value: object) -> dict[str, Any] | None:
@@ -46,9 +47,13 @@ def seconds(value: object) -> timedelta | None:
     """Return a non-negative duration in seconds, or None when invalid."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if not math.isfinite(value) or value < 0:
+    try:
+        numeric = float(value)
+    except OverflowError:
         return None
-    return timedelta(seconds=float(value))
+    if not math.isfinite(numeric) or numeric < 0 or numeric > MAX_DURATION.total_seconds():
+        return None
+    return timedelta(seconds=numeric)
 
 
 def identifier(value: object) -> str | None:
@@ -67,6 +72,6 @@ def year_from_date(value: object) -> int | None:
     if not isinstance(value, str):
         return None
     date = value.strip()
-    if len(date) >= YEAR_LENGTH and date[:YEAR_LENGTH].isdigit():
+    if len(date) >= YEAR_LENGTH and date[:YEAR_LENGTH].isascii() and date[:YEAR_LENGTH].isdigit():
         return int(date[:YEAR_LENGTH])
     return None
