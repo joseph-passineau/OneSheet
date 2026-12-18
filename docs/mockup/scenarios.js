@@ -40,6 +40,29 @@ const SCENARIOS = {
     poster: { file: "night-express.svg", title: "Night Express" },
     facts: { "Runtime": "1 h 45", "Rated": "R" },
   },
+  "unknown-title": {
+    label: "Playing, title unknown",
+    state: "idle",
+    marquee: "Previously shown",
+    poster: { file: "paper-foxes.svg", title: "Paper Foxes" },
+    ask: {
+      question: "What are you watching?",
+      detail: "Netflix is playing. Scan to show its poster, or open 192.0.2.10",
+    },
+  },
+  "unknown-title-no-posters": {
+    label: "Title unknown, no idle posters",
+    state: "notice",
+    marquee: "Now playing",
+    notice: {
+      heading: "What are you watching?",
+      showQr: true,
+      lines: [
+        { text: "Netflix is playing, but we can't tell what. Scan to pick the title, or open", address: "192.0.2.10" },
+      ],
+    },
+    message: "Scan to show the poster",
+  },
   "paused": {
     label: "Paused",
     state: "intermission",

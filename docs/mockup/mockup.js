@@ -61,7 +61,18 @@ function renderNotice(content) {
   notice.querySelector(".notice__lines").replaceChildren(...content.lines.map(createNoticeLine));
 }
 
-function renderFooter({ facts = {}, message = "", progress }) {
+function renderAsk(content) {
+  const ask = display.querySelector(".ask");
+  ask.hidden = content === undefined;
+  if (ask.hidden) return;
+
+  ask.querySelector(".ask__question").textContent = content.question;
+  ask.querySelector(".ask__detail").textContent = content.detail;
+}
+
+function renderFooter({ facts = {}, message = "", progress, ask }) {
+  renderAsk(ask);
+
   const factElements = Object.entries(facts).map(createFact);
   display.querySelector(".facts").replaceChildren(...factElements);
   display.querySelector(".facts").hidden = factElements.length === 0;

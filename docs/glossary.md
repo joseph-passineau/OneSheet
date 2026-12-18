@@ -19,6 +19,7 @@ Use these words in the docs and the code.
 | **Manual pick** | A title chosen as playing from the companion. |
 | **Marquee** | The lit band above the poster. |
 | **Match** | Linking a reported title to one TMDB entry. An uncertain match is rejected. |
+| **Near match** | A TMDB title close to what a player reported, offered in the companion. A person has to choose it. |
 | **Now Playing** | The state when a known title is playing, and that title. |
 | **One sheet** | The film industry's name for a standard theater poster. |
 | **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |

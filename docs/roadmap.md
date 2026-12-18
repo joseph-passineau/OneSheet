@@ -14,13 +14,15 @@ The friend plays something in each app they use, from the phone and with the rem
 
 ## Milestone 2: now playing
 
+[Epic 02](epics/02-now-playing-engine.md), then epic 03
+
 Title sources, TMDB matching and the display with the modern theme, developed against replayed recordings. Includes a basic companion with title search and manual pick, and the [simulator](adr/0008-simulation.md).
 
 **Done when** a replayed recording and a manual pick both show the right poster, uncertain matches show none, and the display and companion match the [mockups](mockup/README.md). The project checks also cover the JavaScript and CSS.
 
 ## Milestone 3: idle posters
 
-History, Coming Soon, Just Released, the rating limit, burn-in protection and the other posters of a playing title, with their settings pages.
+History, Coming Soon, Just Released, the question under them when the playing title is unknown, the rating limit, burn-in protection and the other posters of a playing title, with their settings pages.
 
 **Done when** no idle poster exceeds the limit, history survives a reboot, and a removed title stays removed unless it is played again.
 

@@ -111,8 +111,12 @@
 }
 
 .notice__qr {
+  box-sizing: border-box;
   width: 640px;
   height: 640px;
+  /* The white margin a QR code needs around it, 4 of its squares wide. */
+  padding: 88px;
+  background: #fff;
 }
 
 .notice__lines {
@@ -173,6 +177,40 @@
   margin: 34px 0 0;
   font-size: 58px;
   text-align: center;
+}
+
+/* Question under an idle poster, when the playing title is unknown. */
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.ask__qr {
+  flex: none;
+  box-sizing: border-box;
+  width: 180px;
+  height: 180px;
+  padding: 16px;
+  background: #fff;
+}
+
+.ask p {
+  margin: 0;
+}
+
+.ask__question {
+  font-size: 66px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.ask__detail {
+  color: var(--text-quiet);
+  font-size: 40px;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 /* Themes set their own display values, which must not reveal hidden parts. */
