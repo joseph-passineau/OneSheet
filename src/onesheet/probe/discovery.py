@@ -10,7 +10,7 @@ from uuid import UUID
 
 from pychromecast import Chromecast, get_chromecast_from_cast_info
 from pychromecast.discovery import AbstractCastListener, CastBrowser
-from pychromecast.error import PyChromecastError
+from pychromecast.error import PyChromecastError, RequestTimeout
 from pychromecast.models import CastInfo
 from zeroconf import Zeroconf
 
@@ -19,6 +19,7 @@ from onesheet.probe.recording import Entry, Kind
 
 UPDATE_INTERVAL_SECONDS = 30.0
 CONNECT_TIMEOUT_SECONDS = 10.0
+DISCONNECT_TIMEOUT_SECONDS = 5.0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -114,6 +115,17 @@ class PlayerRecorder:
         except (PyChromecastError, OSError) as error:
             self._record_error(player_id, error)
             return
+        if not self._start_listening(player_id, player):
+            return
+        try:
+            player.wait(timeout=CONNECT_TIMEOUT_SECONDS)
+        except RequestTimeout as error:
+            if not self._is_stopping():
+                self._record_error(player_id, error)
+        except (PyChromecastError, OSError, TimeoutError) as error:
+            self._fail_player(player_id, player, error)
+
+    def _start_listening(self, player_id: str, player: Chromecast) -> bool:
         try:
             listen_to_player(player, self._record)
             with self._lock:
@@ -122,16 +134,24 @@ class PlayerRecorder:
                     self._players[player_id] = player
             if stopping:
                 self._disconnect(player)
-                return
+                return False
             player.start()
-            player.wait(timeout=CONNECT_TIMEOUT_SECONDS)
         except (PyChromecastError, OSError, TimeoutError) as error:
-            with self._lock:
-                stopping = self._stopping
-                self._players.pop(player_id, None)
-            if not stopping:
-                self._record_error(player_id, error)
-            self._disconnect(player)
+            self._fail_player(player_id, player, error)
+            return False
+        return True
+
+    def _fail_player(self, player_id: str, player: Chromecast, error: BaseException) -> None:
+        with self._lock:
+            stopping = self._stopping
+            self._players.pop(player_id, None)
+        if not stopping:
+            self._record_error(player_id, error)
+        self._disconnect(player)
+
+    def _is_stopping(self) -> bool:
+        with self._lock:
+            return self._stopping
 
     def _record_error(self, player_id: str, error: BaseException) -> None:
         entry = Entry(
@@ -144,7 +164,7 @@ class PlayerRecorder:
 
     def _disconnect(self, player: Chromecast) -> None:
         try:
-            player.disconnect()
+            player.disconnect(timeout=DISCONNECT_TIMEOUT_SECONDS)
         except (PyChromecastError, OSError) as error:
             _LOGGER.warning("Could not disconnect player cleanly: %s", error)
 

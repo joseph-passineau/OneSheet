@@ -21,6 +21,7 @@ from onesheet.probe.recording import Entry, Kind
 PLAYER_ONE = "00000000-0000-0000-0000-000000000001"
 PLAYER_TWO = "00000000-0000-0000-0000-000000000002"
 DEFAULT_UPDATE_INTERVAL = 30.0
+EXPECTED_DISCONNECT_TIMEOUT = 5.0
 
 
 class FakeMediaController:
@@ -45,6 +46,7 @@ class FakePlayer:
         self.connection_listeners: list[object] = []
         self.started_event = threading.Event()
         self.disconnected = False
+        self.disconnect_timeout: float | None = None
         self.wait_error: BaseException | None = None
         self.media_controller = FakeMediaController(active)
 
@@ -63,6 +65,7 @@ class FakePlayer:
 
     def disconnect(self, timeout: float | None = None) -> None:
         self.disconnected = True
+        self.disconnect_timeout = timeout
 
 
 class FakeBrowser:
@@ -212,7 +215,7 @@ def test_same_player_announced_twice_is_listened_once(
     assert [entry.kind for entry in entries] == [Kind.PLAYER]
 
 
-def test_player_that_fails_produces_error_and_does_not_block_others(
+def test_slow_player_stays_connected_and_does_not_block_others(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fakes = Fakes()
@@ -228,12 +231,15 @@ def test_player_that_fails_produces_error_and_does_not_block_others(
         good_player = fakes.announce(PLAYER_ONE)
         assert good_player.started_event.wait(1)
         wait_for_error(entries)
+        assert not failing.disconnected
 
     errors = [entry for entry in entries if entry.kind is Kind.ERROR]
     assert len(errors) == 1
     assert errors[0].player == PLAYER_TWO
     assert "timed out" in errors[0].data["text"]
     assert failing.disconnected
+    assert failing.disconnect_timeout == discovery.DISCONNECT_TIMEOUT_SECONDS
+    assert discovery.DISCONNECT_TIMEOUT_SECONDS == EXPECTED_DISCONNECT_TIMEOUT
     assert any(entry.kind is Kind.PLAYER and entry.player == PLAYER_ONE for entry in entries)
 
 
