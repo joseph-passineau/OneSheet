@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from onesheet.cast_messages import seconds
+from onesheet.cast.messages import seconds
 from onesheet.dates import year_from_date
 
 SAMPLE_YEAR = 2024

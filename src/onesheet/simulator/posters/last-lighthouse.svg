@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#071a2b"/><stop offset=".6" stop-color="#1d5566"/><stop offset="1" stop-color="#5b9a94"/></linearGradient>
+    <linearGradient id="beam" x1="1" x2="0"><stop stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1000" height="1500" fill="url(#sky)"/>
+  <g fill="#dff0e8"><circle cx="130" cy="150" r="4"/><circle cx="300" cy="90" r="3"/><circle cx="520" cy="190" r="4"/><circle cx="880" cy="120" r="3"/><circle cx="210" cy="300" r="3"/><circle cx="930" cy="330" r="4"/></g>
+  <path d="M700 470 0 250V760Z" fill="url(#beam)"/>
+  <path d="M655 540h90l38 520H617Z" fill="#f2e8d5"/>
+  <path d="m648 640h104l9 110H639Zm-16 220h136l9 110H623Z" fill="#b8402c"/>
+  <path d="M640 520h120v24H640Z" fill="#071a2b"/><path d="M664 430h72v90h-72Z" fill="#ffe9a8"/><path d="m650 430 50-60 50 60Z" fill="#b8402c"/>
+  <path d="M430 1110 570 1030 860 1020 1000 1080V1500H430Z" fill="#0a1c26"/>
+  <path d="M0 1080q125-50 250 0t250 0 250 0 250 0V1500H0Z" fill="#123f4e"/>
+  <path d="M0 1160q125-50 250 0t250 0 250 0 250 0V1500H0Z" fill="#0c2c3a"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f2e8d5" text-anchor="middle"><text x="500" y="1300" font-size="64" letter-spacing="14">THE LAST</text><text x="500" y="1425" font-size="140" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">LIGHTHOUSE</text></g>
+</svg>

@@ -33,6 +33,20 @@ uv run python -m onesheet.match_command "Title" [--kind movie|tv] [--year YEAR] 
 
 Close the terminal, or clear the variable, when you are done.
 
+## Running the simulator
+
+From the project folder:
+
+```sh
+uv run python -m onesheet.simulator
+```
+
+Open `http://127.0.0.1:8080/simulator` for the scenario buttons, then the
+display or the companion. With `--lan` it also listens on the home network so a
+phone can open the companion. With `--real-titles` it uses TMDB, and needs
+`ONESHEET_TMDB_TOKEN` set for that terminal. With `--recording FILE` it replays
+a probe recording instead, moved to today with pauses of at most 5 seconds.
+
 ## Code
 
 | Do | Don't |
@@ -52,6 +66,7 @@ Close the terminal, or clear the variable, when you are done.
 - `src/onesheet/`: the application
 - `tests/`: tests, with sanitized data in `tests/fixtures/`
 - `tools/`: development checks, never imported by the application
+- `package.json`, `biome.json`: checks for the JavaScript and CSS. The application never needs Node.js.
 - `docs/mockup/`: the visual reference, never imported by the application
 
 Keep decisions (matching, rating limit, what to show) in plain functions with no network, disk or clock access. Code that talks to players, TMDB, the database or the browser stays at the edges and calls them. That makes the rules testable without hardware.
@@ -76,5 +91,5 @@ The repository is public.
 
 - A new runtime dependency
 - A change to an accepted decision, or to behaviour in the [brief](brief.md)
-- Turning off or loosening a check, including `noqa`, `type: ignore` and the limits in `pyproject.toml`
+- Turning off or loosening a check, including `noqa`, `type: ignore`, `biome-ignore` and the limits in `pyproject.toml` and `biome.json`
 - Anything that sends data out of the home, other than requests to TMDB

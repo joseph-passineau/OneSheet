@@ -13,6 +13,9 @@
     "edit": {
       "pyproject.toml": "ask",
       "opencode.json": "ask",
+      "package.json": "ask",
+      "package-lock.json": "ask",
+      "biome.json": "ask",
       "CLAUDE.md": "ask",
       "docs/adr/*": "ask",
       "docs/engineering.md": "ask",

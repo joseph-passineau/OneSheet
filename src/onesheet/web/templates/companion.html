@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OneSheet companion</title>
+  <link rel="stylesheet" href="/static/companion.css">
+  <script type="module" src="/static/companion.js"></script>
+</head>
+<body>
+  <div class="screen">
+    <div class="companion">
+      <section data-screen="now">
+        <h1>On the display</h1>
+        <div class="now-content"></div>
+        <p class="error now-error" role="status" hidden></p>
+        <a class="about-link" href="#about">About</a>
+      </section>
+
+      <section data-screen="search" hidden>
+        <h1>Pick a title</h1>
+        <label class="field">Movie or TV show <input type="search" class="search" autocomplete="off"></label>
+        <ul class="results search-results"></ul>
+        <p class="no-results" hidden>No title found. Check the spelling, or try the original title.</p>
+        <p class="error search-error" role="status" hidden></p>
+        <a class="button" href="#now">Cancel</a>
+      </section>
+
+      <section data-screen="about" hidden>
+        <a class="back" href="#now">Display</a>
+        <h1>About</h1>
+        <p>OneSheet, version {{ version }}</p>
+        <img class="tmdb-logo" src="/static/tmdb-logo.svg" alt="TMDB">
+        <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#e4d3ac"/>
+  <g transform="rotate(-24 500 620)">
+    <ellipse cx="500" cy="620" rx="560" ry="120" fill="none" stroke="#c8371f" stroke-width="46"/>
+    <circle cx="500" cy="620" r="300" fill="#1b1a1d"/><circle cx="500" cy="620" r="165" fill="#e4d3ac"/>
+    <path d="M-60 620a560 120 0 0 0 1120 0" fill="none" stroke="#c8371f" stroke-width="46"/>
+  </g>
+  <circle cx="500" cy="585" r="15" fill="#1b1a1d"/><path d="M486 603h28l6 60h-40Z" fill="#1b1a1d"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#1b1a1d"><text x="90" y="1235" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">HOLLOW</text><text x="90" y="1395" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">ORBIT</text></g>
+</svg>

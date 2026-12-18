@@ -1,9 +1,10 @@
 """Stop private data from an installed app from reaching this public repository."""
 
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+from tools.scanning import find_patterns, list_committable_files, report
 
 PRIVATE_SUFFIXES = {".log", ".db", ".sqlite", ".sqlite3"}
 PRIVATE_FOLDERS = {"recordings", "logs"}
@@ -32,19 +33,7 @@ def is_private_path(path: Path) -> bool:
 
 
 def find_private_text(text: str) -> list[str]:
-    """Describe each match by kind and line, without repeating the private value."""
-    return [
-        f"line {number}: {kind}"
-        for number, line in enumerate(text.splitlines(), start=1)
-        for kind, pattern in PRIVATE_PATTERNS.items()
-        if pattern.search(line)
-    ]
-
-
-def list_committable_files() -> list[Path]:
-    command = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
-    output = subprocess.run(command, capture_output=True, encoding="utf-8", check=True).stdout
-    return [path for name in output.split("\0") if name and (path := Path(name)).is_file()]
+    return find_patterns(text, PRIVATE_PATTERNS)
 
 
 def find_problems(path: Path) -> list[str]:
@@ -55,10 +44,7 @@ def find_problems(path: Path) -> list[str]:
 
 
 def main() -> int:
-    problems = [problem for path in list_committable_files() for problem in find_problems(path)]
-    for problem in problems:
-        print(problem)
-    return int(bool(problems))
+    return report([problem for path in list_committable_files() for problem in find_problems(path)])
 
 
 if __name__ == "__main__":

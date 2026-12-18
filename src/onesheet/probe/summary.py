@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from onesheet.cast_messages import (
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.messages import (
     MEDIA_NAMESPACE,
     RECEIVER_NAMESPACE,
     as_dict,
     media_for_item,
 )
-from onesheet.probe.recording import Entry, Kind
 
 NO_NOTE = "(no note)"
 NO_TITLE = "none"

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OneSheet display</title>
+  <link rel="stylesheet" href="/static/display.css">
+  <link rel="stylesheet" href="/static/theme-modern.css">
+  <script type="module" src="/static/display.js"></script>
+</head>
+<body>
+  <main class="screen">
+    <div class="display" data-theme="modern" data-state="notice">
+      <div class="case">
+        <header class="marquee"><h1 class="marquee__line"><span class="marquee__text"></span></h1></header>
+        <img class="poster" alt="" hidden>
+        <section class="notice" hidden>
+          <h2 class="notice__heading"></h2>
+          <img class="notice__qr" alt="QR code that opens the companion">
+          <div class="notice__lines"></div>
+        </section>
+        <footer class="footer">
+          <div class="progress" hidden><div class="progress__bar"></div></div>
+          <dl class="facts" hidden></dl>
+          <p class="message" hidden><span class="message__text"></span></p>
+        </footer>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

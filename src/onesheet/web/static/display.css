@@ -1,0 +1,268 @@
+/* Layout shared by every theme, at the design size of 1080 x 1920.
+   Colors, lettering and the marquee's look are in the theme files. */
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/BarlowSemiCondensed-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/BarlowSemiCondensed-SemiBold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/BarlowSemiCondensed-Bold.ttf") format("truetype");
+}
+
+:root {
+  --poster-width: 1000px;
+  --poster-height: 1500px;
+
+  --font: "Barlow Semi Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+}
+
+.display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  transform-origin: center;
+  background: var(--case);
+  color: var(--text);
+  font-family: var(--font);
+  font-stretch: condensed;
+}
+
+/* Everything moves together, so no edge stays on the same pixels. */
+.case {
+  display: grid;
+  grid-template-rows: var(--marquee-row) var(--poster-height) 1fr;
+  justify-items: center;
+  height: 100%;
+  animation: pixel-shift 2400s linear infinite; /* 40 minutes */
+}
+
+@keyframes pixel-shift {
+  0%,
+  100% {
+    transform: translate(-6px, -6px);
+  }
+  25% {
+    transform: translate(6px, -6px);
+  }
+  50% {
+    transform: translate(6px, 6px);
+  }
+  75% {
+    transform: translate(-6px, 6px);
+  }
+}
+
+/* Marquee */
+
+.marquee {
+  display: grid;
+  /* Keeps a long label from widening the line it must fit in. */
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  align-self: center;
+  box-sizing: border-box;
+  width: var(--poster-width);
+  transition: opacity 2s;
+}
+
+.marquee__line {
+  margin: 0;
+  font-size: calc(var(--marquee-letter-size) * var(--marquee-fit, 1));
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.marquee__text {
+  display: inline-block;
+  letter-spacing: var(--marquee-letter-gap);
+  /* Balances the space added after the last letter. */
+  text-indent: var(--marquee-letter-gap);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Poster: always whole, never cropped. */
+
+.poster {
+  width: var(--poster-width);
+  height: var(--poster-height);
+  object-fit: contain;
+}
+
+.display[data-state="intermission"] .poster {
+  filter: brightness(0.6);
+}
+
+/* Notice: a closed curtain with instructions, the same size as a poster. */
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  box-sizing: border-box;
+  width: var(--poster-width);
+  height: var(--poster-height);
+  padding: 60px 80px;
+  background:
+    radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 60%)),
+    repeating-linear-gradient(
+      90deg,
+      #4a090e 0,
+      #7d141a 34px,
+      #94191f 50px,
+      #7d141a 66px,
+      #4a090e 100px
+    );
+  color: #fff1d6;
+  text-align: center;
+}
+
+.notice__heading {
+  margin: 0;
+  font-size: 108px;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.notice__qr {
+  box-sizing: border-box;
+  width: 640px;
+  height: 640px;
+  /* The white margin a QR code needs around it, 4 of its squares wide. */
+  padding: 88px;
+  background: #fff;
+}
+
+.notice__lines {
+  font-size: 50px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.notice__lines p {
+  margin: 0 0 24px;
+}
+
+.notice__lines strong {
+  display: block;
+  font-size: 68px;
+}
+
+/* Footer */
+
+.footer {
+  width: var(--poster-width);
+  padding-top: var(--footer-gap);
+}
+
+.progress {
+  height: 6px;
+  background: var(--track);
+}
+
+.progress__bar {
+  width: calc(var(--progress) * 1%);
+  height: 100%;
+  background: var(--lamp);
+}
+
+.facts {
+  display: flex;
+  justify-content: space-between;
+  margin: 24px 0 0;
+}
+
+.facts dt {
+  color: var(--text-quiet);
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 66px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.message {
+  margin: 34px 0 0;
+  font-size: 58px;
+  text-align: center;
+}
+
+/* Themes set their own display values, which must not reveal hidden parts. */
+.case [hidden] {
+  display: none !important;
+}
+
+/* The lightbox warms up: two soft dips, slow enough not to strobe. */
+
+.display.is-powering-on .marquee,
+.display.is-powering-on .poster,
+.display.is-powering-on .notice {
+  animation: power-on 1.8s ease-out;
+}
+
+@keyframes power-on {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  40% {
+    opacity: 0.25;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display.is-powering-on .marquee,
+  .display.is-powering-on .poster,
+  .display.is-powering-on .notice {
+    animation: none;
+  }
+}

@@ -14,8 +14,8 @@ from pychromecast.error import PyChromecastError, RequestTimeout
 from pychromecast.models import CastInfo
 from zeroconf import Zeroconf
 
-from onesheet.probe.listener import listen_to_player, record_safely
-from onesheet.probe.recording import Entry, Kind
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.listener import listen_to_player, record_safely
 
 UPDATE_INTERVAL_SECONDS = 30.0
 CONNECT_TIMEOUT_SECONDS = 10.0

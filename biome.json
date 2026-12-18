@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/onesheet/**/*.js", "src/onesheet/**/*.css", "tests/web/**/*.js"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noImportantStyles": "off",
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 8 }
+        },
+        "noExcessiveLinesPerFunction": { "level": "error", "options": { "maxLines": 40 } }
+      },
+      "correctness": {
+        "noUndeclaredVariables": "error",
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error"
+      },
+      "style": {
+        "useConst": "error",
+        "noExcessiveLinesPerFile": { "level": "error", "options": { "maxLines": 300 } }
+      },
+      "suspicious": { "noConsole": "error", "noVar": "error" }
+    }
+  }
+}

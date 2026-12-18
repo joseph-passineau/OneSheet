@@ -1,0 +1,9 @@
+{
+  "name": "onesheet-checks",
+  "description": "Development checks for the JavaScript and CSS. The application itself never needs Node.js.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}

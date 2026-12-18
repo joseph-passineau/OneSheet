@@ -1,6 +1,6 @@
 # OneSheet
 
-Raspberry Pi app that shows the poster of what is playing on a vertical screen. So far, only the project checks and a display mockup exist.
+Raspberry Pi app that shows the poster of what is playing on a vertical screen. The service, the display, the companion and the simulator exist. Idle posters, history and settings are next.
 
 ## Read first
 
@@ -12,9 +12,10 @@ Raspberry Pi app that shows the poster of what is playing on a vertical screen. 
 
 ## Commands
 
-- `uv sync`: install everything
+- `uv sync` and `npm ci --ignore-scripts`: install everything. Node.js is only for the checks.
 - `uv run python -m tools.check`: every check. Run it before saying work is done.
-- `uv run ruff format` and `uv run ruff check --fix`: fix style
+- `uv run ruff format` and `uv run ruff check --fix`: fix Python style
+- `npx biome check --write`: fix JavaScript and CSS style
 
 ## Always
 

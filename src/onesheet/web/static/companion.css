@@ -1,0 +1,239 @@
+/* The companion: one column, sized for a phone and dark for use during a film. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #0b0a09;
+}
+
+.screen {
+  height: 100%;
+}
+
+.companion {
+  --surface: #14120f;
+  --raised: #24201b;
+  --line: #4b443a;
+  --lamp: #fff1d6;
+  --text: #f3eadb;
+  --text-quiet: #b5aa99;
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  margin: 0 auto;
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: dark;
+  font:
+    17px / 1.5 system-ui,
+    sans-serif;
+}
+
+.companion [hidden] {
+  display: none !important;
+}
+
+.companion section {
+  flex: 1;
+  padding: 24px 20px 32px;
+  overflow-y: auto;
+}
+
+.companion h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.companion h2 {
+  margin: 36px 0 12px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.current h2,
+.question h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.companion p {
+  margin: 0 0 16px;
+}
+
+.companion .hint {
+  color: var(--text-quiet);
+  font-size: 15px;
+}
+
+/* Buttons and fields are at least 48px high, for thumbs. */
+
+.button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button + .hint {
+  margin-top: 16px;
+}
+
+.button--primary {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: #17110c;
+}
+
+.button:disabled,
+.result:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.companion :focus-visible {
+  outline: 3px solid #ffb54a;
+  outline-offset: 2px;
+}
+
+.field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+}
+
+.error {
+  color: #ff9a90;
+  font-size: 15px;
+}
+
+/* What the display shows now */
+
+.current {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.current img,
+.current .no-poster {
+  flex: none;
+  width: 128px;
+  height: 192px;
+  background: var(--raised);
+}
+
+.current p {
+  margin-bottom: 10px;
+  color: var(--text-quiet);
+}
+
+.question {
+  padding: 20px;
+  border: 1px solid #ffb54a;
+  border-radius: 6px;
+}
+
+.question p {
+  margin: 0;
+}
+
+/* Picking a title */
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results a,
+.results button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--raised);
+  background: none;
+  color: var(--text-quiet);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.results img,
+.results .no-poster {
+  flex: none;
+  display: block;
+  width: 56px;
+  height: 84px;
+  background: var(--raised);
+}
+
+.results b {
+  display: block;
+  color: var(--text);
+}
+
+.back,
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--text-quiet);
+}
+
+.back {
+  margin: -12px 0 4px;
+  padding: 10px 0;
+}
+
+.back::before {
+  content: "\2039\00a0";
+}
+
+.about-link {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.tmdb-logo {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: auto;
+  margin: 12px 0 16px;
+}

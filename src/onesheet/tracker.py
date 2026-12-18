@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
-from onesheet.cast_messages import (
+from onesheet.cast.messages import (
     MEDIA_NAMESPACE,
     RECEIVER_NAMESPACE,
     as_dict,

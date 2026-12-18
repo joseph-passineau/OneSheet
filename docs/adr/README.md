@@ -11,5 +11,5 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0005](0005-web-companion.md) | Web companion before an Android app | Accepted |
 | [0006](0006-local-diagnostics.md) | Diagnostics stay local | Accepted |
 | [0007](0007-install.md) | One-command install, setup from a phone | Accepted |
-| [0008](0008-simulation.md) | Simulate on a PC, use a container only for the installer | Proposed |
+| [0008](0008-simulation.md) | Simulate on a PC, use a container only for the installer | Accepted |
 | [0009](0009-web-stack.md) | FastAPI, HTML templates and plain JavaScript | Accepted |
