@@ -18,6 +18,7 @@ from web_helpers import FakeCatalog
 from onesheet import __main__ as live
 from onesheet.cast.entries import Entry, Kind
 from onesheet.match_command import MISSING_TOKEN_MESSAGE, TOKEN_ENV
+from onesheet.web.server import PORT_IN_USE_MESSAGE
 
 SECRET = "secret-token-value"
 STOP_LIMIT_SECONDS = 10.0
@@ -145,7 +146,7 @@ def test_port_in_use_returns_one_sentence_without_a_traceback(
     finally:
         blocker.close()
     assert code == 1
-    assert output.getvalue().strip() == live.PORT_IN_USE_MESSAGE.format(port=port)
+    assert output.getvalue().strip() == PORT_IN_USE_MESSAGE.format(port=port)
 
 
 def test_live_command_follows_players_prints_addresses_and_passes_hosts(

@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from onesheet import __main__ as live
+from onesheet.web.server import port_is_free
 
 
 class SocketCall:
@@ -33,7 +34,7 @@ def test_port_check_reuses_linux_ports_without_reusing_on_windows(
     linux = SocketCall()
     monkeypatch.setattr(socket, "socket", lambda *_args: linux)
     monkeypatch.setattr(sys, "platform", "linux")
-    assert live._port_is_free(8080)
+    assert port_is_free(live.LIVE_HOST, 8080)
     assert linux.calls[0] == (
         "setsockopt",
         (socket.SOL_SOCKET, socket.SO_REUSEADDR, 1),
@@ -44,11 +45,11 @@ def test_port_check_reuses_linux_ports_without_reusing_on_windows(
     windows = SocketCall()
     monkeypatch.setattr(socket, "socket", lambda *_args: windows)
     monkeypatch.setattr(sys, "platform", "win32")
-    assert live._port_is_free(8080)
+    assert port_is_free(live.LIVE_HOST, 8080)
     assert all(call[0] != "setsockopt" for call in windows.calls)
     assert windows.calls[0][0] == "bind"
 
     busy = SocketCall(fail=True)
     monkeypatch.setattr(socket, "socket", lambda *_args: busy)
-    assert not live._port_is_free(8080)
+    assert not port_is_free(live.LIVE_HOST, 8080)
     assert busy.calls[-1] == ("close", None)

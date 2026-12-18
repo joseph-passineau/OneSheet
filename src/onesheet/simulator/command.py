@@ -24,7 +24,12 @@ from onesheet.tmdb import Catalog, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, create_app
-from onesheet.web.server import DEFAULT_PORT, create_server
+from onesheet.web.server import (
+    DEFAULT_PORT,
+    PORT_IN_USE_MESSAGE,
+    create_server,
+    port_is_free,
+)
 from onesheet.web.views import PosterUrl
 
 DEFAULT_HOST = "127.0.0.1"
@@ -68,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _load_recording(path: Path) -> list[Entry] | None:
     try:
         return read_recording(path)
-    except (FileNotFoundError, RecordingReadError):
+    except (OSError, RecordingReadError):
         return None
 
 
@@ -101,6 +106,10 @@ def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextI
             if recording_entries is None:
                 write_line(stream, RECORDING_READ_ERROR.format(path=args.recording))
                 return 1
+        host = LAN_HOST if args.lan else DEFAULT_HOST
+        if not port_is_free(host, args.port):
+            write_line(stream, PORT_IN_USE_MESSAGE.format(port=args.port))
+            return 1
         tracker = AddressTracker(
             finder=find_network_address if args.lan else (lambda: LOCAL_ADDRESS)
         )
@@ -113,7 +122,7 @@ def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextI
         )
         source = SimulatedSource(app.state.runner.record, clock, app.state.runner.ready)
         add_simulator_routes(app, source)
-        server = create_server(app, LAN_HOST if args.lan else DEFAULT_HOST, args.port)
+        server = create_server(app, host, args.port)
         with source:
             if recording_entries is not None:
                 source.play_recording(recording_entries)

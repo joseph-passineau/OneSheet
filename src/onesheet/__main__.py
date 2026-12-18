@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-import socket
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -23,7 +22,12 @@ from onesheet.tmdb import TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, companion_address, create_app
-from onesheet.web.server import DEFAULT_PORT, create_server
+from onesheet.web.server import (
+    DEFAULT_PORT,
+    PORT_IN_USE_MESSAGE,
+    create_server,
+    port_is_free,
+)
 
 LIVE_HOST = "0.0.0.0"
 DISPLAY_PATH = "/display"
@@ -35,7 +39,6 @@ HOST_OPTIONS: dict[str, Any] = {
     "metavar": "ADDRESS",
     "help": "player address to try when network discovery is blocked",
 }
-PORT_IN_USE_MESSAGE = "Port {port} is already in use. Choose another port with --port."
 NO_NETWORK_MESSAGE = "No home network was found. Check that the Wi-Fi is working, then try again."
 
 _LOGGER = logging.getLogger("onesheet.live")
@@ -50,19 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--host", **HOST_OPTIONS)
     return parser
-
-
-def _port_is_free(port: int) -> bool:
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    if sys.platform != "win32":
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    try:
-        sock.bind((LIVE_HOST, port))
-    except OSError:
-        return False
-    finally:
-        sock.close()
-    return True
 
 
 def _record_for(runner: Runner) -> Callable[[Entry], None]:
@@ -85,7 +75,7 @@ def _run_live(
     if address is None or companion is None:
         write_line(stream, NO_NETWORK_MESSAGE)
         return 1
-    if not _port_is_free(args.port):
+    if not port_is_free(LIVE_HOST, args.port):
         write_line(stream, PORT_IN_USE_MESSAGE.format(port=args.port))
         return 1
     log_path = configure_logging(home, token)

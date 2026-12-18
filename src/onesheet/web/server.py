@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import sys
 from collections.abc import Callable
 
 import uvicorn
@@ -13,6 +14,21 @@ DEFAULT_PORT = 8080
 GRACEFUL_SHUTDOWN_SECONDS = 2
 EXIT_CODE_OK = 0
 EXIT_CODE_FAILURE = 1
+PORT_IN_USE_MESSAGE = "Port {port} is already in use. Choose another port with --port."
+
+
+def port_is_free(host: str, port: int) -> bool:
+    """Check whether a port can be bound, reusing Linux ports but not Windows ones."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform != "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind((host, port))
+    except OSError:
+        return False
+    finally:
+        sock.close()
+    return True
 
 
 def close_feeds(app: FastAPI) -> None:
