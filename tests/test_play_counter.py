@@ -230,3 +230,13 @@ def test_finish_after_a_paused_manual_pick_does_not_count_the_pause() -> None:
     five_minutes = START + timedelta(minutes=5)
     assert counter.update(paused, five_minutes) is None
     assert counter.finish(START + timedelta(minutes=20)) is None
+
+
+def test_current_title_is_the_play_in_progress_until_it_finishes() -> None:
+    counter = PlayCounter()
+    choice = matched(movie(), make_playback())
+    assert counter.current_title is None
+    counter.update(choice, START)
+    assert counter.current_title == (TitleKind.MOVIE, LIGHTHOUSE_ID)
+    counter.finish(START + TEN_MINUTES)
+    assert counter.current_title is None

@@ -24,6 +24,7 @@ from onesheet.database import open_database, open_memory_database
 from onesheet.display_content import DisplayState, Timing
 from onesheet.engine import Engine, EngineState
 from onesheet.history import History
+from onesheet.play_counter import PlayCounter
 from onesheet.runner import Runner, RunnerOptions
 from onesheet.titles import Candidate, TitleKind
 from onesheet.web.app import WebOptions, _purge_history_loop, create_app
@@ -161,7 +162,7 @@ def test_purge_loop_waits_sixty_seconds(tmp_path: Path, monkeypatch: pytest.Monk
 
     async def scenario() -> None:
         with pytest.raises(StopPurgeError):
-            await _purge_history_loop(history, FakeClock())
+            await _purge_history_loop(history, FakeClock(), PlayCounter())
         connection.close()
 
     asyncio.run(scenario())

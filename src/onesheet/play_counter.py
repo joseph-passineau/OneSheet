@@ -117,6 +117,13 @@ class PlayCounter:
         self._timing = Timing() if timing is None else timing
         self._active: _ActivePlay | None = None
 
+    @property
+    def current_title(self) -> tuple[TitleKind, int] | None:
+        """Return the title of the play in progress, if any."""
+        if self._active is None:
+            return None
+        return (self._active.play.kind, self._active.play.tmdb_id)
+
     def _accumulate(self, active: _ActivePlay, now: datetime) -> None:
         if active.playing:
             elapsed = now - active.last_update

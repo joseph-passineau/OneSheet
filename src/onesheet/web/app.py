@@ -118,10 +118,10 @@ async def _run_updater(updater: IdleUpdater) -> None:
         raise
 
 
-async def _purge_history_loop(history: History, clock: Clock) -> None:
+async def _purge_history_loop(history: History, clock: Clock, play_counter: PlayCounter) -> None:
     while True:
         await asyncio.sleep(HISTORY_PURGE_INTERVAL_SECONDS)
-        history.purge(clock())
+        history.purge(clock(), play_counter.current_title)
 
 
 @asynccontextmanager
@@ -134,11 +134,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     play_counter: PlayCounter = app.state.play_counter
     connection: sqlite3.Connection = app.state.database
     tracker.refresh()
-    history.purge(clock())
+    history.purge(clock(), play_counter.current_title)
     tracker_task = asyncio.create_task(tracker.run())
     runner_task = asyncio.create_task(runner.run())
     updater_task = asyncio.create_task(_run_updater(updater))
-    purge_task = asyncio.create_task(_purge_history_loop(history, clock))
+    purge_task = asyncio.create_task(_purge_history_loop(history, clock, play_counter))
     runner_task.add_done_callback(partial(_report_runner_done, app))
     updater_task.add_done_callback(partial(_report_runner_done, app))
     try:
@@ -151,7 +151,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             if play is not None:
                 history.save(play)
                 _LOGGER.info("Saved play %r", play)
-            history.purge(clock())
+            history.purge(clock(), play_counter.current_title)
         finally:
             connection.close()
 
