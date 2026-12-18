@@ -23,6 +23,14 @@ def test_daemon_call_returns_a_result_and_passes_errors() -> None:
     asyncio.run(scenario())
 
 
+def test_daemon_call_runs_in_a_daemon_thread() -> None:
+    async def scenario() -> None:
+        is_daemon = await run_in_daemon(lambda: threading.current_thread().daemon)
+        assert is_daemon is True
+
+    asyncio.run(scenario())
+
+
 def test_daemon_call_does_nothing_bad_when_the_loop_closed() -> None:
     release = threading.Event()
     finished = threading.Event()
