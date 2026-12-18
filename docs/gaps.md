@@ -1,0 +1,50 @@
+# Gaps
+
+What we don't know yet, and what could go wrong. When one is answered, record the evidence and move it to Answered.
+
+## Open
+
+### G1: what do the players report?
+
+The biggest risk. We don't know which players and apps the friend uses, or whether those apps report a title.
+
+- Home Assistant users report that [Netflix gives only its own name](https://community.home-assistant.io/t/chromecast-with-google-tv-netflix-state-unknown/243718), while [Disney+ and HBO Max give the title](https://community.home-assistant.io/t/is-there-a-media-player-that-reports-the-currently-playing-media-title-and-app/169342). These are old user reports, not tests.
+- Netflix has reportedly [stopped phone casting to many Google TV devices](https://androidauthority.com/netflix-casting-chromecast-google-tv-streamer-3620784/). Seen in search results only; the article could not be opened.
+- Apps opened with the remote may report less than apps cast from a phone.
+
+**Answered by:** milestone 1. **If titles are mostly missing:** manual pick becomes the main path, and other sources move up.
+
+### G2: stale titles
+
+[PyChromecast issue 1018](https://github.com/home-assistant-libs/pychromecast/issues/1018), still open on 2026-12-18, says metadata fields are never cleared, so an old title can persist. Confirmed in version 14.1.1 with made-up messages: its status keeps the previous title when new media arrives without a `metadata` field, when a new session arrives without `media`, and when the status list is empty. Still unknown: how often real apps do this. The probe must record raw messages, not only the library's parsed status.
+
+### G3: wrong matches
+
+Remakes, dubbed titles and localized names can match the wrong film. We need an acceptance rule, tested on real reported titles.
+
+### G4: rating levels
+
+- Canadian film ratings vary by province, and Quebec has its own system. We don't know how TMDB reports them.
+- TV ratings need a mapping to the film levels.
+- Upcoming titles often have no certification yet. Since unrated titles are hidden, a strict limit could leave Coming Soon nearly empty.
+
+### G5: kiosk setup on current Raspberry Pi OS
+
+Full-screen start, rotation, cursor hiding and turning the screen off are not confirmed on the current release. The official kiosk guide could not be read automatically. The friend's Pi model, OS version and screen resolution are also unknown.
+
+### G6: local network security
+
+The companion uses plain HTTP, so the TMDB key crosses the home network unencrypted during setup. With the PIN off, anyone on the network can change the rating limit. During setup, whoever opens the companion first configures it.
+
+### G7: changing address
+
+The QR code contains the Pi's network address, which the router may change. A bookmark on a phone would then stop working until the code is scanned again. A fixed name such as `onesheet.local` may not work on every phone.
+
+## Answered
+
+| Question | Answer | Evidence |
+|---|---|---|
+| May TMDB data be kept forever? | No, 6 months at most | [TMDB API terms](https://www.themoviedb.org/api-terms-of-use), read 2026-12-18 |
+| Does TMDB require attribution? | Yes: its logo and a set notice, both in the application | Same |
+| Is PyChromecast maintained? | Version 14.1.1 is current and needs Python 3.11 or later | [PyPI](https://pypi.org/project/PyChromecast/), read 2026-12-18 |
+| Which license? | MIT | Owner's decision, 2026-12-18 |

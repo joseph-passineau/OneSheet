@@ -1,0 +1,32 @@
+/* Modern cinema lightbox: glowing letters on a black case. */
+
+.display[data-theme="modern"] {
+  --case: #0b0a09;
+  --lamp: #fff1d6;
+  --text: #f3eadb;
+  --text-quiet: #a2988a;
+  --track: #2b2723;
+
+  --marquee-row: 200px;
+  --marquee-letter-size: 132px;
+  --marquee-letter-gap: 0.06em;
+  --footer-gap: 34px;
+}
+
+.display[data-theme="modern"][data-state="intermission"] {
+  --lamp: #ffb54a;
+}
+
+[data-theme="modern"] .marquee__text {
+  color: var(--lamp);
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--lamp) 70%, transparent),
+    0 0 36px color-mix(in srgb, var(--lamp) 40%, transparent);
+}
+
+[data-theme="modern"] .poster,
+[data-theme="modern"] .notice {
+  box-shadow:
+    0 0 0 3px #3a342d,
+    0 0 44px color-mix(in srgb, var(--lamp) 38%, transparent);
+}

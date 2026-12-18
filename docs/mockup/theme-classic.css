@@ -1,0 +1,205 @@
+/* Classic 1950s theater front: a bulb-lined marquee, the poster, and a lit
+   letter board below. All three have the same width and the same frame. */
+
+.display[data-theme="classic"] {
+  --case: #1c0709;
+  --lamp: #ffd27a;
+  --letters: #17110c;
+  --letters-red: #b3161b;
+  --rail: linear-gradient(rgb(80 50 20 / 45%) 0 0);
+  --lit-panel: radial-gradient(ellipse at center, #fffbea 30%, #ffe6ac);
+  --brass: #b98a3e;
+  --text: var(--letters);
+
+  /* Frames are 14px wide, so parts 28px apart share a continuous border. */
+  --frame-gap: 28px;
+  --frame:
+    0 0 0 5px var(--brass),
+    0 0 0 12px #5c0e12,
+    0 0 0 14px var(--brass);
+
+  --poster-width: 960px;
+  --poster-height: 1440px;
+
+  /* A whole odd number of bulbs fits each side: 25 across, 5 down. */
+  --bulb: calc(var(--poster-width) / 25);
+  --bulb-light: radial-gradient(
+    circle at calc(var(--bulb) / 2) calc(var(--bulb) / 2),
+    #fffdf0 0 5px, #ffd98a 9px, #c8731d 11px, rgb(255 170 60 / 35%) 12px, transparent 20px
+  );
+
+  --marquee-row: 248px;
+  --marquee-letter-size: 112px;
+  --marquee-letter-gap: 0.09em;
+  --footer-gap: 0;
+}
+
+/* Theaters often kept a set of red letters for special notices. */
+.display[data-theme="classic"][data-state="intermission"] {
+  --letters: var(--letters-red);
+}
+
+[data-theme="classic"] .marquee {
+  position: relative;
+  align-self: end;
+  height: calc(5 * var(--bulb));
+  margin-bottom: var(--frame-gap);
+  padding: var(--bulb);
+  background:
+    /* The two rails that hold the letters. */
+    var(--rail) center 10px / 100% 3px no-repeat content-box,
+    var(--rail) center 99px / 100% 3px no-repeat content-box,
+    var(--lit-panel) content-box,
+    linear-gradient(#8e1c1c, #5c0e12) border-box;
+  box-shadow: var(--frame), 0 0 50px rgb(255 190 90 / 35%);
+}
+
+/* Two sets of alternating bulbs, so they can chase each other. */
+[data-theme="classic"] .marquee::before,
+[data-theme="classic"] .marquee::after {
+  --spacing: calc(2 * var(--bulb));
+  position: absolute;
+  inset: 0;
+  background:
+    var(--bulb-light) var(--offset) 0 / var(--spacing) var(--bulb) repeat-x,
+    var(--bulb-light) var(--offset) 100% / var(--spacing) var(--bulb) repeat-x,
+    var(--bulb-light) 0 var(--offset) / var(--bulb) var(--spacing) repeat-y,
+    var(--bulb-light) 100% var(--offset) / var(--bulb) var(--spacing) repeat-y;
+  content: "";
+}
+
+[data-theme="classic"] .marquee::before { --offset: 0px; }
+[data-theme="classic"] .marquee::after { --offset: var(--bulb); }
+
+[data-theme="classic"] .marquee__line {
+  position: relative;
+  top: 0.07em; /* Rests the letters on the lower rail. */
+  margin: 0 20px;
+}
+
+[data-theme="classic"] .marquee__text {
+  color: var(--letters);
+}
+
+[data-theme="classic"] .poster,
+[data-theme="classic"] .notice {
+  box-shadow: var(--frame);
+}
+
+/* Footer: a row of bulbs that light up as the film advances, above a letter board. */
+
+[data-theme="classic"] .footer {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  height: 176px;
+  margin-top: var(--frame-gap);
+  background: linear-gradient(#8e1c1c, #5c0e12);
+  box-shadow: var(--frame);
+  transition: opacity 2s;
+}
+
+[data-theme="classic"].is-dimmed .footer {
+  opacity: 0.45;
+}
+
+[data-theme="classic"] .progress {
+  position: relative;
+  height: var(--bulb);
+  background: none;
+}
+
+[data-theme="classic"] .progress::before,
+[data-theme="classic"] .progress__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--bulb-light) 0 0 / var(--bulb) var(--bulb) repeat-x;
+}
+
+/* The bulbs still to light. */
+[data-theme="classic"] .progress::before {
+  width: 100%;
+  opacity: 0.25;
+  content: "";
+}
+
+/* Only whole bulbs light up. */
+[data-theme="classic"] .progress__bar {
+  width: round(calc(var(--progress) * 1%), var(--bulb));
+}
+
+[data-theme="classic"] .facts,
+[data-theme="classic"] .message {
+  flex: 1;
+  align-items: center;
+  margin: 0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--lit-panel);
+}
+
+/* Labels and values each rest on a rail, placed from the panel's middle. */
+[data-theme="classic"] .facts {
+  padding: 0 28px;
+  background:
+    var(--rail) center calc(50% - 19px) / 100% 3px no-repeat,
+    var(--rail) center calc(50% + 42px) / 100% 3px no-repeat,
+    var(--lit-panel);
+}
+
+[data-theme="classic"] .facts dt {
+  color: var(--letters-red);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+[data-theme="classic"] .facts dd {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 66px;
+}
+
+[data-theme="classic"] .message {
+  display: grid;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 64px;
+  text-wrap: balance;
+}
+
+/* Repeats with the text, so every line gets its rail, however many there are. */
+[data-theme="classic"] .message__text {
+  padding: 0 28px;
+  background:
+    linear-gradient(transparent 50px, rgb(80 50 20 / 45%) 50px 53px, transparent 53px)
+    0 0 / 100% 64px;
+}
+
+[data-theme="classic"].is-powering-on .footer {
+  animation: power-on 1.8s ease-out;
+}
+
+/* The bulbs chase for a few seconds after a change, then stay lit:
+   constant movement would distract from the film. */
+[data-theme="classic"].is-powering-on .marquee::before,
+[data-theme="classic"].is-powering-on .marquee::after {
+  animation: bulb-chase 1s step-end 8;
+}
+
+[data-theme="classic"].is-powering-on .marquee::after {
+  animation-delay: -0.5s;
+}
+
+@keyframes bulb-chase {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="classic"].is-powering-on .footer,
+  [data-theme="classic"].is-powering-on .marquee::before,
+  [data-theme="classic"].is-powering-on .marquee::after {
+    animation: none;
+  }
+}

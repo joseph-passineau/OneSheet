@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs><radialGradient id="lamp"><stop stop-color="#fffbe6"/><stop offset=".25" stop-color="#ffd98a"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1000" height="1500" fill="#8f1420"/>
+  <path d="M0 0h1000v860L700 620H300L0 860Z" fill="#5e0c17"/>
+  <path d="M300 620h400l420 880H-120Z" fill="#17090c"/>
+  <g stroke="#8f1420" stroke-width="16"><path d="M270 790h460M220 900h560M150 1040h700"/></g>
+  <path d="m440 700-230 800h60l200-800Zm120 0 230 800h-60l-200-800Z" fill="#e8c9a0"/>
+  <path d="M330 720V380q0-130 170-130t170 130v340Z" fill="#0c0507"/>
+  <path d="M385 400q0-70 105-70v110H385Zm230 0q0-70-105-70v110h105Z" fill="#e0a860"/>
+  <circle cx="500" cy="580" r="230" fill="url(#lamp)"/>
+  <path d="M0 1180h1000v320H0Z" fill="#17090c"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f5e3c8" text-anchor="middle"><text x="500" y="1290" font-size="76" letter-spacing="30">NIGHT</text><text x="500" y="1435" font-size="170" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">EXPRESS</text></g>
+</svg>

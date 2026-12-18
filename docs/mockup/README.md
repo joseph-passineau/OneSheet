@@ -1,0 +1,68 @@
+# Mockups
+
+The reference for how OneSheet looks. Open a page in a browser; no server or install is needed.
+
+- `index.html`: the display, in its two themes, modern lightbox (default) and classic marquee
+- `companion.html`: the companion, best seen on a phone or in a narrow window
+
+# Display
+
+Add a scenario name to the address to open it directly, such as `index.html#paused`. The names are the keys in `scenarios.js`. Add `?theme=classic` before it for the classic theme, as in `index.html?theme=classic#paused`.
+
+## What to reuse
+
+| File | Role |
+|---|---|
+| `display.css` and the `.display` part of `index.html` | The layout shared by every theme. Reproduce its sizes and behaviour. |
+| `theme-modern.css`, `theme-classic.css` | One file per theme, chosen by `data-theme`. A theme changes the look only, never the content or the HTML. |
+| `scenarios.js` | Examples of each state. The real display must handle all of them. |
+| `companion.css` and the `.companion` part of `companion.html` | The companion. Reproduce its screens, wording and order. |
+| `controls.css`, `mockup.js`, `companion.js` | Mockup tools. Don't copy them into the application. |
+| `setup-qr.svg` | An example code for `http://192.0.2.10/`, an address that leads nowhere. The application makes its own. |
+| `posters/` | Made-up titles, free to use as test posters. |
+
+## Layout at 1080 × 1920
+
+| Part | Modern | Classic |
+|---|---|---|
+| Marquee | 200 px | 248 px |
+| Poster, always whole | 1000 × 1500 px | 960 × 1440 px |
+| Footer | 220 px | 232 px |
+
+The poster is slightly narrower than the screen, which leaves room for the glow, the frames and the pixel shift. In classic, the marquee, poster and footer have the same width and frame, so their edges line up.
+
+## Behaviour
+
+- **Long marquee labels** shrink to fit the marquee. They never wrap or get cut. Measure them again when the display changes size or stops being hidden.
+- **Missing facts are left out.** The others spread across the footer. With no progress, the bar or bulbs disappear.
+- **Estimated end times** say "Ends around" instead of "Ends at".
+- **Progress** is a thin bar in modern. In classic it is a row of bulbs that light up one by one.
+- **Classic footer** is a letter board: red labels and black values on rails. Messages may take two lines.
+- **Paused:** the poster darkens. The marquee turns amber in modern, and its letters turn red in classic.
+- **Unknown title:** looks exactly like the idle states.
+- **Notices** replace the poster with a closed curtain and instructions:
+  - *Setup: scan the code*, on the first start. The code and the text both give the Pi's address.
+  - *Setup: phone connected*, from the moment a phone opens the companion until setup is done.
+  - *Setup: no network*, only before setup is done. Later, without a network, the display keeps showing cached posters.
+  - *First minute after a start*, so the code can be found again. It gives way at once if something is playing.
+- **Pixel shift:** 6 px in each direction over 40 minutes, for the whole display.
+- **Other posters of a playing title** fade into each other slowly. The marquee and footer don't change, and the power-on effect doesn't play.
+- **Power-on:** plays when another title or marquee label appears, with two soft dips and no fast flashing. In classic, the bulbs also chase for 8 seconds, then stay lit. Both effects are skipped when the system asks for reduced motion, so turn that setting off to see them.
+
+# Companion
+
+- **Setup** is four steps, asked once: TMDB key, language, rating limit, players. Each can be changed later in settings.
+- **Display tab** shows what is on the display. Its buttons depend on the state: a detected title can only be replaced, while a manual pick can also be paused or ended, because the companion doesn't control the TV.
+- **Title unknown** asks "What are you watching?" and names the app and the player.
+- **Search** shows the year and type, so remakes can be told apart. A title without a poster gets an empty frame. Tapping a title shows it on the display at once, with no confirmation.
+- **Settings** is a menu with one page per subject. Each line shows the current choice. Changes apply right away. The PIN screen appears first when a PIN is set.
+- **Layout** is one column, with one item per row, including themes. Only short pairs such as From and To share a row.
+- **Theme** is a list of cards, with the preview on the left and its name and notes on the right. Each preview is the display page itself, opened with `?preview`, so it is always accurate and a new theme only needs a new card. A theme that raises the burn-in risk says so on its card.
+- **History** can be undone right after removing one title. Removing everything asks first and can't be undone.
+- **Diagnostics** says what the file contains before the download.
+- Buttons and fields are at least 48 px high. The page is dark, for use during a film.
+
+# Not settled
+
+- **Font:** the mockup uses Bahnschrift, which exists only on Windows. The application needs a bundled font with a free license.
+- **TMDB logo:** the About section needs the official one. The mockup only marks its place.

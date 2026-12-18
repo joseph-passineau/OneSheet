@@ -1,0 +1,32 @@
+# Glossary
+
+Use these words in the docs and the code.
+
+| Term | Meaning |
+|---|---|
+| **Burn-in protection** | Everything that keeps the screen from showing the same thing for too long: image shift, dimming and the dark screen. |
+| **Cast** | Google's protocol for playing media on a device from another one. Reading it is one title source. |
+| **Certification** | The official rating of a title in one country, as given by TMDB. |
+| **Companion** | The web page opened on a phone to pick titles and change settings. |
+| **Dark screen** | The display showing nothing, to protect the screen or because no idle posters are chosen. |
+| **Diagnostics** | Logs and recent raw device data, kept on the Pi and downloadable from the companion. |
+| **Display** | The full-screen page shown on the vertical screen. |
+| **Footer** | The band under the poster: times, rating, runtime, episode. |
+| **History** | Every title that was Now Playing long enough to count, whatever its rating. |
+| **Idle** | The state when no known title is playing. |
+| **Idle poster** | A poster shown while idle: Previously Shown, Coming Soon or Just Released. |
+| **Intermission** | The state when the playing title is paused. |
+| **Manual pick** | A title chosen as playing from the companion. |
+| **Marquee** | The lit band above the poster. |
+| **Match** | Linking a reported title to one TMDB entry. An uncertain match is rejected. |
+| **Now Playing** | The state when a known title is playing, and that title. |
+| **One sheet** | The film industry's name for a standard theater poster. |
+| **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |
+| **Probe** | The test tool that records what players report. |
+| **Rating level** | The common scale (G, PG, PG-13, R) that certifications are mapped to. |
+| **Rating limit** | The highest rating level allowed for idle posters. |
+| **Simulator** | The real app running on a PC with a simulated title source, to see the display without a Pi. |
+| **Theme** | The look of the display: modern lightbox or classic marquee. |
+| **Title** | A movie or a TV series. An episode belongs to a title. |
+| **Title source** | Anything that can report what is playing. Version 1 has Cast and manual pick. |
+| **Unknown title** | Something is playing but has no accepted match. |

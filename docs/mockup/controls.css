@@ -1,0 +1,84 @@
+/* Mockup only: fits the display in the window and styles the control panel. */
+
+body {
+  display: flex;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: #24211e;
+}
+
+.screen {
+  position: relative;
+  flex: 1;
+}
+
+.display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(var(--scale, 0.4));
+}
+
+.controls {
+  box-sizing: border-box;
+  width: 250px;
+  padding: 20px;
+  overflow-y: auto;
+  background: #f4f1ec;
+  color: #24211e;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+.controls h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.controls label {
+  display: block;
+  margin-top: 12px;
+}
+
+.controls__theme select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  font: inherit;
+}
+
+.controls__note {
+  margin: 8px 0 16px;
+  font-size: 13px;
+}
+
+.controls__scenarios {
+  display: grid;
+  gap: 6px;
+}
+
+.controls button {
+  padding: 8px 12px;
+  border: 1px solid #b9b1a5;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.controls button[aria-pressed="true"] {
+  border-color: #24211e;
+  background: #24211e;
+  color: #fff;
+}
+
+.controls[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  body { flex-direction: column; }
+  .controls { width: 100%; max-height: 40vh; }
+}

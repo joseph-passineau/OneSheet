@@ -1,0 +1,15 @@
+# Decisions
+
+One file per decision that would be costly to reverse. Copy the shape of an existing one: status, context, decision, consequences. Don't rewrite an accepted decision; add a new one that supersedes it.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-python-service-web-display.md) | Python service with a web display | Accepted |
+| [0002](0002-multiple-title-sources.md) | Several title sources behind one interface | Accepted |
+| [0003](0003-tmdb.md) | TMDB for titles, posters and ratings | Accepted |
+| [0004](0004-rating-limit-idle-only.md) | The rating limit applies to idle posters only | Accepted |
+| [0005](0005-web-companion.md) | Web companion before an Android app | Accepted |
+| [0006](0006-local-diagnostics.md) | Diagnostics stay local | Accepted |
+| [0007](0007-install.md) | One-command install, setup from a phone | Accepted |
+| [0008](0008-simulation.md) | Simulate on a PC, use a container only for the installer | Proposed |
+| [0009](0009-web-stack.md) | FastAPI, HTML templates and plain JavaScript | Accepted |

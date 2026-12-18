@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OneSheet companion mockup</title>
+  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="companion.css">
+</head>
+<body>
+  <div class="screen">
+    <!-- The companion. This part is the design to reproduce. -->
+    <div class="companion">
+
+      <!-- First setup -->
+
+      <section data-screen="setup-key">
+        <p class="step">Step 1 of 4</p>
+        <h1>Connect to TMDB</h1>
+        <p>Posters and film details come from TMDB, a free movie database. You need your own key.</p>
+        <ol>
+          <li>Create a free account on themoviedb.org.</li>
+          <li>In your account settings, open <b>API</b> and ask for a key.</li>
+          <li>Paste it here.</li>
+        </ol>
+        <label class="field">TMDB key <input type="password" autocomplete="off"></label>
+        <p class="hint">The key stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
+        <a class="button button--primary" href="#setup-language">Check the key and continue</a>
+      </section>
+
+      <section data-screen="setup-language">
+        <p class="step">Step 2 of 4</p>
+        <h1>Poster language</h1>
+        <p>When a poster doesn't exist in this language, the original one is used.</p>
+        <fieldset class="choices">
+          <legend>Language</legend>
+          <label><input type="radio" name="setup-language" checked> English (Canada)</label>
+          <label><input type="radio" name="setup-language"> Français (Canada)</label>
+        </fieldset>
+        <a class="button button--primary" href="#setup-rating">Continue</a>
+        <a class="button" href="#setup-key">Back</a>
+      </section>
+
+      <section data-screen="setup-rating">
+        <p class="step">Step 3 of 4</p>
+        <h1>Rating limit</h1>
+        <p>Choose the highest rating for the posters shown when nothing is playing.</p>
+        <fieldset class="choices">
+          <legend>Highest rating</legend>
+          <label><input type="radio" name="setup-rating"> G</label>
+          <label><input type="radio" name="setup-rating" checked> PG</label>
+          <label><input type="radio" name="setup-rating"> PG-13</label>
+          <label><input type="radio" name="setup-rating"> R</label>
+          <label><input type="radio" name="setup-rating"> Any rating</label>
+        </fieldset>
+        <p class="hint">The title that is playing always shows its poster, whatever its rating. With a limit, titles without a rating are hidden.</p>
+        <a class="button button--primary" href="#setup-players">Continue</a>
+        <a class="button" href="#setup-language">Back</a>
+      </section>
+
+      <section data-screen="setup-players">
+        <p class="step">Step 4 of 4</p>
+        <h1>Players to follow</h1>
+        <p>The display shows what plays on these devices.</p>
+        <fieldset class="choices">
+          <legend>Found on your network</legend>
+          <label><input type="checkbox" checked> Living room TV</label>
+          <label><input type="checkbox" checked> Basement projector</label>
+          <label><input type="checkbox"> Kitchen speaker</label>
+        </fieldset>
+        <p class="hint">Missing one? Turn it on and wait a few seconds. You can also add it later.</p>
+        <a class="button button--primary" href="#now-idle">Start the show</a>
+        <a class="button" href="#setup-rating">Back</a>
+      </section>
+
+      <!-- Everyday use -->
+
+      <section data-screen="now">
+        <h1>On the display</h1>
+
+        <article class="current" data-when="cast manual paused">
+          <img src="posters/night-express.svg" alt="">
+          <div>
+            <h2>Night Express</h2>
+            <p>2019 · 1 h 45 · R</p>
+            <p data-when="cast">Playing on Living room TV<br>Ends at 9:50 PM</p>
+            <p data-when="manual">Picked by hand<br>Ends around 9:50 PM</p>
+            <p data-when="paused">Intermission<br>1 h 15 left</p>
+          </div>
+        </article>
+
+        <article class="current" data-when="idle">
+          <img src="posters/paper-foxes.svg" alt="">
+          <div>
+            <h2>Paper Foxes</h2>
+            <p>Previously shown</p>
+            <p>Nothing is playing</p>
+          </div>
+        </article>
+
+        <article class="question" data-when="unknown">
+          <h2>What are you watching?</h2>
+          <p>Netflix is playing on Living room TV, but it doesn't say what.</p>
+        </article>
+
+        <a class="button button--primary" data-when="unknown idle" href="#search">Pick a title</a>
+        <a class="button button--primary" data-when="manual" href="#now-paused">Pause</a>
+        <a class="button button--primary" data-when="paused" href="#now-manual">Resume</a>
+        <a class="button" data-when="manual paused" href="#now-idle">It's over</a>
+        <a class="button" data-when="cast manual paused" href="#search">Pick another title</a>
+        <p class="hint" data-when="manual paused">This changes the display only. It doesn't control your TV.</p>
+      </section>
+
+      <section data-screen="search">
+        <h1>Pick a title</h1>
+        <label class="field">Movie or TV show <input type="search" class="search" value="night"></label>
+        <ul class="results">
+          <li><a href="#now-manual"><img src="posters/night-express.svg" alt=""><span><b>Night Express</b>Movie · 2019</span></a></li>
+          <li><a href="#now-manual"><span class="no-poster"></span><span><b>Night Express</b>Movie · 1974</span></a></li>
+          <li><a href="#now-manual"><img src="posters/last-lighthouse.svg" alt=""><span><b>The Last Lighthouse</b>Movie · 2026</span></a></li>
+          <li><a href="#now-manual"><img src="posters/hollow-orbit.svg" alt=""><span><b>Hollow Orbit</b>TV show · 2024</span></a></li>
+          <li><a href="#now-manual"><img src="posters/paper-foxes.svg" alt=""><span><b>Paper Foxes</b>Movie · 2025</span></a></li>
+        </ul>
+        <p class="no-results" hidden>No title found. Check the spelling, or try the original title.</p>
+        <a class="button" href="#now">Cancel</a>
+      </section>
+
+      <!-- Settings: a menu, then one page per subject -->
+
+      <section data-screen="settings">
+        <h1>Settings</h1>
+        <ul class="menu">
+          <li><a href="#settings-theme"><b>Theme</b>Modern lightbox</a></li>
+          <li><a href="#settings-playing"><b>When something is playing</b>Change posters every 10 minutes</a></li>
+          <li><a href="#settings-idle"><b>When nothing is playing</b>Previously shown, coming soon · up to PG</a></li>
+          <li><a href="#settings-history"><b>History</b>4 titles</a></li>
+          <li><a href="#settings-protection"><b>Burn-in protection</b>Image shift on · dark from 11 PM to 7 AM</a></li>
+          <li><a href="#settings-players"><b>Players</b>Following 2 of 3</a></li>
+          <li><a href="#settings-access"><b>Language, PIN and TMDB key</b>English (Canada) · no PIN</a></li>
+          <li><a href="#diagnostics"><b>Diagnostics</b>Raw player data and reports</a></li>
+          <li><a href="#about"><b>About</b>Version and credits</a></li>
+        </ul>
+      </section>
+
+      <section data-screen="settings-theme">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Theme</h1>
+        <!-- Each preview is the display itself, so a new theme only needs a new card. -->
+        <fieldset class="themes">
+          <legend>Choose a look</legend>
+          <label class="theme">
+            <iframe src="index.html?preview&amp;theme=modern#movie" title="Preview of Modern lightbox" tabindex="-1" loading="lazy"></iframe>
+            <span class="theme__text">
+              <span class="theme__name"><input type="radio" name="theme" checked> Modern lightbox</span>
+              <span class="hint">Glowing letters on black. The better choice for an OLED screen.</span>
+            </span>
+          </label>
+          <label class="theme">
+            <iframe src="index.html?preview&amp;theme=classic#movie" title="Preview of Classic marquee" tabindex="-1" loading="lazy"></iframe>
+            <span class="theme__text">
+              <span class="theme__name"><input type="radio" name="theme"> Classic marquee</span>
+              <span class="hint">A 1950s theater front.</span>
+              <span class="warning">Large bright areas stay in place, which raises the risk of burn-in. Keep <a href="#settings-protection">protection</a> on, and avoid it on an OLED screen.</span>
+            </span>
+          </label>
+        </fieldset>
+      </section>
+
+      <section data-screen="settings-playing">
+        <a class="back" href="#settings">Settings</a>
+        <h1>When something is playing</h1>
+        <p>Many titles have several posters on TMDB. The display can take turns between them during the film.</p>
+        <fieldset class="choices">
+          <legend>Posters</legend>
+          <label><input type="checkbox" checked> <span><b>Show the title's other posters</b>Up to 5, best rated first</span></label>
+        </fieldset>
+        <label class="field">Change poster every
+          <select><option>5 minutes</option><option selected>10 minutes</option><option>20 minutes</option><option>30 minutes</option></select>
+        </label>
+        <p class="hint">A title with a single poster keeps it until it ends. Changing posters also helps against burn-in.</p>
+      </section>
+
+      <section data-screen="settings-idle">
+        <a class="back" href="#settings">Settings</a>
+        <h1>When nothing is playing</h1>
+
+        <h2>Posters to show</h2>
+        <fieldset class="choices">
+          <legend>The display alternates between the kinds you choose.</legend>
+          <label><input type="checkbox" checked> <span><b>Previously shown</b>Titles from your history</span></label>
+          <label><input type="checkbox" checked> <span><b>Coming soon</b>Movies about to reach theaters</span></label>
+          <label><input type="checkbox"> <span><b>Just released</b>Movies that came out recently</span></label>
+        </fieldset>
+        <p class="hint">If you choose none, the screen stays dark until something plays.</p>
+
+        <h2>Rating limit</h2>
+        <label class="field">Highest rating to show
+          <select><option>G</option><option selected>PG</option><option>PG-13</option><option>R</option><option>Any rating</option></select>
+        </label>
+        <p class="hint">Applies to the three kinds above, and hides titles without a rating. A title that is playing always shows its poster.</p>
+
+        <h2>Timing</h2>
+        <label class="field">Show each poster for
+          <select><option>30 seconds</option><option selected>1 minute</option><option>5 minutes</option><option>15 minutes</option></select>
+        </label>
+        <p class="hint">Only while nothing is playing. A playing title has <a href="#settings-playing">its own setting</a>.</p>
+      </section>
+
+      <section data-screen="settings-history">
+        <a class="back" href="#settings">Settings</a>
+        <h1>History</h1>
+        <p>Every title that played for at least 10 minutes. Remove one, and it no longer appears under Previously shown.</p>
+        <p class="undo" role="status" hidden><span class="undo__text"></span> <button type="button">Undo</button></p>
+        <ul class="history">
+          <li><img src="posters/last-lighthouse.svg" alt=""><span><b>The Last Lighthouse</b>Movie · PG<br>Played December 14</span><button type="button">Remove</button></li>
+          <li><img src="posters/hollow-orbit.svg" alt=""><span><b>Hollow Orbit</b>TV show · 14+<br>Played 6 times, last December 12<em>Above your rating limit, not shown</em></span><button type="button">Remove</button></li>
+          <li><img src="posters/night-express.svg" alt=""><span><b>Night Express</b>Movie · R<br>Played November 30<em>Above your rating limit, not shown</em></span><button type="button">Remove</button></li>
+          <li><img src="posters/paper-foxes.svg" alt=""><span><b>Paper Foxes</b>Movie · G<br>Played October 12</span><button type="button">Remove</button></li>
+        </ul>
+        <p class="hint">A removed title comes back if you play it again. Diagnostics may still mention it until old logs are deleted.</p>
+        <a class="button button--danger" href="#settings-history-clear">Remove everything</a>
+      </section>
+
+      <section data-screen="settings-history-clear">
+        <h1>Remove all 4 titles?</h1>
+        <p>This can't be undone. Previously shown stays empty until something new is played. Your settings don't change.</p>
+        <a class="button button--danger" href="#settings-history">Remove all 4 titles</a>
+        <a class="button" href="#settings-history">Keep my history</a>
+      </section>
+
+      <section data-screen="settings-protection">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Burn-in protection</h1>
+        <p>An image that stays in place for a long time can leave a permanent mark, mostly on OLED screens. These options lower the risk but don't remove it.</p>
+
+        <h2>While the display is on</h2>
+        <fieldset class="choices">
+          <legend>Movement</legend>
+          <label><input type="checkbox" checked> <span><b>Shift the image</b>A few pixels, too slowly to notice</span></label>
+        </fieldset>
+        <label class="field">Dim the lit parts around the poster
+          <select><option>Never</option><option selected>While a title is playing</option><option>Always</option></select>
+        </label>
+
+        <h2>Dark screen</h2>
+        <p>This protects the screen best.</p>
+        <label class="field">When nothing has played for
+          <select><option>Never go dark</option><option>30 minutes</option><option selected>2 hours</option><option>6 hours</option></select>
+        </label>
+        <fieldset class="choices">
+          <legend>Every night</legend>
+          <label><input type="checkbox" checked> Go dark at set hours</label>
+        </fieldset>
+        <div class="hours">
+          <label class="field">From <input type="time" value="23:00"></label>
+          <label class="field">To <input type="time" value="07:00"></label>
+        </div>
+        <p class="hint">The screen always lights up when a title starts playing, and stays lit until it ends.</p>
+      </section>
+
+      <section data-screen="settings-players">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Players</h1>
+        <p>The display shows what plays on the devices you follow.</p>
+        <fieldset class="choices">
+          <legend>Found on your network</legend>
+          <label><input type="checkbox" checked> Living room TV</label>
+          <label><input type="checkbox" checked> Basement projector</label>
+          <label><input type="checkbox"> Kitchen speaker</label>
+        </fieldset>
+        <p class="hint">If several play at once, the one that started last is shown.</p>
+      </section>
+
+      <section data-screen="settings-access">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Language, PIN and TMDB key</h1>
+
+        <h2>Language</h2>
+        <label class="field">Poster language
+          <select><option>English (Canada)</option><option>Français (Canada)</option></select>
+        </label>
+
+        <h2>PIN</h2>
+        <fieldset class="choices">
+          <legend>Protect the settings, including the rating limit and history.</legend>
+          <label><input type="checkbox"> Ask for a PIN to open settings</label>
+        </fieldset>
+        <p class="hint">Picking a title never needs the PIN.</p>
+
+        <h2>TMDB key</h2>
+        <label class="field">Replace the key <input type="password" autocomplete="off" placeholder="A key is saved"></label>
+        <a class="button" href="#settings">Check and save the new key</a>
+      </section>
+
+      <section data-screen="about">
+        <a class="back" href="#settings">Settings</a>
+        <h1>About</h1>
+        <p>OneSheet, version 0.1.0</p>
+        <p class="logo-place">TMDB logo goes here</p>
+        <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+      </section>
+
+      <section data-screen="pin">
+        <h1>Enter the PIN</h1>
+        <p>Settings are protected on this display.</p>
+        <label class="field">PIN <input type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <a class="button button--primary" href="#settings">Open settings</a>
+      </section>
+
+      <section data-screen="diagnostics">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Diagnostics</h1>
+        <h2>Living room TV</h2>
+        <p>Netflix · last message 12 seconds ago · no title reported</p>
+        <pre tabindex="0">{
+  "type": "MEDIA_STATUS",
+  "status": [
+    {
+      "playerState": "PLAYING",
+      "currentTime": 1284.2,
+      "media": { "metadata": {} }
+    }
+  ]
+}</pre>
+        <h2>Send a report</h2>
+        <p>The file contains what was watched here and the names of your devices. It never contains your TMDB key. Nothing is sent automatically.</p>
+        <button class="button button--primary" type="button">Download the file</button>
+      </section>
+
+      <nav class="tabs">
+        <a href="#now" data-tab="now">Display</a>
+        <a href="#settings" data-tab="settings">Settings</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Mockup only. Not part of the companion. -->
+  <aside class="controls">
+    <h2>Companion mockup</h2>
+    <div class="controls__scenarios"></div>
+    <p>Press <kbd>H</kbd> to hide this panel.</p>
+    <p><a href="index.html">See the display</a></p>
+  </aside>
+
+  <script src="companion.js"></script>
+</body>
+</html>

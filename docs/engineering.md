@@ -1,0 +1,56 @@
+# Engineering rules
+
+Code here is written by one model and reviewed by another, then read by a person. Optimize for that reader.
+
+## Workflow
+
+1. Work comes as an [epic](epics/README.md): ordered tasks, each with a goal and "done when".
+2. Do one task at a time, in order. Write the test with the code.
+3. Run `uv run python -m tools.check`. It must pass before each commit, with one commit per task.
+4. A reviewer checks the whole epic once, against this page. The author never approves their own work.
+
+## Code
+
+| Do | Don't |
+|---|---|
+| Use the [glossary](glossary.md) words for names | Invent a second word for the same thing |
+| Give each function one job, with a name that says it | Write a comment to explain a confusing name; rename it |
+| Comment on why, when the code can't show it | Comment on what the next line does |
+| Search for an existing function before writing one | Copy code and adjust it |
+| Extract shared code when the same rule appears twice | Merge code that only looks alike but changes for different reasons |
+| Pass dependencies in as arguments | Use global mutable state |
+| Catch specific exceptions, then log or handle them | Catch everything, or hide a failure |
+| Put fixed values in named constants | Repeat a number or label in several places |
+| Build only what the task asks for | Add options or layers for later |
+
+## Structure
+
+- `src/onesheet/`: the application
+- `tests/`: tests, with sanitized data in `tests/fixtures/`
+- `tools/`: development checks, never imported by the application
+- `docs/mockup/`: the visual reference, never imported by the application
+
+Keep decisions (matching, rating limit, what to show) in plain functions with no network, disk or clock access. Code that talks to players, TMDB, the database or the browser stays at the edges and calls them. That makes the rules testable without hardware.
+
+## Tests
+
+- Test behaviour, not how it is implemented.
+- Every bug fix starts with a test that fails.
+- Tests never use the real network or a real player.
+- Never weaken, skip or delete a test to make it pass.
+
+## Privacy
+
+The repository is public.
+
+- The installed app writes its settings, history, cache and logs outside the source folder.
+- Never commit logs, databases, keys or raw recordings.
+- Sanitize a recording before it becomes a fixture: replace device names, identifiers, addresses, account details and the titles watched. Use addresses from `192.0.2.0/24` and identifiers starting with `00000000-`.
+- `tools/check_private.py` catches known file types and patterns. It can't recognize a device name or a viewing habit, so the reviewer reads every fixture.
+
+## Needs the owner's agreement
+
+- A new runtime dependency
+- A change to an accepted decision, or to behaviour in the [brief](brief.md)
+- Turning off or loosening a check, including `noqa`, `type: ignore` and the limits in `pyproject.toml`
+- Anything that sends data out of the home, other than requests to TMDB

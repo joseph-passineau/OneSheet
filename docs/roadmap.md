@@ -1,0 +1,37 @@
+# Roadmap
+
+Each milestone ends with something the friend can run or see.
+
+## Milestone 1: probe
+
+[Epic 01](epics/01-probe.md)
+
+A small tool that runs on the Pi, finds Cast players and records what they report. No display.
+
+The friend plays something in each app they use, from the phone and with the remote, then sends the file by hand.
+
+**Done when** [G1](gaps.md#g1-what-do-the-players-report) is answered for their players and apps, and sanitized recordings can be replayed as test data.
+
+## Milestone 2: now playing
+
+Title sources, TMDB matching and the display with the modern theme, developed against replayed recordings. Includes a basic companion with title search and manual pick, and the [simulator](adr/0008-simulation.md).
+
+**Done when** a replayed recording and a manual pick both show the right poster, uncertain matches show none, and the display and companion match the [mockups](mockup/README.md). The project checks also cover the JavaScript and CSS.
+
+## Milestone 3: idle posters
+
+History, Coming Soon, Just Released, the rating limit, burn-in protection and the other posters of a playing title, with their settings pages.
+
+**Done when** no idle poster exceeds the limit, history survives a reboot, and a removed title stays removed unless it is played again.
+
+## Milestone 4: install
+
+Installer, first-run setup, start on boot, screen rotation, updates and diagnostics download. The installer is tested in an ARM container first, then on the Pi.
+
+**Done when** the friend goes from a fresh Raspberry Pi OS to a working display without help, through the setup screens in the [mockups](mockup/README.md).
+
+## Later
+
+- Classic marquee theme
+- Sharing a title from another app to the companion, as a [PWA](adr/0009-web-stack.md#possible-later-step-pwa) or an Android app
+- More title sources: Android TV over ADB, Plex, Jellyfin

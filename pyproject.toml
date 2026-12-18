@@ -1,0 +1,65 @@
+[project]
+name = "onesheet"
+version = "0.1.0"
+description = "Movie-theater poster display for a Raspberry Pi"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "pychromecast>=14.1.1,<15",
+    "zeroconf>=0.128.1",
+]
+
+[dependency-groups]
+dev = ["mypy", "pylint", "pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # basic errors
+    "I",            # import order
+    "N",            # naming
+    "B",            # likely bugs
+    "BLE",          # catching every exception
+    "C90", "PL",    # complexity and size
+    "ERA",          # commented-out code
+    "PGH",          # blanket noqa and type: ignore
+    "RET", "SIM", "UP",
+    "T20",          # print instead of logging
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 8
+max-statements = 30
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*" = ["T20"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+
+[tool.pylint.main]
+disable = ["all"]
+enable = ["duplicate-code", "too-many-lines"]
+
+[tool.pylint.format]
+max-module-lines = 300
+
+[tool.pylint.similarities]
+min-similarity-lines = 6
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
