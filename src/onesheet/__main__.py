@@ -14,6 +14,7 @@ from fastapi import FastAPI
 
 from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
+from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError
 from onesheet.engine import Engine
 from onesheet.log_files import configure_logging
 from onesheet.match_command import MISSING_TOKEN_MESSAGE, POSTER_LANGUAGE, TOKEN_ENV
@@ -131,7 +132,11 @@ def _run_live(
     client = create_client(token)
     app = None
     try:
-        app = _create_live_app(args, token, client, tracker, home)
+        try:
+            app = _create_live_app(args, token, client, tracker, home)
+        except (DatabaseUnavailableError, DatabaseTooNewError) as error:
+            write_line(stream, str(error))
+            return 1
         return _serve_live(app, args, stream, companion, log_path)
     finally:
         if app is not None:
