@@ -296,7 +296,11 @@ The reviewer then compares the new screens with the mockup in a browser, at both
   - No real TMDB token or network request was used; the release date rules, list fetching, cache and `--real-titles` paths were tested with fakes. G4 (how many upcoming titles remain under each rating limit) is still open for the owner to check with `--real-titles`.
   - No real Cast player, Raspberry Pi, phone QR scan or real terminal `Ctrl+C` was tried; the live command and server were tested with fakes and temporary home folders.
   - `--fast` was checked through the resulting `Timing` values and the scenario page, not through a full 10/30-second history run.
-  - `uv run --isolated --python 3.11 pytest` passed: 531 tests passed, 1 Starlette/httpx deprecation warning.
+  - `uv run --isolated --python 3.11 pytest` passed: 571 tests passed, 1 Starlette/httpx deprecation warning.
+- **Review fixes done:** Every must fix and suggestion from the review is checked off above, one commit each:
+  - Must fixes 1–11: the history clear link and danger style, cleared-title markers and cached-title/marker cleanup, local-time dates, a missing TMDB title error that lets the updater continue, random insertion of posters, title-only repeat avoidance across kinds, midnight and both-list date selection, friendly live database errors, serialized settings saves with rollback to the last saved value, and tests for rotation pause and immediate settings refresh.
+  - Suggestions 1–4: progressive `on_lists` updates after the first title of each kind, required settings fields and bounded TMDB identifiers, single definitions for shared constants, and retry-with-log for a busy database in the updater and play saving.
+  - Existing tests were updated only where behaviour changed on purpose (progress callbacks, serialized saves, and distinct film IDs for alternation checks).
 - **Questions for the owner:** None.
 
 ## Review
