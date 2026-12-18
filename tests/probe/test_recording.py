@@ -78,6 +78,15 @@ def test_many_threads_write_only_whole_lines(tmp_path: Path) -> None:
     )
 
 
+def test_unicode_line_separators_stay_inside_one_entry(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    entry = make_entry(data={"text": "before\u2028middle\u0085after"})
+    with RecordingWriter(path) as writer:
+        writer.write(entry)
+
+    assert read_recording(path) == [entry]
+
+
 def test_damaged_last_line_is_skipped(tmp_path: Path) -> None:
     path = tmp_path / "recording.jsonl"
     with RecordingWriter(path) as writer:

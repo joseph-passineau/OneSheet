@@ -97,7 +97,7 @@ class RecordingWriter:
 def read_recording(path: Path) -> list[Entry]:
     """Read all entries, skipping a damaged last line."""
     entries: list[Entry] = []
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text(encoding="utf-8").split("\n")
     for number, line in enumerate(lines, start=1):
         try:
             entries.append(_entry_from_json(line))
