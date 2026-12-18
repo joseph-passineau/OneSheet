@@ -5,13 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from onesheet.probe.recording import Entry, Kind
+from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE, Entry, Kind
 
 NO_NOTE = "(no note)"
 NO_TITLE = "none"
 NO_SERIES = ""
-RECEIVER_NAMESPACE = "urn:x-cast:com.google.cast.receiver"
-MEDIA_NAMESPACE = "urn:x-cast:com.google.cast.media"
 
 
 @dataclass(frozen=True)

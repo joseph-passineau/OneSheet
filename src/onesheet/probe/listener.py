@@ -12,10 +12,8 @@ from pychromecast.controllers import BaseController
 from pychromecast.generated.cast_channel_pb2 import CastMessage
 from pychromecast.socket_client import ConnectionStatus, ConnectionStatusListener
 
-from onesheet.probe.recording import Entry, Kind
+from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE, Entry, Kind
 
-RECEIVER_NAMESPACE = "urn:x-cast:com.google.cast.receiver"
-MEDIA_NAMESPACE = "urn:x-cast:com.google.cast.media"
 LISTENED_NAMESPACES = (RECEIVER_NAMESPACE, MEDIA_NAMESPACE)
 
 _LOGGER = logging.getLogger(__name__)
