@@ -1,0 +1,108 @@
+"""Read and write probe recordings as JSON Lines."""
+
+from __future__ import annotations
+
+import json
+import threading
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+
+class Kind(StrEnum):
+    """The kinds of entry a recording can hold."""
+
+    START = "start"
+    PLAYER = "player"
+    CONNECTION = "connection"
+    MESSAGE = "message"
+    NOTE = "note"
+    ERROR = "error"
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One recorded event."""
+
+    time: datetime
+    kind: Kind
+    player: str | None
+    data: dict[str, Any]
+
+
+class RecordingReadError(ValueError):
+    """A recording line could not be read."""
+
+
+def _entry_to_json(entry: Entry) -> str:
+    return json.dumps(
+        {
+            "time": entry.time.isoformat(),
+            "kind": entry.kind.value,
+            "player": entry.player,
+            "data": entry.data,
+        },
+        ensure_ascii=False,
+    )
+
+
+def _entry_from_json(line: str) -> Entry:
+    raw: Any = json.loads(line)
+    if not isinstance(raw, dict):
+        raise ValueError("line is not a JSON object")
+    parsed_time = datetime.fromisoformat(raw["time"])
+    if parsed_time.tzinfo is None:
+        raise ValueError("time is not timezone-aware")
+    player = raw["player"]
+    if player is not None and not isinstance(player, str):
+        raise ValueError("player must be text or null")
+    data = raw["data"]
+    if not isinstance(data, dict):
+        raise ValueError("data must be an object")
+    return Entry(
+        time=parsed_time,
+        kind=Kind(raw["kind"]),
+        player=player,
+        data=data,
+    )
+
+
+class RecordingWriter:
+    """Append entries to a recording file immediately."""
+
+    def __init__(self, path: Path) -> None:
+        self._file = path.open("a", encoding="utf-8")
+        self._lock = threading.Lock()
+
+    def write(self, entry: Entry) -> None:
+        """Write one entry and flush it to disk."""
+        line = _entry_to_json(entry) + "\n"
+        with self._lock:
+            self._file.write(line)
+            self._file.flush()
+
+    def close(self) -> None:
+        """Close the recording file."""
+        self._file.close()
+
+    def __enter__(self) -> RecordingWriter:
+        return self
+
+    def __exit__(self, *_exc_info: object) -> None:
+        self.close()
+
+
+def read_recording(path: Path) -> list[Entry]:
+    """Read all entries, skipping a damaged last line."""
+    entries: list[Entry] = []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        try:
+            entries.append(_entry_from_json(line))
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+            if number == len(lines):
+                break
+            raise RecordingReadError(f"line {number}: {error}") from error
+    return entries

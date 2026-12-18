@@ -1,0 +1,101 @@
+"""Tests for JSON Lines recordings."""
+
+import json
+import threading
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from onesheet.probe.recording import (
+    Entry,
+    Kind,
+    RecordingReadError,
+    RecordingWriter,
+    read_recording,
+)
+
+
+def make_entry(
+    kind: Kind = Kind.NOTE,
+    player: str | None = "00000000-0000-0000-0000-000000000001",
+    data: dict[str, object] | None = None,
+) -> Entry:
+    return Entry(
+        time=datetime(2026, 12, 20, 20, 15, 3, 120000, tzinfo=UTC),
+        kind=kind,
+        player=player,
+        data={"text": "déjà vu"} if data is None else data,
+    )
+
+
+def test_writing_then_reading_gives_equal_entries(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    entries = [
+        make_entry(),
+        make_entry(
+            kind=Kind.MESSAGE, player=None, data={"namespace": "urn:x-cast:com.google.cast.media"}
+        ),
+    ]
+    with RecordingWriter(path) as writer:
+        for entry in entries:
+            writer.write(entry)
+
+    assert read_recording(path) == entries
+
+
+def test_entries_are_on_disk_before_writer_is_closed(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    writer = RecordingWriter(path)
+    try:
+        writer.write(make_entry())
+        assert read_recording(path) == [make_entry()]
+    finally:
+        writer.close()
+
+
+def test_many_threads_write_only_whole_lines(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    entries = [make_entry(data={"text": f"note-{index}"}) for index in range(200)]
+
+    def write_entries(start: int) -> None:
+        for entry in entries[start::4]:
+            writer.write(entry)
+
+    with RecordingWriter(path) as writer:
+        threads = [threading.Thread(target=write_entries, args=(index,)) for index in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == len(entries)
+    for line in lines:
+        json.loads(line)
+    assert sorted(read_recording(path), key=lambda entry: entry.data["text"]) == sorted(
+        entries, key=lambda entry: entry.data["text"]
+    )
+
+
+def test_damaged_last_line_is_skipped(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    with RecordingWriter(path) as writer:
+        writer.write(make_entry())
+    with path.open("a", encoding="utf-8") as file:
+        file.write('{"time": "2026-12-20T20:15:03')
+
+    assert read_recording(path) == [make_entry()]
+
+
+def test_damaged_line_before_the_end_reports_its_number(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    with RecordingWriter(path) as writer:
+        writer.write(make_entry())
+    with path.open("a", encoding="utf-8") as file:
+        file.write("not json\n")
+    with RecordingWriter(path) as writer:
+        writer.write(make_entry())
+
+    with pytest.raises(RecordingReadError, match="line 2"):
+        read_recording(path)
