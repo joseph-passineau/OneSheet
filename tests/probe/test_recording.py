@@ -97,6 +97,20 @@ def test_damaged_last_line_is_skipped(tmp_path: Path) -> None:
     assert read_recording(path) == [make_entry()]
 
 
+def test_power_cut_inside_accented_letter_skips_last_line(tmp_path: Path) -> None:
+    path = tmp_path / "recording.jsonl"
+    entry = make_entry()
+    with RecordingWriter(path) as writer:
+        writer.write(entry)
+    partial_line = (
+        b'{"time": "2026-12-20T20:15:03.120000+00:00", "kind": "note", '
+        b'"player": null, "data": {"text": "'
+    ) + "é".encode()[:1]
+    path.write_bytes(path.read_bytes() + partial_line)
+
+    assert read_recording(path) == [entry]
+
+
 def test_damaged_line_before_the_end_reports_its_number(tmp_path: Path) -> None:
     path = tmp_path / "recording.jsonl"
     with RecordingWriter(path) as writer:
