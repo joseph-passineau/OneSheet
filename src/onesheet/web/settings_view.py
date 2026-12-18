@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 
 from pydantic import BaseModel
 
+from onesheet.dates import local_date
 from onesheet.history import HistoryTitle
 from onesheet.idle_content import format_date
 from onesheet.rating import is_allowed, rating_level
@@ -142,8 +143,8 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
     return SettingsView(pages=pages, values=values)
 
 
-def _played_text(item: HistoryTitle, today: date) -> str:
-    date_text = format_date(item.last_played.date(), today)
+def _played_text(item: HistoryTitle, now: datetime) -> str:
+    date_text = format_date(local_date(item.last_played, now), now.date())
     if item.play_count == 1:
         return f"Played {date_text}"
     return f"Played {item.play_count} times, last {date_text}"
@@ -163,7 +164,7 @@ def _history_line(
     item: HistoryTitle,
     detail: Title | None,
     limit: RatingLimit,
-    today: date,
+    now: datetime,
     poster_url: PosterUrl,
 ) -> HistoryLineView:
     kind_label = MOVIE_LABEL if item.kind is TitleKind.MOVIE else TV_LABEL
@@ -174,7 +175,7 @@ def _history_line(
         tmdb_id=item.tmdb_id,
         name=detail.name if detail is not None else (item.reported_name or ""),
         meta=meta,
-        played=_played_text(item, today),
+        played=_played_text(item, now),
         poster_url=poster_link(
             poster_url,
             detail.poster_path if detail is not None else None,
@@ -193,7 +194,7 @@ def build_history_view(
             item,
             source.cache.get_title(item.kind, item.tmdb_id, source.language, source.now),
             source.settings.idle.rating_limit,
-            source.now.date(),
+            source.now,
             source.poster_url,
         )
         for item in history_titles

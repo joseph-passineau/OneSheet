@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from random import Random
 
 from engine_helpers import media_entry, player_entry, receiver_entry
-from idle_helpers import START, TODAY, make_history, make_poster, make_title, release
+from idle_helpers import START, make_history, make_poster, make_title, release
 
 from onesheet.display_content import DisplayState
 from onesheet.engine import Engine
@@ -92,7 +92,7 @@ def _evening(
         (paper.kind, paper.tmdb_id): paper,
     }
     lists = IdleLists(coming_soon=[paper], just_released=[], details=details)
-    posters = idle_posters(settings, history_titles, lists, TODAY)
+    posters = idle_posters(settings, history_titles, lists, START)
     assert [poster.title.name for poster in posters[PREVIOUSLY_SHOWN]] == ["The Last Lighthouse"]
     assert [poster.title.name for poster in posters[COMING_SOON]] == ["Paper Foxes"]
     return posters, paper

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from random import Random
 
+from onesheet.dates import local_date
 from onesheet.history import HistoryTitle
 from onesheet.rating import is_allowed
 from onesheet.settings import IdleKind, IdleSettings
@@ -59,13 +60,14 @@ def _previously_shown(
     history_titles: Sequence[HistoryTitle],
     details: Mapping[tuple[TitleKind, int], Title],
     settings: IdleSettings,
+    now: datetime,
 ) -> list[IdlePoster]:
     posters: list[IdlePoster] = []
     for item in history_titles:
         title = details.get((item.kind, item.tmdb_id))
         if title is None or not _allowed(title, settings):
             continue
-        posters.append(IdlePoster(PREVIOUSLY_SHOWN, title, item.last_played.date()))
+        posters.append(IdlePoster(PREVIOUSLY_SHOWN, title, local_date(item.last_played, now)))
     return posters
 
 
@@ -93,13 +95,14 @@ def idle_posters(
     settings: IdleSettings,
     history_titles: Sequence[HistoryTitle],
     lists: IdleLists,
-    today: date,
+    now: datetime,
 ) -> dict[IdleKind, list[IdlePoster]]:
     """Return the allowed posters for each chosen kind."""
+    today = now.date()
     details = _details_lookup(lists)
     result: dict[IdleKind, list[IdlePoster]] = {kind: [] for kind in settings.kinds}
     if PREVIOUSLY_SHOWN in result:
-        result[PREVIOUSLY_SHOWN] = _previously_shown(history_titles, details, settings)
+        result[PREVIOUSLY_SHOWN] = _previously_shown(history_titles, details, settings, now)
     if COMING_SOON in result:
         first = today + timedelta(days=1)
         last = today + timedelta(days=COMING_SOON_DAYS)

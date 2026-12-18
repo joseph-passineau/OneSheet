@@ -28,11 +28,11 @@ def test_only_chosen_kinds_are_returned() -> None:
     title = make_title(release=release(10))
     history = [make_history(title, last_played=START)]
     lists = IdleLists(coming_soon=[title], just_released=[title], details={})
-    posters = idle_posters(_settings(kinds=(COMING_SOON,)), history, lists, TODAY)
+    posters = idle_posters(_settings(kinds=(COMING_SOON,)), history, lists, START)
 
     assert list(posters) == [COMING_SOON]
     assert [poster.title.tmdb_id for poster in posters[COMING_SOON]] == [title.tmdb_id]
-    assert idle_posters(_settings(kinds=()), history, lists, TODAY) == {}
+    assert idle_posters(_settings(kinds=()), history, lists, START) == {}
 
 
 def test_previously_shown_keeps_every_history_title_in_order() -> None:
@@ -44,7 +44,7 @@ def test_previously_shown_keeps_every_history_title_in_order() -> None:
     details = {(title.kind, title.tmdb_id): title for title in titles}
     lists = IdleLists(details=details)
 
-    posters = idle_posters(_settings(kinds=(PREVIOUSLY_SHOWN,)), entries, lists, TODAY)[
+    posters = idle_posters(_settings(kinds=(PREVIOUSLY_SHOWN,)), entries, lists, START)[
         PREVIOUSLY_SHOWN
     ]
 
@@ -81,7 +81,7 @@ def test_each_rating_limit_applies_to_all_three_kinds(
     details = {(title.kind, title.tmdb_id): title for title in future + past}
     lists = IdleLists(coming_soon=future, just_released=past, details=details)
 
-    posters = idle_posters(_settings(rating_limit=limit), history, lists, TODAY)
+    posters = idle_posters(_settings(rating_limit=limit), history, lists, START)
 
     assert [p.title.tmdb_id for p in posters[PREVIOUSLY_SHOWN]] == [
         item for item in history_titles if item in allowed_ids
@@ -113,7 +113,7 @@ def test_a_title_without_a_poster_is_left_out_of_all_three_kinds() -> None:
         just_released=[past, past_without_poster],
         details=details,
     )
-    posters = idle_posters(_settings(rating_limit=RatingLimit.ANY), history, lists, TODAY)
+    posters = idle_posters(_settings(rating_limit=RatingLimit.ANY), history, lists, START)
 
     assert posters[PREVIOUSLY_SHOWN] == []
     assert [p.title.tmdb_id for p in posters[COMING_SOON]] == [future.tmdb_id]
@@ -131,7 +131,7 @@ def test_a_film_changes_kind_on_its_release_day_and_uses_date_limits() -> None:
         _settings(kinds=(COMING_SOON, JUST_RELEASED), rating_limit=RatingLimit.ANY),
         [],
         lists,
-        TODAY,
+        START,
     )
 
     assert [poster.date for poster in posters[COMING_SOON]] == [release(1), release(90)]
@@ -152,7 +152,7 @@ def test_a_title_without_a_release_date_is_left_out_of_the_last_two_kinds() -> N
         _settings(kinds=(COMING_SOON, JUST_RELEASED), rating_limit=RatingLimit.ANY),
         [],
         lists,
-        TODAY,
+        START,
     )
 
     assert posters == {COMING_SOON: [], JUST_RELEASED: []}
@@ -182,7 +182,7 @@ def test_each_release_list_is_limited_to_twenty_after_filtering_disallowed(
         _settings(kinds=(kind,), rating_limit=RatingLimit.PG),
         [],
         lists,
-        TODAY,
+        START,
     )[kind]
 
     assert len(posters) == POSTER_LIMIT
@@ -199,7 +199,7 @@ def test_a_show_in_history_needs_its_details_and_keeps_show_kind() -> None:
         _settings(kinds=(PREVIOUSLY_SHOWN,), rating_limit=RatingLimit.PG13),
         entries,
         lists,
-        TODAY,
+        START,
     )[PREVIOUSLY_SHOWN]
 
     assert len(posters) == 1

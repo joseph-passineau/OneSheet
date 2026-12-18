@@ -54,7 +54,7 @@ class IdleService:
 
     def apply(self, lists: IdleLists) -> None:
         idle_settings = self.settings_store.settings.idle
-        posters = idle_posters(idle_settings, self.history.titles(), lists, self.clock().date())
+        posters = idle_posters(idle_settings, self.history.titles(), lists, self.clock())
         self.engine.set_idle(posters, idle_settings)
         if self.runner is not None:
             self.runner.notify_change()

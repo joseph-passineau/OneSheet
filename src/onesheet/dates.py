@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 YEAR_LENGTH = 4
 
@@ -32,3 +32,9 @@ def utc_text(value: datetime) -> str:
 def parse_utc(value: str) -> datetime:
     """Read a timestamp stored as ISO text in UTC."""
     return as_utc(datetime.fromisoformat(value))
+
+
+def local_date(moment: datetime, now: datetime) -> date:
+    """Return a moment's date in the time zone of now."""
+    zone = as_utc(now).tzinfo if now.tzinfo is None else now.tzinfo
+    return as_utc(moment).astimezone(zone).date()
