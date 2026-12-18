@@ -282,10 +282,22 @@ The reviewer then compares the new screens with the mockup in a browser, at both
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All eleven tasks, one commit each on `epic/04-idle-posters`.
 - **Differences from the plan, and why:**
+  - Task 1 split the files as listed. `DisplayContent` passes a content builder into `playing_content` to avoid a circular import, and `tmdb_parsing.py` holds `CatalogError` (all imports updated). `web/settings.css` holds the companion settings, history and tab styles so `companion.css` stays under 300 lines.
+  - `Timing` lives in `display_content.py` so both `Engine` and `PlayCounter` can use it; `PlayCounter` accepts an optional `Timing`. `PlayCounter.update` takes an optional `player_name` because `Playback` has only the player identifier and `Play` keeps the player name. `RunnerOptions` groups the runner's optional `view_builder` and `on_state` hook.
+  - `idle_posters(settings, history_titles, lists, today)` takes an `IdleLists` dataclass for the ordered Coming Soon and Just Released lists and cached details needed by Previously Shown.
+  - `DisplayContent.ask` stores the question and a detail template with `{address}`. `build_display_view` fills in the companion address and hides the facts and question when there is no address; `CompanionKind.IDLE` was added for the companion's idle display.
+  - `GET /api/settings` returns `pages` and `values.idle` (with `time_per_poster_seconds`); `PUT /api/settings/idle` returns 204. `IdleService` in `settings_routes.py` wires the engine, history, play counter and updater. `open_memory_database()` provides the simulator's in-memory database.
+  - The simulator seeds made-up history and lists in `simulator/seed.py`, with six new SVG posters. `--real-titles` keeps the made-up history (its SVG posters still come from the simulator) but leaves both lists for TMDB and selects all three kinds so both are fetched; `--empty` skips seeding. `--fast` sets the three `Timing` values to 5, 10 and 30 seconds and the scenario page says so.
+  - The live command uses `.onesheet/onesheet.db` in the supplied home folder and closes its connection at exit. Saved plays, fetched lists and settings changes are logged through the existing logging setup.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - No real browser comparison was done here against the mockup at 1080 × 1920 and 390 px; the JavaScript logic is tested with Node and the reviewer still needs to compare the pages. Dark-screen CSS is in the modern theme only, since classic comes later.
+  - No real TMDB token or network request was used; the release date rules, list fetching, cache and `--real-titles` paths were tested with fakes. G4 (how many upcoming titles remain under each rating limit) is still open for the owner to check with `--real-titles`.
+  - No real Cast player, Raspberry Pi, phone QR scan or real terminal `Ctrl+C` was tried; the live command and server were tested with fakes and temporary home folders.
+  - `--fast` was checked through the resulting `Timing` values and the scenario page, not through a full 10/30-second history run.
+  - `uv run --isolated --python 3.11 pytest` passed: 531 tests passed, 1 Starlette/httpx deprecation warning.
+- **Questions for the owner:** None.
 
 ## Review
 
