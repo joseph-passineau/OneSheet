@@ -7,9 +7,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from http import HTTPStatus
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from onesheet.engine import Engine, EngineState
 from onesheet.history import History
@@ -17,7 +18,7 @@ from onesheet.idle import IdleLists, idle_posters
 from onesheet.idle_updater import IdleUpdater
 from onesheet.play_counter import PlayCounter
 from onesheet.runner import Clock, Runner
-from onesheet.settings import IdleSettings, SettingsStore
+from onesheet.settings import IdleKind, IdleSettings, RatingLimit, SettingsStore
 from onesheet.title_cache import TitleCache
 from onesheet.titles import TitleKind
 from onesheet.web.settings_view import (
@@ -30,6 +31,7 @@ from onesheet.web.settings_view import (
 from onesheet.web.view_parts import PosterUrl
 
 CANNOT_UNDO_MESSAGE = "This can no longer be undone."
+MAX_TMDB_ID = 2_147_483_647
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,9 +83,15 @@ class IdleService:
             self.updater.notify_change()
 
 
+class IdleSettingsRequest(IdleSettings):
+    kinds: tuple[IdleKind, ...] = Field(...)
+    rating_limit: RatingLimit = Field(...)
+    time_per_poster_seconds: Literal[30, 60, 300, 900] = Field(...)
+
+
 class HistoryTitleRequest(BaseModel):
     kind: TitleKind
-    tmdb_id: int
+    tmdb_id: int = Field(ge=1, le=MAX_TMDB_ID)
 
 
 @dataclass(frozen=True)
@@ -114,9 +122,10 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
         return build_settings_view(settings, context.history.titles())
 
     @app.put("/api/settings/idle", status_code=HTTPStatus.NO_CONTENT)
-    async def api_put_idle(body: IdleSettings) -> Response:
-        context.settings_store.save_idle(body)
-        _LOGGER.info("Settings changed: idle=%r", body)
+    async def api_put_idle(body: IdleSettingsRequest) -> Response:
+        idle = IdleSettings.model_validate(body.model_dump())
+        context.settings_store.save_idle(idle)
+        _LOGGER.info("Settings changed: idle=%r", idle)
         context.refresh_idle()
         context.updater.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)

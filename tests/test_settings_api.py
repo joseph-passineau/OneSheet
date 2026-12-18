@@ -110,6 +110,53 @@ def test_put_idle_refuses_values_outside_the_table(tmp_path: Path, page: dict[st
     assert _pages(unchanged)["idle"]["line"] == IDLE_DEFAULT_LINE
 
 
+@pytest.mark.parametrize(
+    "missing",
+    [
+        ("kinds", "rating_limit", "time_per_poster_seconds"),
+        ("rating_limit", "time_per_poster_seconds"),
+        ("kinds", "time_per_poster_seconds"),
+        ("kinds", "rating_limit"),
+    ],
+)
+def test_put_idle_refuses_missing_fields(tmp_path: Path, missing: tuple[str, ...]) -> None:
+    page: dict[str, object] = {
+        "kinds": ["just-released"],
+        "rating_limit": "R",
+        "time_per_poster_seconds": 300,
+    }
+    for field in missing:
+        page.pop(field)
+    with TestClient(make_service_app(tmp_path)) as client:
+        saved = client.put(
+            "/api/settings/idle",
+            json={
+                "kinds": ["previously-shown"],
+                "rating_limit": "G",
+                "time_per_poster_seconds": 60,
+            },
+        )
+        response = client.put("/api/settings/idle", json=page)
+        body = client.get("/api/settings").json()
+    assert saved.status_code == HTTP_NO_CONTENT
+    assert response.status_code == HTTP_UNPROCESSABLE
+    assert body["values"]["idle"] == {
+        "kinds": ["previously-shown"],
+        "rating_limit": "G",
+        "time_per_poster_seconds": 60,
+    }
+
+
+@pytest.mark.parametrize("route", ["/api/history/remove", "/api/history/restore"])
+@pytest.mark.parametrize("tmdb_id", [0, -1, 2_147_483_648])
+def test_history_routes_refuse_impossible_tmdb_ids(
+    tmp_path: Path, route: str, tmdb_id: int
+) -> None:
+    with TestClient(make_service_app(tmp_path)) as client:
+        response = client.post(route, json={"kind": "movie", "tmdb_id": tmdb_id})
+    assert response.status_code == HTTP_UNPROCESSABLE
+
+
 def test_history_menu_line_counts_one_or_more_titles(tmp_path: Path) -> None:
     app = make_service_app(tmp_path)
     with TestClient(app) as client:
