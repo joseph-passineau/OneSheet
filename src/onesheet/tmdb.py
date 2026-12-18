@@ -10,6 +10,7 @@ from typing import Any, Protocol, cast
 
 import httpx
 
+from onesheet.dates import year_from_date
 from onesheet.titles import Candidate, Title, TitleKind
 
 BASE_URL = "https://api.themoviedb.org/3"
@@ -21,7 +22,6 @@ ADULT_FILTER = "false"
 FIRST_PAGE = 1
 THEATRICAL_RELEASE_TYPE = 3
 RATING_COUNTRIES = ("CA", "US")
-YEAR_LENGTH = 4
 TOO_MANY_REQUESTS = 429
 UNREADABLE_RESPONSE = "TMDB sent an unreadable response"
 
@@ -82,16 +82,6 @@ def _optional_text(data: dict[str, Any], key: str) -> str | None:
     if not isinstance(value, str):
         raise CatalogError(UNREADABLE_RESPONSE)
     return value or None
-
-
-def _year_from_date(value: Any) -> int | None:
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise CatalogError(UNREADABLE_RESPONSE)
-    if len(value) >= YEAR_LENGTH and value[:YEAR_LENGTH].isdigit():
-        return int(value[:YEAR_LENGTH])
-    return None
 
 
 def _wait_seconds(value: str | None) -> float:
@@ -201,11 +191,11 @@ class TmdbCatalog:
         if kind is TitleKind.MOVIE:
             name = _required_text(item, "title")
             original_name = _required_text(item, "original_title")
-            year = _year_from_date(item.get("release_date"))
+            year = year_from_date(item.get("release_date"))
         else:
             name = _required_text(item, "name")
             original_name = _required_text(item, "original_name")
-            year = _year_from_date(item.get("first_air_date"))
+            year = year_from_date(item.get("first_air_date"))
         return Candidate(
             kind=kind,
             tmdb_id=tmdb_id,
@@ -272,12 +262,12 @@ class TmdbCatalog:
         )
         if kind is TitleKind.MOVIE:
             name = _required_text(data, "title")
-            year = _year_from_date(data.get("release_date"))
+            year = year_from_date(data.get("release_date"))
             runtime = _runtime_minutes(data.get("runtime"))
             certification = _movie_certification(data)
         else:
             name = _required_text(data, "name")
-            year = _year_from_date(data.get("first_air_date"))
+            year = year_from_date(data.get("first_air_date"))
             runtime = None
             certification = _tv_certification(data)
         return Title(

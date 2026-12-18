@@ -13,8 +13,8 @@ from onesheet.cast_messages import (
     seconds,
     text,
     whole_number,
-    year_from_date,
 )
+from onesheet.dates import year_from_date
 from onesheet.playback import Playback, PlaybackState, ReportedTitle
 from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.titles import TitleKind

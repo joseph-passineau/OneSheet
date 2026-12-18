@@ -6,7 +6,6 @@ import math
 from datetime import timedelta
 from typing import Any, cast
 
-YEAR_LENGTH = 4
 MAX_DURATION = timedelta(days=7)
 
 
@@ -64,14 +63,4 @@ def identifier(value: object) -> str | None:
         return value or None
     if isinstance(value, int):
         return str(value)
-    return None
-
-
-def year_from_date(value: object) -> int | None:
-    """Return the year at the start of a Cast date string."""
-    if not isinstance(value, str):
-        return None
-    date = value.strip()
-    if len(date) >= YEAR_LENGTH and date[:YEAR_LENGTH].isascii() and date[:YEAR_LENGTH].isdigit():
-        return int(date[:YEAR_LENGTH])
     return None
