@@ -275,10 +275,38 @@ The reviewer then compares every scenario with the mockup in a browser, at both 
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All nine tasks, one commit each on `epic/03-screens`.
 - **Differences from the plan, and why:**
+  - `origin/main` (9911878) did not yet contain the epic document or the approved
+    checks, font, logo and Biome setup. Those were on `docs/epic-03` (c08edf6), so I
+    branched `epic/03-screens` from that commit, which is `main` plus the epic approval.
+  - `matching.py`'s `_merge_same_title` became public as `merge_same_title` for the
+    search endpoint.
+  - The QR code disables Micro QR (`micro=False`) so it is a standard 21-module code
+    matching `setup-qr.svg`, while keeping error correction L, no boost and capitals.
+  - The companion's About back link says "Display", since there is no settings tab yet;
+    the nothing-playing companion state omits the idle poster, since idle posters are
+    not in this epic.
+  - Simulator without `--lan` gives the app the local address `127.0.0.1` for the QR
+    code, because it listens only on this PC; with `--lan` it uses the home address.
+  - The runner received an optional view builder, `notify_change`, a readiness event
+    and an early-entry queue so the live source can start before the event loop does.
+  - Logging redacts the TMDB token in formatted output and drops third-party debug
+    records, even if another logger is later set to DEBUG.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - No real player was used: Cast discovery, following players and `--host` were tested
+    with fakes only.
+  - The real browser comparison against the mockups was not done here; the logic of
+    power-on, poster loading, reconnection and search timing is tested with Node.
+  - No real TMDB request was made in the new tests; the missing-token path is tested,
+    and the live/simulator TMDB success paths use fakes.
+  - Scanning the generated QR code with a phone was not tested.
+  - Ctrl+C cleanup was tested with a fake server raising `KeyboardInterrupt`, and the
+    real server stop was tested with live streams in task 5; a real OS interrupt on the
+    Pi was not tried.
+  - Replaying an actual probe recording file was not tried; only the retiming rules and
+    simulated source were tested.
+- **Questions for the owner:** None.
 
 ## Review
 
