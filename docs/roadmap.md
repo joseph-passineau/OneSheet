@@ -22,7 +22,7 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 ## Milestone 3: idle posters
 
-History, Coming Soon, Just Released, the rating limit, burn-in protection and the other posters of a playing title, with their settings pages.
+History, Coming Soon, Just Released, the unknown-title screen taking its turn among them, the rating limit, burn-in protection and the other posters of a playing title, with their settings pages.
 
 **Done when** no idle poster exceeds the limit, history survives a reboot, and a removed title stays removed unless it is played again.
 

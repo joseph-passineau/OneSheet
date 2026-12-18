@@ -25,7 +25,7 @@ Out of scope for version 1: an Android app, sources other than Cast and manual p
 - If several devices play, the most recently started wins.
 - YouTube is ignored, because video titles collide with film names.
 - A manual pick beats Cast until its estimated end, until it is cleared, until Cast reports a recognized title different from the one it reported when the pick was made, or until a player that was playing an unknown title at that moment stops.
-- If something is playing but the title is unknown, the idle posters stay up and the companion asks what it is. When the player gave a title that matches nothing exactly, the companion offers near matches to tap. Search is always available too.
+- If something is playing but the title is unknown, the display says so and shows the QR code, to pick the title from a phone. After 5 minutes the idle posters return, and this screen takes its turn among them, so a bright code doesn't stay in place for a whole film. The companion asks what it is too. When the player gave a title that matches nothing exactly, the companion offers near matches to tap. Search is always available too.
 - A title enters history after 10 minutes of play.
 
 ## Idle posters
@@ -72,7 +72,7 @@ Classic has large bright areas that stay in place, so its card in the theme pick
 
 ## Companion
 
-A web page served by the Pi. The display shows its QR code during setup, and for the first minute after each start unless something is playing. The [mockup](mockup/README.md#companion) is the visual reference.
+A web page served by the Pi. The display shows its QR code during setup, for the first minute after each start unless something is playing, and when a playing title is unknown. The [mockup](mockup/README.md#companion) is the visual reference.
 
 On the first start, it asks for four things: the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
 

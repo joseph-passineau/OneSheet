@@ -39,7 +39,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Progress** is a thin bar in modern. In classic it is a row of bulbs that light up one by one.
 - **Classic footer** is a letter board: red labels and black values on rails. Messages may take two lines.
 - **Paused:** the poster darkens. The marquee turns amber in modern, and its letters turn red in classic.
-- **Unknown title:** looks exactly like the idle states.
+- **Unknown title:** a notice with the code, for the first 5 minutes. Then the idle posters return, and the notice takes its turn among them until a title is picked or the player stops.
 - **Notices** replace the poster with a closed curtain and instructions:
   - *Setup: scan the code*, on the first start. The code and the text both give the Pi's address.
   - *Setup: phone connected*, from the moment a phone opens the companion until setup is done.
