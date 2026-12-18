@@ -17,10 +17,10 @@ A display that is alive when nothing is playing: posters of past and upcoming ti
 ## Before starting
 
 - [x] Epic 03 is reviewed and merged.
-- [ ] The service stops reliably with Python 3.11, and the GitHub checks pass on `main`. `asyncio.wait_for` in `Runner.run` can ignore a stop in that version, so the tests never end. `asyncio.timeout` doesn't have the problem (both tried on 2026-12-18).
-- [ ] The owner has approved this epic, and:
-  - [ ] [0010](../adr/0010-rating-levels.md), how ratings are compared
-  - [ ] PG as the rating limit until setup asks for one (milestone 4)
+- [x] The service stops reliably with Python 3.11, and the GitHub checks pass on `main`. `asyncio.wait_for` in `Runner.run` can ignore a stop in that version, so the tests never end. `asyncio.timeout` doesn't have the problem (both tried on 2026-12-18).
+- [x] The owner has approved this epic (2026-12-18), and:
+  - [x] [0010](../adr/0010-rating-levels.md), how ratings are compared
+  - [x] PG as the rating limit until setup asks for one (milestone 4)
 
 No new dependency is needed.
 

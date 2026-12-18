@@ -1,6 +1,6 @@
 # 0010: one scale of rating levels
 
-**Status:** Proposed, 2026-12-18
+**Status:** Accepted, 2026-12-18
 
 ## Context
 
