@@ -6,79 +6,14 @@ import logging
 from datetime import timedelta
 
 import pytest
+from matching_helpers import FakeCatalog, find_one, make_candidate, make_title
 
-from onesheet.matching import MAX_CANDIDATES, MAX_SUGGESTIONS, MatchReason, find_match
+from onesheet.matching import MAX_SUGGESTIONS, MatchReason, find_match
 from onesheet.playback import ReportedTitle
-from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.titles import TitleKind
 
 REMAKE_ID = 2
 MOVIE_AND_TV = 2
-
-
-class FakeCatalog:
-    def __init__(
-        self,
-        candidates: list[Candidate],
-        details: dict[tuple[TitleKind, int], Title] | None = None,
-        *,
-        search_error: bool = False,
-        details_error: bool = False,
-    ) -> None:
-        self.candidates = candidates
-        self.details_by_id = details or {}
-        self.search_error = search_error
-        self.details_error = details_error
-        self.search_calls: list[tuple[str, TitleKind | None]] = []
-
-    def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
-        self.search_calls.append((name, kind))
-        if self.search_error:
-            raise CatalogError("search failed")
-        if kind is None:
-            return list(self.candidates)
-        return [candidate for candidate in self.candidates if candidate.kind is kind]
-
-    def details(self, kind: TitleKind, tmdb_id: int) -> Title:
-        if self.details_error:
-            raise CatalogError("details failed")
-        return self.details_by_id[(kind, tmdb_id)]
-
-
-def make_candidate(
-    kind: TitleKind = TitleKind.MOVIE,
-    tmdb_id: int = 1,
-    name: str = "The Last Lighthouse",
-    original: str | None = None,
-    year: int | None = None,
-) -> Candidate:
-    return Candidate(
-        kind=kind,
-        tmdb_id=tmdb_id,
-        name=name,
-        original_name=original or name,
-        year=year,
-    )
-
-
-def make_title(
-    kind: TitleKind = TitleKind.MOVIE,
-    tmdb_id: int = 1,
-    name: str = "The Last Lighthouse",
-    runtime: timedelta | None = None,
-    year: int | None = None,
-) -> Title:
-    return Title(kind=kind, tmdb_id=tmdb_id, name=name, year=year, runtime=runtime)
-
-
-def find_one(
-    reported: ReportedTitle,
-    details: dict[tuple[TitleKind, int], Title],
-    candidates: list[Candidate],
-    duration: timedelta | None = None,
-) -> tuple[MatchReason, Title | None]:
-    result = find_match(reported, duration, FakeCatalog(candidates, details))
-    return result.reason, result.title
 
 
 @pytest.mark.parametrize(
@@ -231,10 +166,9 @@ def test_suggestions_put_exact_names_first_and_limit_to_five() -> None:
     assert len(result.suggestions) == MAX_SUGGESTIONS
 
 
-def test_more_than_ten_candidates_stop_as_ambiguous_before_details() -> None:
+def test_eleven_candidates_stop_as_ambiguous_before_details() -> None:
     candidates = [
-        make_candidate(tmdb_id=index, name="The Last Lighthouse")
-        for index in range(1, MAX_CANDIDATES + 2)
+        make_candidate(tmdb_id=index + 1, name="The Last Lighthouse") for index in range(11)
     ]
     result = find_match(
         ReportedTitle(name="The Last Lighthouse", kind=TitleKind.MOVIE),
@@ -243,8 +177,71 @@ def test_more_than_ten_candidates_stop_as_ambiguous_before_details() -> None:
     )
     assert result.reason is MatchReason.AMBIGUOUS
     assert result.title is None
-    assert len(result.candidates) == MAX_CANDIDATES + 1
+    assert result.candidates == candidates
     assert len(result.suggestions) == MAX_SUGGESTIONS
+
+
+def test_ten_candidates_continue_to_details() -> None:
+    candidates = [
+        make_candidate(tmdb_id=index + 1, name="The Last Lighthouse") for index in range(10)
+    ]
+    details = {
+        (TitleKind.MOVIE, index + 1): make_title(tmdb_id=index + 1, runtime=timedelta(minutes=100))
+        for index in range(10)
+    }
+    details[(TitleKind.MOVIE, 10)] = make_title(tmdb_id=10, runtime=timedelta(minutes=200))
+    result = find_match(
+        ReportedTitle(name="The Last Lighthouse", kind=TitleKind.MOVIE),
+        timedelta(minutes=200),
+        FakeCatalog(candidates, details),
+    )
+    assert result.reason is MatchReason.MATCHED
+    assert result.title == details[(TitleKind.MOVIE, 10)]
+
+
+@pytest.mark.parametrize(
+    ("difference", "reason"),
+    [
+        (1, MatchReason.MATCHED),
+        (-1, MatchReason.MATCHED),
+        (2, MatchReason.NO_MATCH),
+        (-2, MatchReason.NO_MATCH),
+    ],
+)
+def test_year_tolerance_is_one_year(difference: int, reason: MatchReason) -> None:
+    candidate = make_candidate(name="The Last Lighthouse", year=2024)
+    title = make_title(name="The Last Lighthouse")
+    result = find_match(
+        ReportedTitle(
+            name="The Last Lighthouse",
+            kind=TitleKind.MOVIE,
+            year=2024 + difference,
+        ),
+        None,
+        FakeCatalog([candidate], {(TitleKind.MOVIE, 1): title}),
+    )
+    assert result.reason is reason
+    assert result.title == (title if reason is MatchReason.MATCHED else None)
+
+
+@pytest.mark.parametrize(
+    ("difference", "reason"),
+    [
+        (10, MatchReason.MATCHED),
+        (-10, MatchReason.MATCHED),
+        (11, MatchReason.DURATION_MISMATCH),
+        (-11, MatchReason.DURATION_MISMATCH),
+    ],
+)
+def test_duration_tolerance_is_ten_minutes(difference: int, reason: MatchReason) -> None:
+    candidate = make_candidate(name="The Last Lighthouse")
+    title = make_title(name="The Last Lighthouse", runtime=timedelta(minutes=100))
+    result = find_match(
+        ReportedTitle(name="The Last Lighthouse", kind=TitleKind.MOVIE),
+        timedelta(minutes=100 + difference),
+        FakeCatalog([candidate], {(TitleKind.MOVIE, 1): title}),
+    )
+    assert result.reason is reason
 
 
 @pytest.mark.parametrize(("search_error", "details_error"), [(True, False), (False, True)])

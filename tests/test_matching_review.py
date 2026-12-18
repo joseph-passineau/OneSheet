@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 import pytest
-from test_matching import FakeCatalog, make_candidate, make_title
+from matching_helpers import FakeCatalog, make_candidate, make_title
 
 from onesheet.matching import MatchReason, find_match
 from onesheet.playback import ReportedTitle
