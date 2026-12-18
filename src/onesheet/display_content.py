@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
 from onesheet.display_format import (
@@ -166,7 +166,7 @@ def _started_fact(playback: Playback, now: datetime) -> tuple[str, str] | None:
     position = playback.position_when_first_seen
     if position is None or position >= STARTED_WINDOW:
         return None
-    started = playback.first_seen_at - position
+    started = playback.first_seen_at.astimezone(UTC) - position
     return "Started", format_time(started, now)
 
 
@@ -185,7 +185,7 @@ def _detected_known_position_facts(
         started = _started_fact(playback, now)
         if started is not None:
             facts.append(started)
-    facts.append(("Ends at", format_time(now + remaining, now)))
+    facts.append(("Ends at", format_time(now.astimezone(UTC) + remaining, now)))
     facts.append(("Time left", format_time_left(remaining)))
     rated = _rating_fact(title)
     if rated is not None:
@@ -195,12 +195,13 @@ def _detected_known_position_facts(
 
 def _detected_content(matched: MatchedPlayback, title: Title, now: datetime) -> DisplayContent:
     playback = matched.playback
-    position = playback.position_at(now)
+    now_utc = now.astimezone(UTC)
+    position = playback.position_at(now_utc)
     duration = playback.duration
     remaining = _remaining(position, duration)
     progress = progress_percent(position, duration)
     if playback.state is PlaybackState.PAUSED:
-        end_time = now + remaining if remaining is not None else None
+        end_time = now_utc + remaining if remaining is not None else None
         facts = _paused_facts(title, remaining, end_time, "Ends at", now)
         return _known_content(title, DisplayState.INTERMISSION, facts, progress, None)
     if remaining is None:
@@ -223,11 +224,22 @@ def _manual_progress(pick: ManualPick, now: datetime) -> int | None:
     return progress_percent(elapsed, runtime)
 
 
+def _pick_in_utc(pick: ManualPick) -> ManualPick:
+    paused_at = pick.paused_at.astimezone(UTC) if pick.paused_at is not None else None
+    return replace(
+        pick,
+        picked_at=pick.picked_at.astimezone(UTC),
+        paused_at=paused_at,
+    )
+
+
 def _manual_content(pick: ManualPick, now: datetime) -> DisplayContent:
     title = pick.title
-    end = estimated_end(pick, now)
-    remaining = max(timedelta(0), end - now) if end is not None else None
-    progress = _manual_progress(pick, now)
+    pick_utc = _pick_in_utc(pick)
+    now_utc = now.astimezone(UTC)
+    end = estimated_end(pick_utc, now_utc)
+    remaining = max(timedelta(0), end - now_utc) if end is not None else None
+    progress = _manual_progress(pick_utc, now_utc)
     if pick.paused_at is not None:
         facts = _paused_facts(title, remaining, end, "Ends around", now)
         return _known_content(title, DisplayState.INTERMISSION, facts, progress, None)

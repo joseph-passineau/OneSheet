@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 MINUTES_PER_HOUR = 60
 HOURS_IN_HALF_DAY = 12
@@ -34,7 +34,7 @@ def format_time_left(remaining: timedelta) -> str:
 
 def format_time(value: datetime, now: datetime) -> str:
     """Format a time as 9:42 PM in the time zone of now."""
-    local = value.astimezone(now.tzinfo)
+    local = value.astimezone(UTC).astimezone(now.tzinfo)
     hour = local.hour % HOURS_IN_HALF_DAY or HOURS_IN_HALF_DAY
     suffix = "AM" if local.hour < HOURS_IN_HALF_DAY else "PM"
     return f"{hour}:{local.minute:02d} {suffix}"

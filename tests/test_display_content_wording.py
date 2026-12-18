@@ -2,12 +2,43 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta, timezone
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 
 from display_helpers import NOW, make_playback, matched, movie, pick, reported_episode, show
 
 from onesheet.display_content import build_content
 from onesheet.titles import TitleKind
+
+
+class OffsetChange(tzinfo):
+    """A small time zone whose offset changes from -4 to -5 on November 1, 2026."""
+
+    UTC_CHANGE = datetime(2026, 11, 1, 4, 0)
+    LOCAL_CHANGE = datetime(2026, 11, 1, 0, 0)
+
+    def utcoffset(self, dt: datetime | None) -> timedelta | None:
+        if dt is None:
+            return None
+        if dt.replace(tzinfo=None) < self.LOCAL_CHANGE:
+            return timedelta(hours=-4)
+        return timedelta(hours=-5)
+
+    def dst(self, dt: datetime | None) -> timedelta | None:
+        if dt is None:
+            return None
+        return timedelta(hours=1) if self.utcoffset(dt) == timedelta(hours=-4) else timedelta(0)
+
+    def tzname(self, dt: datetime | None) -> str | None:
+        return "Test/Eastern"
+
+    def fromutc(self, dt: datetime) -> datetime:
+        offset = (
+            timedelta(hours=-4)
+            if dt.replace(tzinfo=None) < self.UTC_CHANGE
+            else timedelta(hours=-5)
+        )
+        return dt + offset
 
 
 def test_end_time_after_midnight() -> None:
@@ -101,3 +132,22 @@ def test_all_unknown_facts_are_left_out() -> None:
     assert content.notice is not None
     assert content.notice.heading == "Night Express"
     assert title.kind is TitleKind.MOVIE
+
+
+def test_end_time_is_correct_when_the_offset_changes() -> None:
+    zone = OffsetChange()
+    now = datetime(2026, 10, 31, 23, 30, tzinfo=zone)
+    title = movie("Night Express", runtime=timedelta(hours=3), certification=None)
+    playback = replace(
+        make_playback(
+            position=timedelta(0),
+            duration=timedelta(hours=3),
+            position_when_first_seen=timedelta(0),
+        ),
+        updated_at=now,
+        first_seen_at=now,
+    )
+    detected = build_content(matched(title, playback), now)
+    assert ("Ends at", "1:30 AM") in detected.facts
+    manual = build_content(pick(title, picked_at=now), now)
+    assert ("Ends around", "1:30 AM") in manual.facts
