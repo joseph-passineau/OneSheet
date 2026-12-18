@@ -54,6 +54,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Setup** is four steps, asked once: TMDB key, language, rating limit, players. Each can be changed later in settings.
 - **Display tab** shows what is on the display. Its buttons depend on the state: a detected title can only be replaced, while a manual pick can also be paused or ended, because the companion doesn't control the TV.
 - **Title unknown** asks "What are you watching?" and names the app and the player.
+- **Near matches** appear instead when the player gave a title that matches nothing exactly. Up to 5, with the year and type. Tapping one picks it. Search stays one tap away.
 - **Search** shows the year and type, so remakes can be told apart. A title without a poster gets an empty frame. Tapping a title shows it on the display at once, with no confirmation.
 - **Settings** is a menu with one page per subject. Each line shows the current choice. Changes apply right away. The PIN screen appears first when a PIN is set.
 - **Layout** is one column, with one item per row, including themes. Only short pairs such as From and To share a row.

@@ -103,7 +103,18 @@
           <p>Netflix is playing on Living room TV, but it doesn't say what.</p>
         </article>
 
+        <div data-when="near">
+          <h2>Is it one of these?</h2>
+          <p>Living room TV says “The Night Express”. No title has exactly that name.</p>
+          <ul class="results">
+            <li><a href="#now-manual"><img src="posters/night-express.svg" alt=""><span><b>Night Express</b>Movie · 2019</span></a></li>
+            <li><a href="#now-manual"><span class="no-poster"></span><span><b>Night Express</b>Movie · 1974</span></a></li>
+            <li><a href="#now-manual"><span class="no-poster"></span><span><b>The Night Express to Nowhere</b>TV show · 2021</span></a></li>
+          </ul>
+        </div>
+
         <a class="button button--primary" data-when="unknown idle" href="#search">Pick a title</a>
+        <a class="button" data-when="near" href="#search">None of these, search</a>
         <a class="button button--primary" data-when="manual" href="#now-paused">Pause</a>
         <a class="button button--primary" data-when="paused" href="#now-manual">Resume</a>
         <a class="button" data-when="manual paused" href="#now-idle">It's over</a>

@@ -7,6 +7,7 @@ const SCREENS = [
   { id: "setup-players", label: "Setup 4: players", section: "setup-players" },
   { id: "now", label: "Playing, detected", section: "now", state: "cast", tab: "now" },
   { id: "now-unknown", label: "Playing, title unknown", section: "now", state: "unknown", tab: "now" },
+  { id: "now-near", label: "Playing, near matches", section: "now", state: "near", tab: "now" },
   { id: "now-manual", label: "Playing, picked by hand", section: "now", state: "manual", tab: "now" },
   { id: "now-paused", label: "Paused by hand", section: "now", state: "paused", tab: "now" },
   { id: "now-idle", label: "Nothing playing", section: "now", state: "idle", tab: "now" },
@@ -64,7 +65,7 @@ function createScreenButton({ id, label }) {
 
 function filterResults() {
   const query = searchField.value.trim().toLowerCase();
-  const results = [...companion.querySelectorAll(".results li")];
+  const results = [...companion.querySelectorAll("[data-screen=search] .results li")];
   for (const result of results) {
     result.hidden = !result.querySelector("b").textContent.toLowerCase().includes(query);
   }

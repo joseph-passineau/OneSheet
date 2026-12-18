@@ -11,7 +11,7 @@ The logic between a player's messages and what the display shows: understand the
 ## Before starting
 
 - [ ] Epic 01 is reviewed and merged.
-- [ ] The owner has approved this epic, including `httpx` as a runtime dependency and the rule marked **new** in task 5.
+- [x] The owner has approved this epic, including `httpx` as a runtime dependency (2026-12-18).
 
 ## Order
 
@@ -92,7 +92,7 @@ The logic between a player's messages and what the display shows: understand the
 
 **File:** `src/onesheet/matching.py`
 
-`find_match(reported, duration, catalog)` returns a `MatchResult`: the `title` or `None`, the `reason` as a `StrEnum`, and the candidates considered. Follow these steps exactly:
+`find_match(reported, duration, catalog)` returns a `MatchResult`: the `title` or `None`, the `reason` as a `StrEnum`, the candidates considered, and the `suggestions`. Follow these steps exactly:
 
 1. Search with the reported name and kind.
 2. Keep candidates whose `name` or `original_name` equals the reported name after normalizing both: lower case (`casefold`), without accents, `&` read as `and`, punctuation read as spaces, repeated spaces merged. No partial or approximate matches.
@@ -104,10 +104,11 @@ The logic between a player's messages and what the display shows: understand the
 8. Exactly one left: `MATCHED`. None: `DURATION_MISMATCH`. Several: `AMBIGUOUS`.
 
 - Never choose by popularity or by the order of the results.
+- **Suggestions** are near matches for a person to choose from, never shown on the display by themselves. When there is no match, they are the first 5 different titles of the search, in TMDB's order, with those that have the exact name first. They are empty when a title matched or the search failed.
 - A `CatalogError` gives the reason `CATALOG_ERROR`, so the caller can try again later.
 - Log each result once, with the reported title, the reason and the candidates ([0006](../adr/0006-local-diagnostics.md)).
 
-**Done when** tests cover every reason, and: accents, punctuation and `&`; a French name for an English title; a remake settled by the year; a remake settled by the duration; a remake that can't be settled; a movie and a TV show with the same name; a trailer of a real film.
+**Done when** tests cover every reason, and: accents, punctuation and `&`; a French name for an English title; a remake settled by the year; a remake settled by the duration; a remake that can't be settled; a movie and a TV show with the same name; a trailer of a real film; suggestions for a title with a slightly different name, for an ambiguous title, and none for a matched one.
 
 ## Task 4: player tracker
 
@@ -134,17 +135,17 @@ The logic between a player's messages and what the display shows: understand the
 
 **File:** `src/onesheet/now_playing.py`
 
-- `MatchedPlayback`: a `Playback` with its `Title`, or `None` when it has no accepted match.
+- `MatchedPlayback`: a `Playback` with its `Title`, or `None` when it has no accepted match, and the suggestions from matching.
 - `ManualPick`: the `title`, `picked_at`, `paused_at`, the total time paused, and a snapshot of the players at that moment: for each, its identifier and the title it had, or `None`.
 - Functions `pause(pick, now)` and `resume(pick, now)` return a new pick. `estimated_end(pick, now)` is `picked_at`, plus the runtime, plus all the time paused so far, or `None` without a runtime.
-- `choose(playbacks, pick, now)` returns a `Choice`: the manual pick, a matched playback, an unknown title, or nothing.
+- `choose(playbacks, pick, now)` returns a `Choice`: the manual pick, a matched playback, an unknown title with its suggestions, or nothing.
 
 A pick is over when any of these is true:
 
 1. It isn't paused and its estimated end has passed.
 2. It has no runtime and 6 hours have passed since it was picked, or it has been paused for 6 hours.
 3. A player now has a matched title different from the one it had in the snapshot.
-4. **New:** a player that had an unknown title in the snapshot is no longer playing anything. If someone picks a title because Netflix doesn't report one, the pick ends when Netflix stops.
+4. A player that had an unknown title in the snapshot is no longer playing anything. If someone picks a title because Netflix doesn't report one, the pick ends when Netflix stops.
 
 Order of choice:
 
