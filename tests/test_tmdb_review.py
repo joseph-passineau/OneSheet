@@ -39,3 +39,23 @@ def test_non_finite_retry_after_is_invalid(value: str) -> None:
     title = make_catalog(handler, sleeps=sleeps).details(TitleKind.MOVIE, 10)
     assert title.name == "The Last Lighthouse"
     assert sleeps == [0.0]
+
+
+def test_search_skips_a_result_with_a_missing_field() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return json_response(
+            {
+                "results": [
+                    {"id": 1},
+                    {
+                        "id": 2,
+                        "title": "Night Express",
+                        "original_title": "Night Express",
+                        "release_date": "2019-01-01",
+                    },
+                ]
+            }
+        )
+
+    candidates = make_catalog(handler).search("Night Express", TitleKind.MOVIE)
+    assert [candidate.name for candidate in candidates] == ["Night Express"]

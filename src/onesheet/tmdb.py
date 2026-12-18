@@ -220,17 +220,24 @@ class TmdbCatalog:
                 "include_adult": ADULT_FILTER,
             },
         )
+        raw_results = data.get("results")
+        if not isinstance(raw_results, list):
+            raise CatalogError(UNREADABLE_RESPONSE)
         candidates: list[Candidate] = []
-        for item in _as_items(data.get("results")):
-            item_kind = kind
-            if kind is None:
-                media_type = item.get("media_type")
-                if media_type == TitleKind.MOVIE:
-                    item_kind = TitleKind.MOVIE
-                elif media_type == TitleKind.TV:
-                    item_kind = TitleKind.TV
-            if item_kind is not None:
-                candidates.append(self._parse_candidate(item, item_kind))
+        for raw in raw_results:
+            try:
+                item = _as_dict(raw)
+                item_kind = kind
+                if kind is None:
+                    media_type = item.get("media_type")
+                    if media_type == TitleKind.MOVIE:
+                        item_kind = TitleKind.MOVIE
+                    elif media_type == TitleKind.TV:
+                        item_kind = TitleKind.TV
+                if item_kind is not None:
+                    candidates.append(self._parse_candidate(item, item_kind))
+            except CatalogError:
+                continue
         return candidates
 
     def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
