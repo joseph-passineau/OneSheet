@@ -232,7 +232,8 @@ body {
 
 .tmdb-logo {
   display: block;
-  width: 100%;
+  width: 160px;
+  max-width: 100%;
   height: auto;
   margin: 12px 0 16px;
 }
