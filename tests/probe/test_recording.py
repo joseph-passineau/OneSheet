@@ -1,6 +1,7 @@
 """Tests for JSON Lines recordings."""
 
 import json
+import os
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
@@ -50,6 +51,20 @@ def test_entries_are_on_disk_before_writer_is_closed(tmp_path: Path) -> None:
     try:
         writer.write(make_entry())
         assert read_recording(path) == [make_entry()]
+    finally:
+        writer.close()
+
+
+def test_write_syncs_each_entry_to_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "recording.jsonl"
+    synced_fds: list[int] = []
+    monkeypatch.setattr(os, "fsync", synced_fds.append)
+    writer = RecordingWriter(path)
+    try:
+        writer.write(make_entry())
+        synced_fds.clear()
+        writer.write(make_entry())
+        assert len(synced_fds) == 1
     finally:
         writer.close()
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from dataclasses import dataclass
 from datetime import datetime
@@ -82,6 +83,7 @@ class RecordingWriter:
         with self._lock:
             self._file.write(line)
             self._file.flush()
+            os.fsync(self._file.fileno())
 
     def close(self) -> None:
         """Close the recording file."""
