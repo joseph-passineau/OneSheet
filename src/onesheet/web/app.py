@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
+from onesheet.background import run_in_daemon
 from onesheet.engine import Engine
 from onesheet.matching import merge_same_title
 from onesheet.runner import Clock, Runner
@@ -208,7 +209,7 @@ def _register_search_route(app: FastAPI, context: _Context) -> None:
         if not term:
             return []
         try:
-            candidates = await asyncio.to_thread(context.catalog.search, term, None)
+            candidates = await run_in_daemon(partial(context.catalog.search, term, None))
         except CatalogError as error:
             raise _catalog_error(error) from None
         distinct = merge_same_title(candidates)
@@ -216,15 +217,12 @@ def _register_search_route(app: FastAPI, context: _Context) -> None:
 
 
 def _register_pick_routes(app: FastAPI, context: _Context) -> None:
-    async def details_for(body: PickRequest) -> Any:
-        try:
-            return await asyncio.to_thread(context.catalog.details, body.kind, body.tmdb_id)
-        except CatalogError as error:
-            raise _catalog_error(error) from None
-
     @app.post("/api/pick", status_code=HTTPStatus.NO_CONTENT)
     async def api_pick(body: PickRequest) -> Response:
-        title = await details_for(body)
+        try:
+            title = await run_in_daemon(partial(context.catalog.details, body.kind, body.tmdb_id))
+        except CatalogError as error:
+            raise _catalog_error(error) from None
         context.engine.pick(title, context.clock())
         context.runner.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)

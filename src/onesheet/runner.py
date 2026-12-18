@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 
+from onesheet.background import run_in_daemon
 from onesheet.cast.entries import Entry
 from onesheet.engine import Engine, EngineState, MatchRequest
 from onesheet.feed import Feed
@@ -133,7 +134,7 @@ class Runner:
             if request.duration_minutes is not None
             else None
         )
-        return await asyncio.to_thread(find_match, request.reported, duration, self._catalog)
+        return await run_in_daemon(partial(find_match, request.reported, duration, self._catalog))
 
     def _refresh(self) -> None:
         now = self._clock()

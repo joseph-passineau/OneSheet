@@ -1,0 +1,63 @@
+"""Run blocking calls in daemon threads and return their outcome to the event loop."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from collections.abc import Callable
+from typing import TypeVar, cast
+
+T = TypeVar("T")
+WORKER_ERRORS: tuple[type[BaseException], ...] = (Exception,)
+
+
+def _deliver(
+    result: T | None,
+    error: BaseException | None,
+    loop: asyncio.AbstractEventLoop,
+    future: asyncio.Future[T],
+) -> None:
+    if loop.is_closed() or future.done():
+        return
+    if error is not None:
+        future.set_exception(error)
+    else:
+        future.set_result(cast(T, result))
+
+
+def _schedule(
+    result: T | None,
+    error: BaseException | None,
+    loop: asyncio.AbstractEventLoop,
+    future: asyncio.Future[T],
+) -> None:
+    if loop.is_closed():
+        return
+    try:
+        loop.call_soon_threadsafe(_deliver, result, error, loop, future)
+    except RuntimeError:
+        return
+
+
+def _work(
+    function: Callable[[], T],
+    loop: asyncio.AbstractEventLoop,
+    future: asyncio.Future[T],
+) -> None:
+    try:
+        result = function()
+    except WORKER_ERRORS as error:
+        _schedule(None, error, loop, future)
+    else:
+        _schedule(result, None, loop, future)
+
+
+def run_in_daemon(function: Callable[[], T]) -> asyncio.Future[T]:
+    """Start function in a daemon thread and resolve with its result or error."""
+    loop = asyncio.get_running_loop()
+    future: asyncio.Future[T] = loop.create_future()
+    thread = threading.Thread(
+        target=_work, args=(function, loop, future), name="onesheet-background", daemon=True
+    )
+    thread.start()
+    return future

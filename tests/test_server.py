@@ -13,7 +13,13 @@ from typing import Any
 import httpx
 import pytest
 from engine_helpers import NIGHT_EXPRESS, T0
-from runner_helpers import ExplodingCatalog, FakeClock, player_entries, preloaded_film_engine
+from runner_helpers import (
+    BlockingCatalog,
+    ExplodingCatalog,
+    FakeClock,
+    player_entries,
+    preloaded_film_engine,
+)
 from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.engine import Engine
@@ -24,6 +30,7 @@ from onesheet.web.server import GRACEFUL_SHUTDOWN_SECONDS, create_server
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 STOP_LIMIT_SECONDS = 2.0
+BLOCKED_STOP_LIMIT_SECONDS = 3.0
 WAIT_SECONDS = 5.0
 PORT = 8080
 
@@ -110,6 +117,38 @@ def test_real_server_streams_a_change_and_stops_in_under_two_seconds(
     errors = [record for record in caplog.records if record.levelno >= logging.ERROR]
     assert elapsed < STOP_LIMIT_SECONDS
     assert errors == []
+
+
+def test_real_server_stops_fast_while_a_lookup_is_blocked() -> None:
+    async def scenario() -> float:
+        port = _free_port()
+        clock = FakeClock()
+        engine = Engine()
+        for entry in player_entries(T0, "00000000-0000-0000-0000-000000000002", "Blocked Film"):
+            engine.handle(entry)
+        catalog = BlockingCatalog(("Blocked Film",))
+        tracker = AddressTracker(finder=lambda: "192.0.2.10")
+        app = create_app(
+            engine,
+            catalog,
+            clock,
+            poster_url,
+            WebOptions(port=port, address_tracker=tracker),
+        )
+        server = create_server(app, "127.0.0.1", port)
+        serve_task = asyncio.create_task(server.serve())
+        await asyncio.wait_for(server.started_event.wait(), WAIT_SECONDS)
+        await asyncio.to_thread(catalog.one_started.wait, WAIT_SECONDS)
+        started = time.monotonic()
+        server.should_exit = True
+        try:
+            await asyncio.wait_for(serve_task, BLOCKED_STOP_LIMIT_SECONDS)
+        finally:
+            catalog.release_all()
+        return time.monotonic() - started
+
+    elapsed = asyncio.run(scenario())
+    assert elapsed < BLOCKED_STOP_LIMIT_SECONDS
 
 
 def test_server_turns_off_access_log_and_uses_a_two_second_grace() -> None:
