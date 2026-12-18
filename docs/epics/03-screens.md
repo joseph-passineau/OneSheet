@@ -327,7 +327,7 @@ Fix every **must fix**, one commit each, starting with a test that fails.
   - `feed.py`: `publish` sends a value equal to the last one. Check that a waiting listener receives nothing.
   - `runner.py`: the state is refreshed every 30 seconds instead of every second. Check the interval that is used without waiting for it.
   - `web/address.py`: the address is checked every 6,000 seconds instead of 60. Same method.
-- [ ] **Must fix 9: `CLAUDE.md` still says that the screens are next.** Update its first paragraph: the service, the display, the companion and the simulator exist. Idle posters, history and settings are next.
+- [x] **Must fix 9: `CLAUDE.md` still says that the screens are next.** Update its first paragraph: the service, the display, the companion and the simulator exist. Idle posters, history and settings are next.
 - [ ] **Suggestion 1:** `display.js`: a poster that failed to load is never tried again, so a short network problem hides it for the whole film. Try again after 60 seconds, as long as the same poster is wanted. Keep the notice until it has loaded.
 - [ ] **Suggestion 2:** duplicated code. `_local_clock` and `DEFAULT_PORT` are both in `__main__.py` and `simulator/command.py`: move the clock to `system_time.py`. `_base_url` in `__main__.py` repeats the port 80 rule of `companion_address`: use that function. The two feeds are closed in three places: give `Runner` one public `close_feeds`.
 - [ ] **Suggestion 3:** `simulator/command.py`: when the port is in use, the simulator prints its address, then a system error. Use the check and the sentence of the live command. Giving a folder to `--recording` ends in a `PermissionError` traceback: catch `OSError`.
