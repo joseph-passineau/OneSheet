@@ -87,7 +87,12 @@ class Runner:
             self._wake.set()
 
     def _on_entry(self, entry: Entry) -> None:
-        self._engine.handle(entry)
+        try:
+            self._engine.handle(entry)
+        except Exception as error:
+            self._failure = error
+            self._wake_up()
+            raise
         self._wake_up()
 
     def _publish(self, state: EngineState, now: datetime) -> None:

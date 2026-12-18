@@ -21,6 +21,7 @@ from engine_helpers import (
     tv_media,
 )
 
+from onesheet.cast.entries import Entry, Kind
 from onesheet.display_content import DisplayState
 from onesheet.engine import CATALOG_ERROR_RETRY, Engine, MatchRequest
 from onesheet.matching import MatchReason, MatchResult
@@ -167,6 +168,27 @@ def test_short_connection_loss_keeps_display_and_long_loss_stops_player() -> Non
     stopped = engine.state(at_two_minutes + timedelta(seconds=10))
     assert stopped.content.state is DisplayState.NOTICE
     assert stopped.content.marquee == "Welcome"
+
+
+def test_non_text_connection_status_counts_as_disconnected() -> None:
+    statuses: list[object] = [[], {}]
+    for status in statuses:
+        engine = Engine()
+        start_film(engine)
+        resolve_film(engine)
+        assert engine.state(T0).content.poster is not None
+        lost = T0 + timedelta(seconds=1)
+        engine.handle(
+            Entry(
+                time=lost,
+                kind=Kind.CONNECTION,
+                player=PLAYER,
+                data={"status": status},
+            )
+        )
+        assert engine.state(lost + timedelta(minutes=2)).content.poster is not None
+        stopped = engine.state(lost + timedelta(minutes=2) + timedelta(seconds=10))
+        assert stopped.content.state is DisplayState.NOTICE
 
 
 def test_connecting_again_clears_a_disconnection() -> None:

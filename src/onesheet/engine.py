@@ -102,7 +102,7 @@ class Engine:
 
     def _handle_connection(self, player: str, data: dict[str, Any], at: datetime) -> None:
         status = data.get("status")
-        if status in CONNECTED_STATUSES:
+        if isinstance(status, str) and status in CONNECTED_STATUSES:
             self._disconnected_since.pop(player, None)
             return
         if player not in self._disconnected_since:

@@ -130,6 +130,30 @@ def test_refreshes_at_least_once_per_second_even_without_entries() -> None:
     asyncio.run(scenario())
 
 
+def test_entry_error_is_logged_and_stops_the_runner(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    class RisingEngine(Engine):
+        def handle(self, entry: Entry) -> None:
+            raise RuntimeError("handle failed")
+
+    async def scenario() -> None:
+        runner = Runner(RisingEngine(), StaticCatalog({}, {}), FakeClock())
+        task = asyncio.create_task(runner.run())
+        await asyncio.to_thread(runner.ready.wait, 5)
+        stream = runner.display.listen()
+        await anext(stream)
+        runner.record(Entry(time=T0, kind=Kind.NOTE, player=None, data={"text": "x"}))
+        with pytest.raises(RuntimeError, match="handle failed"):
+            await asyncio.wait_for(task, 5)
+        with pytest.raises(StopAsyncIteration):
+            await anext(stream)
+
+    with caplog.at_level(logging.ERROR):
+        asyncio.run(scenario())
+    assert "The runner failed" in caplog.text
+
+
 def test_runner_failure_is_logged_and_closes_the_feeds(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
