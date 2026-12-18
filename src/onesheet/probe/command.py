@@ -7,6 +7,7 @@ import platform
 import sys
 import threading
 from collections.abc import Iterable, Sequence
+from contextlib import ExitStack
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -26,6 +27,7 @@ REVEAL_REMINDER = (
 NETWORK_ERROR_MESSAGE = (
     "Could not use the network. Check that this computer is connected, then try again."
 )
+NOTE_SAVE_ERROR_MESSAGE = "Could not save the note. Check that the disk is not full."
 
 
 def write_line(stream: TextIO, text: str) -> None:
@@ -85,14 +87,17 @@ class _ProbeSession:
             write_line(self._stdout, f"Found player: {label}")
 
     def add_note(self, text: str) -> None:
-        self.record(
-            Entry(
-                time=datetime.now(UTC),
-                kind=Kind.NOTE,
-                player=None,
-                data={"text": text},
+        try:
+            self.record(
+                Entry(
+                    time=datetime.now(UTC),
+                    kind=Kind.NOTE,
+                    player=None,
+                    data={"text": text},
+                )
             )
-        )
+        except OSError:
+            write_line(self._stdout, NOTE_SAVE_ERROR_MESSAGE)
 
     def suggest_hosts_if_none(self) -> None:
         with self._lock:
@@ -131,27 +136,31 @@ def _run_probe_session(
     with RecordingWriter(path) as writer:
         session = _ProbeSession(writer, stdout)
         writer.write(_start_entry())
+        stack = ExitStack()
         try:
-            with PlayerRecorder(session.record, addresses=hosts):
-                timer = threading.Timer(
-                    NO_PLAYER_MESSAGE_SECONDS,
-                    session.suggest_hosts_if_none,
-                )
-                timer.daemon = True
-                timer.start()
-                write_line(
-                    stdout,
-                    'Type what you are about to do (such as "Netflix from phone"), '
-                    "then press Enter. Type q to stop.",
-                )
-                try:
-                    _read_notes(stdin, session)
-                finally:
-                    session.stop()
-                    timer.cancel()
+            stack.enter_context(PlayerRecorder(session.record, addresses=hosts))
         except OSError:
             write_line(stdout, NETWORK_ERROR_MESSAGE)
             return 1
+        timer: threading.Timer | None = None
+        try:
+            timer = threading.Timer(
+                NO_PLAYER_MESSAGE_SECONDS,
+                session.suggest_hosts_if_none,
+            )
+            timer.daemon = True
+            timer.start()
+            write_line(
+                stdout,
+                'Type what you are about to do (such as "Netflix from phone"), '
+                "then press Enter. Type q to stop.",
+            )
+            _read_notes(stdin, session)
+        finally:
+            session.stop()
+            if timer is not None:
+                timer.cancel()
+            stack.close()
     write_line(stdout, f"Recording saved to: {path.resolve()}")
     write_line(stdout, "")
     entries = read_recording(path)

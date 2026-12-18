@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from onesheet.probe import command
-from onesheet.probe.recording import Entry
+from onesheet.probe.recording import Entry, Kind, RecordingWriter
 
 
 class NetworkErrorRecorder:
@@ -71,6 +71,30 @@ def test_recording_path_is_printed_before_summary_fails(
 
     path = next((tmp_path / "onesheet-probe").glob("*.jsonl"))
     assert str(path.resolve()) in stdout.getvalue()
+
+
+def test_note_save_error_prints_message_and_continues(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FullDiskWriter(RecordingWriter):
+        def write(self, entry: Entry) -> None:
+            if entry.kind is Kind.NOTE:
+                raise OSError("disk full")
+            super().write(entry)
+
+    monkeypatch.setattr(command, "PlayerRecorder", EmptyRecorder)
+    monkeypatch.setattr(command, "RecordingWriter", FullDiskWriter)
+    stdout = io.StringIO()
+
+    code = command.main([], stdin=io.StringIO("first note\nq\n"), stdout=stdout, home=tmp_path)
+
+    output = stdout.getvalue()
+    assert code == 0
+    assert "Could not save the note. Check that the disk is not full." in output
+    assert "Could not use the network" not in output
+    path = next((tmp_path / "onesheet-probe").glob("*.jsonl"))
+    assert str(path.resolve()) in output
 
 
 def test_sanitize_missing_input_prints_one_sentence(tmp_path: Path) -> None:
