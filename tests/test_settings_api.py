@@ -118,7 +118,7 @@ def test_history_menu_line_counts_one_or_more_titles(tmp_path: Path) -> None:
         one = client.get("/api/settings").json()
         app_history.save(make_play("two", tmdb_id=11))
         many = client.get("/api/settings").json()
-        app_history.clear()
+        app_history.clear(app.state.clock())
         none = client.get("/api/settings").json()
 
     assert _pages(one)["history"]["line"] == "1 title"

@@ -144,12 +144,20 @@ class History:
         )
         return True
 
-    def clear(self) -> None:
-        """Delete all history at once."""
+    def clear(self, now: datetime) -> None:
+        """Delete all history at once and keep its titles removed."""
+        when = utc_text(now)
         self._connection.execute("BEGIN")
         try:
+            rows = self._connection.execute("SELECT DISTINCT kind, tmdb_id FROM history").fetchall()
             self._connection.execute("DELETE FROM history")
-            self._connection.execute("DELETE FROM hidden_titles")
+            for kind_text, tmdb_id in rows:
+                self._connection.execute(
+                    "INSERT INTO hidden_titles (kind, tmdb_id, removed_at) "
+                    "VALUES (?, ?, ?) "
+                    "ON CONFLICT(kind, tmdb_id) DO UPDATE SET removed_at = excluded.removed_at",
+                    (kind_text, tmdb_id, when),
+                )
             self._connection.execute("COMMIT")
         except BaseException:
             self._connection.execute("ROLLBACK")

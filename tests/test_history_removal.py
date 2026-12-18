@@ -17,6 +17,8 @@ from onesheet.database import open_database
 from onesheet.history import History
 from onesheet.titles import TitleKind
 
+TWO_TITLES = 2
+
 
 def test_a_removed_play_is_gone_after_the_purge_and_not_in_the_file(
     tmp_path: Path,
@@ -94,7 +96,60 @@ def test_an_unsaved_play_started_before_removal_is_not_added(
     assert titles == []
 
 
-def test_clear_deletes_all_history_and_hidden_titles(tmp_path: Path) -> None:
+def test_clear_keeps_the_play_in_progress_removed_when_it_ends_and_a_later_play_returns(
+    tmp_path: Path,
+) -> None:
+    connection = open_database(tmp_path / "onesheet.db")
+    try:
+        history = History(connection)
+        history.save(make_play("playing", last_shown_at=START + 10 * MINUTE))
+        history.clear(START + 11 * MINUTE)
+        history.save(
+            make_play(
+                "playing",
+                last_shown_at=START + 20 * MINUTE,
+                counted=timedelta(minutes=20),
+            )
+        )
+        at_end = history.titles()
+        later = make_play(
+            "later",
+            started_at=START + 30 * MINUTE,
+            last_shown_at=START + 40 * MINUTE,
+        )
+        history.save(later)
+        after_later = history.titles()
+    finally:
+        connection.close()
+
+    assert at_end == []
+    assert len(after_later) == 1
+    assert after_later[0].tmdb_id == LIGHTHOUSE_ID
+    assert after_later[0].play_count == 1
+    assert after_later[0].last_played == START + 40 * MINUTE
+
+
+def test_clear_keeps_a_play_removed_when_the_service_stops(tmp_path: Path) -> None:
+    connection = open_database(tmp_path / "onesheet.db")
+    try:
+        history = History(connection)
+        history.save(make_play("playing", last_shown_at=START + 10 * MINUTE))
+        history.clear(START + 11 * MINUTE)
+        history.save(
+            make_play(
+                "playing",
+                last_shown_at=START + 15 * MINUTE,
+                counted=timedelta(minutes=15),
+            )
+        )
+        titles = history.titles()
+    finally:
+        connection.close()
+
+    assert titles == []
+
+
+def test_clear_deletes_history_and_leaves_markers_for_its_titles(tmp_path: Path) -> None:
     connection = open_database(tmp_path / "onesheet.db")
     try:
         history = History(connection)
@@ -107,7 +162,7 @@ def test_clear_deletes_all_history_and_hidden_titles(tmp_path: Path) -> None:
             )
         )
         history.remove(TitleKind.MOVIE, LIGHTHOUSE_ID, START + 30 * MINUTE)
-        history.clear()
+        history.clear(START + 40 * MINUTE)
         titles = history.titles()
         restored = history.restore(TitleKind.MOVIE, LIGHTHOUSE_ID)
         rows = connection.execute("SELECT COUNT(*) FROM history").fetchone()[0]
@@ -118,7 +173,7 @@ def test_clear_deletes_all_history_and_hidden_titles(tmp_path: Path) -> None:
     assert titles == []
     assert restored is False
     assert rows == 0
-    assert markers == 0
+    assert markers == TWO_TITLES
 
 
 def test_purge_keeps_visible_plays_and_waits_ten_minutes_for_hidden_ones(

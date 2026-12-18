@@ -143,6 +143,6 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
 
     @app.post("/api/history/clear", status_code=HTTPStatus.NO_CONTENT)
     async def api_history_clear() -> Response:
-        context.history.clear()
+        context.history.clear(context.clock())
         _history_changed(context)
         return Response(status_code=HTTPStatus.NO_CONTENT)
