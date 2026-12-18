@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import timedelta
+import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -75,6 +76,46 @@ def test_after_a_catalog_error_old_entries_stay_and_retry_waits_ten_minutes(
     assert cache.get_list(COMING_SOON.value, clock.now) == [101]
     assert cache.get_title(TitleKind.MOVIE, 101, "en-CA", clock.now) == title_101
     assert "title cache" in caplog.text
+
+
+def test_updater_survives_a_busy_database_and_waits_ten_minutes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    clock = FakeClock()
+    catalog = FakeCatalog(
+        {(release(1), release(90)): [candidate(101)]},
+        {(TitleKind.MOVIE, 101): make_title(101, "Film 101", release=release(10))},
+    )
+    setup = UpdaterSetup(
+        settings=lambda: IdleSettings(kinds=(COMING_SOON,)),
+        history=lambda: [],
+        clock=clock,
+    )
+    updater, cache = build_updater(tmp_path, catalog, setup)
+
+    def busy_save_list(name: str, identifiers: list[int], now: datetime) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(cache, "save_list", busy_save_list)
+    waits: list[float] = []
+
+    class StopUpdaterError(Exception):
+        pass
+
+    def fake_timeout(seconds: float) -> None:
+        waits.append(seconds)
+        raise StopUpdaterError()
+
+    monkeypatch.setattr(asyncio, "timeout", fake_timeout)
+
+    async def scenario() -> None:
+        with pytest.raises(StopUpdaterError):
+            await asyncio.wait_for(updater.run(), FIVE_SECONDS)
+
+    with caplog.at_level(logging.WARNING):
+        asyncio.run(scenario())
+    assert waits == [TEN_MINUTES_SECONDS]
+    assert "database is locked" in caplog.text
 
 
 def test_look_again_interval_is_one_hour(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

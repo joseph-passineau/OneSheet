@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -135,8 +136,13 @@ class IdleUpdater:
         self._cache.save_title(title, self._config.language, now)
 
     def _notify_lists(self) -> None:
-        if self._config.on_lists is not None:
+        if self._config.on_lists is None:
+            return
+        try:
             self._config.on_lists(self.current_lists())
+        except sqlite3.OperationalError as error:
+            self._retry_at = self._clock() + RETRY_DELAY
+            _LOGGER.warning("Could not read the database for idle posters: %s", error)
 
     async def _fetch_needed(self, now: datetime) -> None:
         settings = self._config.settings()
@@ -190,12 +196,15 @@ class IdleUpdater:
     async def refresh(self) -> None:
         """Bring the cache up to date once, keeping old entries on failure."""
         now = self._clock()
-        self._cache.purge(now)
         try:
+            self._cache.purge(now)
             await self._fetch_needed(now)
         except CatalogError as error:
             self._retry_at = self._clock() + RETRY_DELAY
             _LOGGER.warning("Could not refresh the TMDB title cache: %s", error)
+        except sqlite3.OperationalError as error:
+            self._retry_at = self._clock() + RETRY_DELAY
+            _LOGGER.warning("Could not use the database while refreshing idle posters: %s", error)
         else:
             self._retry_at = None
         self._notify_lists()

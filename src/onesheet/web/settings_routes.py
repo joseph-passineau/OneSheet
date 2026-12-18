@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -16,7 +17,7 @@ from onesheet.engine import Engine, EngineState
 from onesheet.history import History
 from onesheet.idle import IdleLists, idle_posters
 from onesheet.idle_updater import IdleUpdater
-from onesheet.play_counter import PlayCounter
+from onesheet.play_counter import Play, PlayCounter
 from onesheet.runner import Clock, Runner
 from onesheet.settings import IdleKind, IdleSettings, RatingLimit, SettingsStore
 from onesheet.title_cache import TitleCache
@@ -54,6 +55,7 @@ class IdleService:
         self.runner: Runner | None = None
         self.updater: IdleUpdater | None = None
         self._applied_date: date | None = None
+        self._pending_plays: list[Play] = []
 
     def apply(self, lists: IdleLists) -> None:
         now = self.clock()
@@ -65,8 +67,24 @@ class IdleService:
             self.runner.notify_change()
 
     def refresh(self) -> None:
-        if self.updater is not None:
+        if self.updater is None:
+            return
+        try:
             self.apply(self.updater.current_lists())
+        except sqlite3.OperationalError as error:
+            _LOGGER.warning("Could not refresh idle posters from the database: %s", error)
+
+    def _save_pending_plays(self) -> bool:
+        while self._pending_plays:
+            play = self._pending_plays[0]
+            try:
+                self.history.save(play)
+            except sqlite3.OperationalError as error:
+                _LOGGER.warning("Could not save a play; will try again later: %s", error)
+                return False
+            _LOGGER.info("Saved play %r", play)
+            self._pending_plays.pop(0)
+        return True
 
     def on_state(self, state: EngineState, now: datetime) -> None:
         if self.updater is not None and self._applied_date != now.date():
@@ -74,10 +92,10 @@ class IdleService:
         if self.play_counter is None:
             return
         play = self.play_counter.update(state.choice, now, player_name=state.player_name)
-        if play is None:
+        if play is not None:
+            self._pending_plays.append(play)
+        if not self._pending_plays or not self._save_pending_plays():
             return
-        self.history.save(play)
-        _LOGGER.info("Saved play %r", play)
         self.refresh()
         if self.updater is not None:
             self.updater.notify_change()
