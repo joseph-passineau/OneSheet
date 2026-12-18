@@ -155,10 +155,10 @@ class Runner:
             self._started = True
             early = list(self._early)
             self._early.clear()
-        for entry in early:
-            self._engine.handle(entry)
-        self.ready.set()
         try:
+            for entry in early:
+                self._engine.handle(entry)
+            self.ready.set()
             while True:
                 if self._failure is not None:
                     raise self._failure

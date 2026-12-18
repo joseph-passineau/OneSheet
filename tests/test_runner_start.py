@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 from contextlib import suppress
 
@@ -53,6 +54,18 @@ def test_refresh_waits_one_second_between_checks(
 
     asyncio.run(scenario())
     assert timeouts == [1.0]
+
+
+def test_early_entry_failure_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    class FailingEngine(Engine):
+        def handle(self, entry: Entry) -> None:
+            raise RuntimeError("early failure")
+
+    runner = Runner(FailingEngine(), StaticCatalog({}, {}), FakeClock())
+    runner.record(Entry(time=T0, kind=Kind.NOTE, player=None, data={"text": "x"}))
+    with caplog.at_level(logging.ERROR), pytest.raises(RuntimeError, match="early failure"):
+        asyncio.run(runner.run())
+    assert "The runner failed" in caplog.text
 
 
 class HeldLock:

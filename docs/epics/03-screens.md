@@ -344,6 +344,6 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Must fix 11: two fixes are not protected by a test.** All tests still pass with each of these changes.
   - `runner.py`: `record` drops the entries received before `run` starts, instead of keeping them. Record a player and a film from a thread before starting the runner, then check that the film is displayed.
   - `background.py`: the thread is started with `daemon=False`. Python would then wait for TMDB before exiting. Check inside the function given to `run_in_daemon` that its thread is a daemon.
-- [ ] **Must fix 12: a failure during the start is not logged.** `runner.py`, `run`. The entries received early are handled before the `try`, so an exception there stops the service without "The runner failed" in the log. Move that loop inside the `try`. Test it with an engine that fails on an early entry.
+- [x] **Must fix 12: a failure during the start is not logged.** `runner.py`, `run`. The entries received early are handled before the `try`, so an exception there stops the service without "The runner failed" in the log. Move that loop inside the `try`. Test it with an engine that fails on an early entry.
 
 **Not verified:** the same as above, and must fix 7 on Linux.
