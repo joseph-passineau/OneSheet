@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from onesheet.display_content import DisplayState
 from onesheet.display_content import Notice as ContentNotice
 from onesheet.engine import EngineState
+from onesheet.idle_content import ADDRESS_PLACEHOLDER
 from onesheet.web.view_parts import PosterUrl
 
 DISPLAY_POSTER_SIZE = "original"
@@ -34,6 +35,11 @@ class DisplayNotice(BaseModel):
     lines: list[NoticeLine]
 
 
+class DisplayAsk(BaseModel):
+    question: str
+    detail: str
+
+
 class DisplayView(BaseModel):
     state: DisplayState
     marquee: str
@@ -42,6 +48,7 @@ class DisplayView(BaseModel):
     progress: int | None
     message: str | None
     notice: DisplayNotice | None
+    ask: DisplayAsk | None = None
     companion_address: str | None
     show_code: bool
 
@@ -95,14 +102,23 @@ def build_display_view(
     if content.notice is not None:
         show_code = content.notice.show_code
         notice = _notice_from_content(content.notice, companion_address)
+    ask = None
+    facts = content.facts
+    if content.ask is not None and companion_address is not None:
+        ask = DisplayAsk(
+            question=content.ask.question,
+            detail=content.ask.detail.replace(ADDRESS_PLACEHOLDER, companion_address),
+        )
+        facts = []
     return DisplayView(
         state=content.state,
         marquee=content.marquee,
         poster=poster,
-        facts=content.facts,
+        facts=facts,
         progress=content.progress,
         message=content.message,
         notice=notice,
+        ask=ask,
         companion_address=companion_address,
         show_code=show_code,
     )

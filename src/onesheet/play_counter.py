@@ -7,13 +7,12 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from uuid import uuid4
 
+from onesheet.display_content import Timing
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback
 from onesheet.playback import PlaybackState
 from onesheet.titles import TitleKind
 
 MAX_ADDED_PER_UPDATE = timedelta(seconds=5)
-MIN_PLAY_DURATION = timedelta(minutes=10)
-ABSENCE_LIMIT = timedelta(minutes=30)
 
 
 class PlaySource(StrEnum):
@@ -114,7 +113,8 @@ def _start(seen: _SeenTitle, now: datetime) -> _ActivePlay:
 class PlayCounter:
     """Follow the engine's choice and count each play."""
 
-    def __init__(self) -> None:
+    def __init__(self, timing: Timing | None = None) -> None:
+        self._timing = Timing() if timing is None else timing
         self._active: _ActivePlay | None = None
 
     def _accumulate(self, active: _ActivePlay, now: datetime) -> None:
@@ -128,7 +128,7 @@ class PlayCounter:
         active.last_update = now
 
     def _threshold_play(self, active: _ActivePlay) -> Play | None:
-        if active.saved or active.play.counted < MIN_PLAY_DURATION:
+        if active.saved or active.play.counted < self._timing.play_minimum:
             return None
         active.saved = True
         return active.play
@@ -150,8 +150,12 @@ class PlayCounter:
     def _ended_or_absent(
         self, active: _ActivePlay, seen: _SeenTitle | None, now: datetime
     ) -> Play | None:
-        ended = True if seen is not None else now - active.play.last_shown_at >= ABSENCE_LIMIT
-        reached = active.play.counted >= MIN_PLAY_DURATION
+        ended = (
+            True
+            if seen is not None
+            else now - active.play.last_shown_at >= self._timing.absence_limit
+        )
+        reached = active.play.counted >= self._timing.play_minimum
         if ended:
             self._active = _start(seen, now) if seen is not None else None
             return active.play if (active.saved or reached) else None
@@ -186,6 +190,6 @@ class PlayCounter:
             return None
         self._accumulate(active, now)
         self._active = None
-        if active.play.counted >= MIN_PLAY_DURATION:
+        if active.play.counted >= self._timing.play_minimum:
             return active.play
         return None

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from random import Random
 from typing import Any
 
 from onesheet.cast.entries import Entry, Kind
-from onesheet.display_content import DisplayContent, build_content
+from onesheet.display_content import DisplayContent, Timing, build_content
+from onesheet.idle import IdlePoster, IdleRotation, PosterSource
+from onesheet.idle_content import dark_content, idle_content, unknown_idle_content
 from onesheet.matching import MatchReason, MatchResult
 from onesheet.now_playing import (
     Choice,
@@ -18,6 +21,7 @@ from onesheet.now_playing import (
     resume,
 )
 from onesheet.playback import Playback, ReportedTitle
+from onesheet.settings import IdleSettings
 from onesheet.settling import Settling
 from onesheet.titles import Title
 from onesheet.tracker import PlayerTracker
@@ -69,7 +73,16 @@ def _request_for(playback: Playback) -> MatchRequest | None:
 class Engine:
     """Keep the players, matches and manual pick, and build the current state."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        timing: Timing | None = None,
+        random_source: Random | None = None,
+    ) -> None:
+        self._timing = Timing() if timing is None else timing
+        self._rotation = IdleRotation(Random() if random_source is None else random_source)
+        self._idle_posters: PosterSource = []
+        self._idle_settings = IdleSettings()
+        self._started_at: datetime | None = None
         self._trackers: dict[str, PlayerTracker] = {}
         self._names: dict[str, str] = {}
         self._disconnected_since: dict[str, datetime] = {}
@@ -207,8 +220,46 @@ class Engine:
         name = self._names.get(player)
         return name if name else UNKNOWN_PLAYER_NAME
 
+    def set_idle(self, posters: PosterSource, settings: IdleSettings) -> None:
+        """Receive the idle posters and the idle settings to show."""
+        self._idle_posters = posters
+        self._idle_settings = settings
+
+    def _current_idle_poster(self, now: datetime) -> IdlePoster | None:
+        duration = timedelta(seconds=self._idle_settings.time_per_poster_seconds)
+        return self._rotation.current(self._idle_posters, duration, now)
+
+    def _nothing_content(self, now: datetime) -> DisplayContent:
+        started = now if self._started_at is None else self._started_at
+        if now - started < self._timing.first_minute:
+            return build_content(None, now)
+        poster = self._current_idle_poster(now)
+        if poster is not None:
+            return idle_content(poster, now.date())
+        if not self._idle_settings.kinds:
+            return dark_content()
+        return build_content(None, now)
+
+    def _unknown_content(self, matched: MatchedPlayback, now: datetime) -> DisplayContent:
+        poster = self._current_idle_poster(now)
+        if poster is not None:
+            return unknown_idle_content(matched.playback, poster, now.date())
+        return build_content(matched, now)
+
+    def _content_for(self, choice: Choice, now: datetime) -> DisplayContent:
+        if isinstance(choice, ManualPick) or (
+            isinstance(choice, MatchedPlayback) and choice.title is not None
+        ):
+            self._rotation.pause()
+            return build_content(choice, now)
+        if isinstance(choice, MatchedPlayback):
+            return self._unknown_content(choice, now)
+        return self._nothing_content(now)
+
     def state(self, now: datetime) -> EngineState:
         """Return what to show right now."""
+        if self._started_at is None:
+            self._started_at = now
         settled = self._settled(now)
         choice = choose(settled, self._pick, now)
         if self._pick is not None and choice is not self._pick:
@@ -219,7 +270,7 @@ class Engine:
             player_name = self._player_name(choice.playback.player)
             if choice.playback.reported is not None:
                 reported_name = choice.playback.reported.name
-        content = build_content(choice, now)
+        content = self._content_for(choice, now)
         return EngineState(
             choice=choice,
             content=content,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback
@@ -28,12 +28,23 @@ class DisplayState(StrEnum):
     NOW_PLAYING = "now-playing"
     INTERMISSION = "intermission"
     NOTICE = "notice"
+    IDLE = "idle"
+    DARK = "dark"
 
 
 MARQUEE_BY_STATE = {
     DisplayState.NOW_PLAYING: NOW_PLAYING_MARQUEE,
     DisplayState.INTERMISSION: INTERMISSION_MARQUEE,
 }
+
+
+@dataclass(frozen=True)
+class Timing:
+    """How long the phases last, shortened by the simulator."""
+
+    first_minute: timedelta = timedelta(minutes=1)
+    play_minimum: timedelta = timedelta(minutes=10)
+    absence_limit: timedelta = timedelta(minutes=30)
 
 
 @dataclass(frozen=True)
@@ -54,6 +65,14 @@ class Notice:
 
 
 @dataclass(frozen=True)
+class Ask:
+    """The question shown instead of the idle poster's facts."""
+
+    question: str
+    detail: str
+
+
+@dataclass(frozen=True)
 class DisplayContent:
     """One fully worded screen."""
 
@@ -64,6 +83,7 @@ class DisplayContent:
     progress: int | None
     message: str | None
     notice: Notice | None
+    ask: Ask | None = None
 
 
 def _poster_and_notice(title: Title) -> tuple[Poster | None, Notice | None]:
