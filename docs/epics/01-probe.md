@@ -193,10 +193,19 @@ The epic is complete after review. Milestone 1 is complete later, once real reco
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All 7 tasks, one commit each.
 - **Differences from the plan, and why:**
+  - Small choices the epic left open: summary series are written `Series S2 E4`; `format_summary([])` returns just the header; notes apply to all players; a row is created when a non-idle app appears in receiver status; player names and manufacturer missing from PyChromecast become empty strings.
+  - The sanitizer keeps only the fields named in the plan. Connection `status`, start fields, and player `name` become `text-N`; connection status was not exempted by the plan.
+  - Recording filenames use UTC as `onesheet-probe-YYYY-MM-DD-HH-MM-SS.jsonl` in `~/onesheet-probe/`. A connection timeout of 10 seconds (`CONNECT_TIMEOUT_SECONDS`) was chosen; the plan only fixed the 30-second status poll (`UPDATE_INTERVAL_SECONDS`).
+  - A failed connection records an `error` entry with the player identifier, and that player is disconnected. `record_safely` in `listener.py` is shared with `discovery.py` so both log recording `OSError`s the same way.
+  - `--host` accepts one or more addresses after one option or repeated options. The README status line was updated because it still said there was no code.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - Not tested on a real Pi, real network, real Cast player, or real PyChromecast/Zeroconf instance. All player, browser, and zeroconf tests use fakes; no test opens a network connection.
+  - Real PyChromecast message dispatch was not exercised end to end; the handler tests call `receive_message` directly. The installed PyChromecast 14.1.1 source was read to confirm the handler, connection listener, `CastBrowser`, and `get_chromecast_from_cast_info` APIs.
+  - Real Ctrl+C in a terminal was not tested; keyboard interruption is covered with a fake input iterator. The 15-second hint was tested by shortening the constant, and `python -m onesheet.probe --help` was run by hand.
+  - No real recording has been sanitized yet.
+- **Questions for the owner:** None.
 
 ## Review
 
