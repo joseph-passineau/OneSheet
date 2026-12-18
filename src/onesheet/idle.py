@@ -81,7 +81,12 @@ def _released(
     last: date,
 ) -> list[IdlePoster]:
     posters: list[IdlePoster] = []
+    seen: set[TitleKey] = set()
     for title in titles:
+        key = (title.kind, title.tmdb_id)
+        if key in seen:
+            continue
+        seen.add(key)
         release = title.release_date
         if release is None or not first <= release <= last:
             continue
@@ -108,12 +113,12 @@ def idle_posters(
     if COMING_SOON in result:
         first = today + timedelta(days=1)
         last = today + timedelta(days=COMING_SOON_DAYS)
-        result[COMING_SOON] = _released(COMING_SOON, lists.coming_soon, settings, first, last)
+        candidates = (*lists.coming_soon, *lists.just_released)
+        result[COMING_SOON] = _released(COMING_SOON, candidates, settings, first, last)
     if JUST_RELEASED in result:
         first = today - timedelta(days=JUST_RELEASED_DAYS)
-        result[JUST_RELEASED] = _released(
-            JUST_RELEASED, lists.just_released, settings, first, today
-        )
+        candidates = (*lists.just_released, *lists.coming_soon)
+        result[JUST_RELEASED] = _released(JUST_RELEASED, candidates, settings, first, today)
     return result
 
 

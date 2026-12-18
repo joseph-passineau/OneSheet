@@ -145,6 +145,37 @@ def test_a_film_changes_kind_on_its_release_day_and_uses_date_limits() -> None:
     assert posters[JUST_RELEASED][0].kind is JUST_RELEASED
 
 
+def test_just_released_uses_films_from_both_lists_on_release_day() -> None:
+    film = make_title(10, "Release Day", release=TODAY)
+    lists = IdleLists(coming_soon=[film], just_released=[])
+    just = _settings(kinds=(JUST_RELEASED,), rating_limit=RatingLimit.ANY)
+    coming = _settings(kinds=(COMING_SOON,), rating_limit=RatingLimit.ANY)
+    just_posters = idle_posters(just, [], lists, START)[JUST_RELEASED]
+    coming_posters = idle_posters(coming, [], lists, START)[COMING_SOON]
+
+    assert [poster.title.tmdb_id for poster in just_posters] == [10]
+    assert coming_posters == []
+
+
+def test_a_film_in_both_lists_is_offered_once_with_its_own_list_first() -> None:
+    film = make_title(10, "Release Day", release=TODAY)
+    lists = IdleLists(coming_soon=[film], just_released=[film])
+    settings = _settings(kinds=(COMING_SOON, JUST_RELEASED), rating_limit=RatingLimit.ANY)
+    posters = idle_posters(settings, [], lists, START)
+
+    assert [poster.title.tmdb_id for poster in posters[JUST_RELEASED]] == [10]
+    assert posters[COMING_SOON] == []
+
+
+def test_coming_soon_uses_films_from_both_lists_before_release() -> None:
+    film = make_title(10, "Next Week", release=TODAY + timedelta(days=7))
+    lists = IdleLists(coming_soon=[], just_released=[film])
+    settings = _settings(kinds=(COMING_SOON,), rating_limit=RatingLimit.ANY)
+    posters = idle_posters(settings, [], lists, START)[COMING_SOON]
+
+    assert [poster.title.tmdb_id for poster in posters] == [10]
+
+
 def test_a_title_without_a_release_date_is_left_out_of_the_last_two_kinds() -> None:
     title = make_title(300, release=None)
     lists = IdleLists(coming_soon=[title], just_released=[title])

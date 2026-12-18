@@ -164,13 +164,12 @@ class IdleUpdater:
                 if title is not None:
                     details[(title.kind, title.tmdb_id)] = title
         coming: list[Title] = []
-        if COMING_SOON in settings.kinds:
-            identifiers = self._cache.get_list(COMING_SOON.value, now) or []
-            coming = self._cached_movie_titles(identifiers, now, details)
         just: list[Title] = []
-        if JUST_RELEASED in settings.kinds:
-            identifiers = self._cache.get_list(JUST_RELEASED.value, now) or []
-            just = self._cached_movie_titles(identifiers, now, details)
+        if COMING_SOON in settings.kinds or JUST_RELEASED in settings.kinds:
+            coming_ids = self._cache.get_list(COMING_SOON.value, now) or []
+            just_ids = self._cache.get_list(JUST_RELEASED.value, now) or []
+            coming = self._cached_movie_titles(coming_ids, now, details)
+            just = self._cached_movie_titles(just_ids, now, details)
         return IdleLists(coming_soon=coming, just_released=just, details=details)
 
     async def refresh(self) -> None:

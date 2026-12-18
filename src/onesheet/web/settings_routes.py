@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from http import HTTPStatus
 
 from fastapi import FastAPI, HTTPException, Response
@@ -51,11 +51,14 @@ class IdleService:
         self.play_counter: PlayCounter | None = None
         self.runner: Runner | None = None
         self.updater: IdleUpdater | None = None
+        self._applied_date: date | None = None
 
     def apply(self, lists: IdleLists) -> None:
+        now = self.clock()
         idle_settings = self.settings_store.settings.idle
-        posters = idle_posters(idle_settings, self.history.titles(), lists, self.clock())
+        posters = idle_posters(idle_settings, self.history.titles(), lists, now)
         self.engine.set_idle(posters, idle_settings)
+        self._applied_date = now.date()
         if self.runner is not None:
             self.runner.notify_change()
 
@@ -64,6 +67,8 @@ class IdleService:
             self.apply(self.updater.current_lists())
 
     def on_state(self, state: EngineState, now: datetime) -> None:
+        if self.updater is not None and self._applied_date != now.date():
+            self.refresh()
         if self.play_counter is None:
             return
         play = self.play_counter.update(state.choice, now, player_name=state.player_name)
