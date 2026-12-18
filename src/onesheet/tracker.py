@@ -259,7 +259,7 @@ class PlayerTracker:
             reported = _merge_reported(previous.reported, reported)
         position = seconds(item.get("currentTime"))
         if position is None and previous is not None:
-            position = previous.position
+            position = previous.position_at(received_at)
         duration = seconds(media.get("duration")) if media is not None else None
         if duration is None and previous is not None:
             duration = previous.duration

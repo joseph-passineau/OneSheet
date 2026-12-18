@@ -164,7 +164,7 @@ def test_same_media_keeps_missing_fields_and_first_seen_position() -> None:
     kept = tracker.playback
     assert kept is not None
     assert kept.reported == first.reported
-    assert kept.position == first.position
+    assert kept.position == first.position_at(T1)
     assert kept.duration == first.duration
     assert kept.first_seen_at == T0
     assert kept.position_when_first_seen == timedelta(seconds=30)
@@ -231,3 +231,26 @@ def test_new_session_without_media_does_not_keep_old_title() -> None:
     assert playback.position is None
     assert playback.duration is None
     assert playback.position_when_first_seen is None
+
+
+def test_missing_current_time_keeps_elapsed_position_while_playing_and_paused() -> None:
+    tracker = PlayerTracker(PLAYER)
+    send_receiver(tracker)
+    send_media(
+        tracker,
+        [item(mediaSessionId=1, currentTime=100.0, media=movie_media())],
+        at=T0,
+    )
+    send_media(tracker, [item(mediaSessionId=1, media={})], at=T1)
+    playing = tracker.playback
+    assert playing is not None
+    assert playing.position == timedelta(seconds=160)
+    assert playing.position_at(T1) == timedelta(seconds=160)
+
+    pause_time = T1 + timedelta(seconds=30)
+    send_media(tracker, [item("PAUSED", mediaSessionId=1, media={})], at=pause_time)
+    paused = tracker.playback
+    assert paused is not None
+    assert paused.state is PlaybackState.PAUSED
+    assert paused.position == timedelta(seconds=190)
+    assert paused.position_at(T1 + timedelta(seconds=120)) == timedelta(seconds=190)
