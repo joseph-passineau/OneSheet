@@ -23,6 +23,9 @@ REVEAL_REMINDER = (
     "This file contains what you watched and the names of your devices. "
     "Send it privately, never through GitHub."
 )
+NETWORK_ERROR_MESSAGE = (
+    "Could not use the network. Check that this computer is connected, then try again."
+)
 
 
 def write_line(stream: TextIO, text: str) -> None:
@@ -128,23 +131,27 @@ def _run_probe_session(
     with RecordingWriter(path) as writer:
         session = _ProbeSession(writer, stdout)
         writer.write(_start_entry())
-        with PlayerRecorder(session.record, addresses=hosts):
-            timer = threading.Timer(
-                NO_PLAYER_MESSAGE_SECONDS,
-                session.suggest_hosts_if_none,
-            )
-            timer.daemon = True
-            timer.start()
-            write_line(
-                stdout,
-                'Type what you are about to do (such as "Netflix from phone"), '
-                "then press Enter. Type q to stop.",
-            )
-            try:
-                _read_notes(stdin, session)
-            finally:
-                session.stop()
-                timer.cancel()
+        try:
+            with PlayerRecorder(session.record, addresses=hosts):
+                timer = threading.Timer(
+                    NO_PLAYER_MESSAGE_SECONDS,
+                    session.suggest_hosts_if_none,
+                )
+                timer.daemon = True
+                timer.start()
+                write_line(
+                    stdout,
+                    'Type what you are about to do (such as "Netflix from phone"), '
+                    "then press Enter. Type q to stop.",
+                )
+                try:
+                    _read_notes(stdin, session)
+                finally:
+                    session.stop()
+                    timer.cancel()
+        except OSError:
+            write_line(stdout, NETWORK_ERROR_MESSAGE)
+            return 1
     entries = read_recording(path)
     write_line(stdout, "")
     write_line(stdout, format_summary(summarize(entries)))
