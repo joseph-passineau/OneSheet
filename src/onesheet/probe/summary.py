@@ -85,7 +85,7 @@ def _status_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _format_series(metadata: dict[str, Any]) -> str | None:
     series_title = metadata.get("seriesTitle")
-    if not isinstance(series_title, str):
+    if not isinstance(series_title, str) or not series_title.strip():
         return None
     parts = [series_title]
     season = metadata.get("season")
@@ -104,7 +104,7 @@ def _update_row(row: _RowState, media: dict[str, Any]) -> None:
     if metadata is None:
         return
     title = metadata.get("title")
-    if isinstance(title, str):
+    if isinstance(title, str) and title.strip():
         row.title = title
         row.titles.add(title)
     series = _format_series(metadata)

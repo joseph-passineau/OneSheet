@@ -130,6 +130,19 @@ def test_two_players_at_once_keep_first_appearance_order() -> None:
     ]
 
 
+def test_blank_title_and_series_are_treated_as_missing() -> None:
+    rows = summarize(
+        [
+            receiver_status(PLAYER_ONE, "Example Movies"),
+            media_status(PLAYER_ONE, {"metadata": {"title": "", "seriesTitle": ""}}),
+            media_status(PLAYER_ONE, {"metadata": {"title": "   ", "seriesTitle": "   "}}),
+        ]
+    )
+    assert rows[0].title == "none"
+    assert rows[0].series == ""
+    assert rows[0].titles_seen == 0
+
+
 def test_app_that_changes_title_counts_distinct_titles() -> None:
     rows = summarize(
         [
