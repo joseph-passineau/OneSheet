@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from onesheet.cast.entries import Entry, Kind
@@ -183,17 +183,21 @@ class Engine:
         """Pick a title by hand, with the settled players at this moment."""
         settled = self._settled(now)
         snapshot = {matched.playback.player: matched.title for matched in settled}
-        self._pick = ManualPick(title=title, picked_at=now, player_snapshot=snapshot)
+        self._pick = ManualPick(
+            title=title,
+            picked_at=now.astimezone(UTC),
+            player_snapshot=snapshot,
+        )
 
     def pause_pick(self, now: datetime) -> None:
         """Pause the manual pick, if there is one."""
         if self._pick is not None:
-            self._pick = pause(self._pick, now)
+            self._pick = pause(self._pick, now.astimezone(UTC))
 
     def resume_pick(self, now: datetime) -> None:
         """Resume the manual pick, if there is one."""
         if self._pick is not None:
-            self._pick = resume(self._pick, now)
+            self._pick = resume(self._pick, now.astimezone(UTC))
 
     def end_pick(self) -> None:
         """End the manual pick, if there is one."""
