@@ -347,3 +347,11 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Must fix 12: a failure during the start is not logged.** `runner.py`, `run`. The entries received early are handled before the `try`, so an exception there stops the service without "The runner failed" in the log. Move that loop inside the `try`. Test it with an engine that fails on an early entry.
 
 **Not verified:** the same as above, and must fix 7 on Linux.
+
+### Verdict
+
+**Accept** (2026-12-18). All twelve must-fix items and five suggestions are fixed. All checks pass, every case that failed now gives the expected result, and no check was weakened. The two breakages that went unnoticed are now caught.
+
+**Left for later:** `test_early_entry_failure_is_logged` in `tests/test_runner_start.py` has no time limit. If `record` ever loses early entries again, it waits forever instead of failing. Put its `runner.run()` inside `asyncio.timeout(5)` the next time this file changes.
+
+**Not verified:** a real player, a real TMDB request through the service, a phone scanning the code, a real `Ctrl+C` in a terminal, and a Raspberry Pi, including must fix 7 on Linux.

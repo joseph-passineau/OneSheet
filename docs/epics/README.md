@@ -6,7 +6,7 @@ An epic is a group of ordered tasks that deliver one roadmap milestone. A coding
 |---|---|---|
 | [01: probe](01-probe.md) | 1 | Done |
 | [02: now playing engine](02-now-playing-engine.md) | 2 | Done |
-| [03: screens](03-screens.md) (service, display, companion, simulator, live players) | 2 | Approved |
+| [03: screens](03-screens.md) (service, display, companion, simulator, live players) | 2 | Done |
 
 ## How an epic runs
 
