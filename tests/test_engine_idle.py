@@ -8,7 +8,7 @@ from random import Random
 from engine_helpers import media_entry, player_entry, receiver_entry
 from idle_helpers import START, make_history, make_poster, make_title, release
 
-from onesheet.display_content import DisplayState
+from onesheet.display_content import DisplayState, Timing
 from onesheet.engine import Engine
 from onesheet.idle import IdleLists, IdlePoster, idle_posters
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
@@ -114,6 +114,39 @@ def _pick_and_stop(engine: Engine, night: Title, unknown_at: datetime) -> dateti
     engine.state(stopped_at)
     engine.end_pick()
     return stopped_at + timedelta(seconds=11)
+
+
+def test_after_a_film_the_display_starts_with_a_new_poster() -> None:
+    first_title = make_title(10, "The First Film", certification="G")
+    second_title = make_title(11, "The Second Film", certification="G", poster="/two.svg")
+    posters = [
+        make_poster(first_title, PREVIOUSLY_SHOWN),
+        make_poster(second_title, PREVIOUSLY_SHOWN),
+    ]
+    settings = IdleSettings.model_validate(
+        {
+            "kinds": (PREVIOUSLY_SHOWN,),
+            "rating_limit": "any",
+            "time_per_poster_seconds": 60,
+        }
+    )
+    engine = Engine(
+        timing=Timing(first_minute=timedelta(0)),
+        random_source=Random(1),
+    )
+    engine.set_idle(posters, settings)
+    before = engine.state(START)
+    assert before.content.poster is not None
+    picked_at = START + timedelta(seconds=5)
+    engine.pick(make_title(20, "Night Express", certification="PG"), picked_at)
+    playing = engine.state(picked_at)
+    assert playing.content.state is DisplayState.NOW_PLAYING
+    ended_at = picked_at + timedelta(seconds=5)
+    engine.end_pick()
+    after = engine.state(ended_at)
+    assert after.content.state is DisplayState.IDLE
+    assert after.content.poster is not None
+    assert after.content.poster.title != before.content.poster.title
 
 
 def test_an_evening_of_idle_posters_question_a_pick_and_back() -> None:

@@ -322,7 +322,7 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
   Test the passage of midnight without any request to TMDB.
 - [x] **Must fix 9: a database that can't be opened shows a Python error.** `__main__.py`, `_run_live`. With a locked file, or one from a newer version, `main` raises the exception. Print its sentence and return 1, as for the other problems. Test both.
 - [x] **Must fix 10: two failed saves leave a value that was never saved.** `web/static/settings.js`, `createChangeController`. Found by reading the code. Change A, then B before the answer for A. If both fail, the screen goes back to A, which wasn't saved. Remember the last value that was really saved, and go back to that one. Also send one save at a time, so that an older change can't arrive last. Test both failures, and a success followed by a failure.
-- [ ] **Must fix 11: two behaviours aren't protected by a test.** The tests still pass after each of these changes.
+- [x] **Must fix 11: two behaviours aren't protected by a test.** The tests still pass after each of these changes.
   - `engine.py`, `_content_for`: the line `self._rotation.pause()` is removed. After a film, the display must start with a new poster.
   - `web/settings_routes.py`, `api_put_idle`: the line `context.refresh_idle()` is removed. Check that a change applies within one second while the updater waits for a TMDB that doesn't answer.
 - [ ] **Suggestion 1: show posters as they arrive.** `idle_updater.py`, `refresh`. The posters are given to the display only when every title has been fetched. With 60 films at 0.1 second each, the first one appeared after 6.2 seconds. On a slow network it takes much longer. Call `on_lists` after the first title of each kind too.
