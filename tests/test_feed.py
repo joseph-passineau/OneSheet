@@ -15,9 +15,14 @@ def test_publish_of_equal_value_does_nothing() -> None:
         feed.publish("one")
         stream = feed.listen()
         assert await anext(stream) == "one"
+        waiting = asyncio.create_task(anext(stream))
+        await asyncio.sleep(0)
         feed.publish("one")
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert not waiting.done()
         feed.publish("two")
-        assert await anext(stream) == "two"
+        assert await asyncio.wait_for(waiting, 1) == "two"
         await stream.aclose()
 
     asyncio.run(scenario())

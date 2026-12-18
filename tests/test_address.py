@@ -10,7 +10,6 @@ import pytest
 import segno
 
 from onesheet.web.address import (
-    ADDRESS_REFRESH_SECONDS,
     PROBE_ADDRESS,
     AddressTracker,
     find_network_address,
@@ -97,12 +96,12 @@ def test_address_is_checked_again_every_minute() -> None:
         assert tracker.address == HOME_ADDRESS
         task = asyncio.create_task(tracker.run())
         await sleeper.entered.wait()
-        assert sleeper.calls == [ADDRESS_REFRESH_SECONDS]
+        assert sleeper.calls == [60.0]
         sleeper.entered.clear()
         sleeper.release.set()
         await sleeper.entered.wait()
         assert tracker.address == OTHER_ADDRESS
-        assert sleeper.calls == [ADDRESS_REFRESH_SECONDS, ADDRESS_REFRESH_SECONDS]
+        assert sleeper.calls == [60.0, 60.0]
         task.cancel()
         with suppress(asyncio.CancelledError):
             await task

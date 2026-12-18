@@ -27,6 +27,33 @@ class WaitingEngine(Engine):
         self.done.set()
 
 
+class StopRunnerError(Exception):
+    pass
+
+
+def test_refresh_waits_one_second_between_checks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    timeouts: list[float] = []
+
+    async def fake_wait_for(awaitable: object, timeout: float) -> bool:
+        timeouts.append(timeout)
+        close = getattr(awaitable, "close", None)
+        if close is not None:
+            close()
+        raise StopRunnerError()
+
+    monkeypatch.setattr(asyncio, "wait_for", fake_wait_for)
+
+    async def scenario() -> None:
+        runner = Runner(Engine(), StaticCatalog({}, {}), FakeClock())
+        with pytest.raises(StopRunnerError):
+            await runner.run()
+
+    asyncio.run(scenario())
+    assert timeouts == [1.0]
+
+
 class HeldLock:
     def __init__(self) -> None:
         self.inner = threading.Lock()
