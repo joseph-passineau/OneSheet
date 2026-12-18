@@ -129,7 +129,8 @@
 }
 
 [data-theme="classic"] .facts,
-[data-theme="classic"] .message {
+[data-theme="classic"] .message,
+[data-theme="classic"] .ask {
   flex: 1;
   align-items: center;
   margin: 0;
@@ -174,6 +175,38 @@
   background:
     linear-gradient(transparent 50px, rgb(80 50 20 / 45%) 50px 53px, transparent 53px)
     0 0 / 100% 64px;
+}
+
+/* The lit panel is the code's margin, which leaves room for larger squares. */
+[data-theme="classic"] .ask__qr {
+  width: 148px;
+  height: 148px;
+  margin-left: 28px;
+  padding: 0;
+  background: none;
+}
+
+[data-theme="classic"] .ask__text {
+  flex: 1;
+  background:
+    linear-gradient(transparent 42px, rgb(80 50 20 / 45%) 42px 45px, transparent 45px)
+    0 0 / 100% 54px;
+}
+
+[data-theme="classic"] .ask__question,
+[data-theme="classic"] .ask__detail {
+  font-weight: 700;
+  line-height: 54px;
+}
+
+[data-theme="classic"] .ask__question {
+  color: var(--letters-red);
+  font-size: 50px;
+}
+
+[data-theme="classic"] .ask__detail {
+  color: var(--letters);
+  font-size: 38px;
 }
 
 [data-theme="classic"].is-powering-on .footer {

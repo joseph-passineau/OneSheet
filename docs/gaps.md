@@ -20,7 +20,7 @@ The biggest risk. We don't know which players and apps the friend uses, or wheth
 
 ### G3: wrong matches
 
-Remakes, dubbed titles and localized names can match the wrong film. We need an acceptance rule, tested on real reported titles.
+Remakes, dubbed titles and localized names can match the wrong film. The first rule is in [epic 02](epics/02-now-playing-engine.md#task-3-matching): exact names only, with the year and duration to settle remakes. It still has to be tested on real reported titles. It may reject too many, such as TV shows that share a name.
 
 ### G4: rating levels
 

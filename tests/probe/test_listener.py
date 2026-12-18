@@ -12,8 +12,9 @@ from pychromecast.controllers import BaseController
 from pychromecast.generated.cast_channel_pb2 import CastMessage
 from pychromecast.socket_client import ConnectionStatus
 
+from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.probe.listener import RawMessageHandler, listen_to_player
-from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE, Entry, Kind
+from onesheet.probe.recording import Entry, Kind
 
 PLAYER_ONE = "00000000-0000-0000-0000-000000000001"
 

@@ -5,7 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE, Entry, Kind
+from onesheet.cast_messages import (
+    MEDIA_NAMESPACE,
+    RECEIVER_NAMESPACE,
+    as_dict,
+    media_for_item,
+)
+from onesheet.probe.recording import Entry, Kind
 
 NO_NOTE = "(no note)"
 NO_TITLE = "none"
@@ -36,20 +42,16 @@ class _RowState:
     titles: set[str] = field(default_factory=set)
 
 
-def _as_dict(value: Any) -> dict[str, Any] | None:
-    return value if isinstance(value, dict) else None
-
-
 def _applications(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get("type") != "RECEIVER_STATUS":
         return []
-    status = _as_dict(payload.get("status"))
+    status = as_dict(payload.get("status"))
     if status is None:
         return []
     raw_applications = status.get("applications")
     if not isinstance(raw_applications, list):
         return []
-    return [app for raw in raw_applications if (app := _as_dict(raw)) is not None]
+    return [app for raw in raw_applications if (app := as_dict(raw)) is not None]
 
 
 def _running_app(payload: dict[str, Any]) -> str | None:
@@ -62,23 +64,13 @@ def _running_app(payload: dict[str, Any]) -> str | None:
     return None
 
 
-def _media_for_item(item: dict[str, Any]) -> dict[str, Any] | None:
-    media = _as_dict(item.get("media"))
-    if media:
-        return media
-    extended = _as_dict(item.get("extendedStatus"))
-    if extended is None:
-        return None
-    return _as_dict(extended.get("media")) or None
-
-
 def _status_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get("type") != "MEDIA_STATUS":
         return []
     raw_status = payload.get("status")
     if not isinstance(raw_status, list):
         return []
-    return [item for raw in raw_status if (item := _as_dict(raw)) is not None]
+    return [item for raw in raw_status if (item := as_dict(raw)) is not None]
 
 
 def _format_series(metadata: dict[str, Any]) -> str | None:
@@ -98,7 +90,7 @@ def _format_series(metadata: dict[str, Any]) -> str | None:
 def _update_row(row: _RowState, media: dict[str, Any]) -> None:
     if "duration" in media and media["duration"] is not None:
         row.duration = True
-    metadata = _as_dict(media.get("metadata"))
+    metadata = as_dict(media.get("metadata"))
     if metadata is None:
         return
     title = metadata.get("title")
@@ -148,7 +140,7 @@ class _SummaryBuilder:
         if app is None:
             return
         for item in _status_items(payload):
-            media = _media_for_item(item)
+            media = media_for_item(item)
             if media is not None:
                 _update_row(self.row_for(player, app), media)
 
@@ -161,7 +153,7 @@ class _SummaryBuilder:
         if entry.kind is not Kind.MESSAGE or entry.player is None:
             return
         namespace = entry.data.get("namespace")
-        payload = _as_dict(entry.data.get("payload"))
+        payload = as_dict(entry.data.get("payload"))
         if payload is None:
             return
         if namespace == RECEIVER_NAMESPACE:

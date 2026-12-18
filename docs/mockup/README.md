@@ -18,7 +18,7 @@ Add a scenario name to the address to open it directly, such as `index.html#paus
 | `scenarios.js` | Examples of each state. The real display must handle all of them. |
 | `companion.css` and the `.companion` part of `companion.html` | The companion. Reproduce its screens, wording and order. |
 | `controls.css`, `mockup.js`, `companion.js` | Mockup tools. Don't copy them into the application. |
-| `setup-qr.svg` | An example code for `http://192.0.2.10/`, an address that leads nowhere. The application makes its own. |
+| `setup-qr.svg` | An example code for `http://192.0.2.10/`, an address that leads nowhere. The application makes its own, in the same way: the address in capitals (`HTTP://…`) and the lowest error correction. That gives the smallest code, with the largest squares, so it can be scanned from the footer. |
 | `posters/` | Made-up titles, free to use as test posters. |
 
 ## Layout at 1080 × 1920
@@ -39,7 +39,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Progress** is a thin bar in modern. In classic it is a row of bulbs that light up one by one.
 - **Classic footer** is a letter board: red labels and black values on rails. Messages may take two lines.
 - **Paused:** the poster darkens. The marquee turns amber in modern, and its letters turn red in classic.
-- **Unknown title:** looks exactly like the idle states.
+- **Unknown title:** the idle posters continue. The footer asks "What are you watching?" with the QR code, instead of the facts, until a title is picked or the player stops. With no idle poster to show, a full-screen notice asks instead.
 - **Notices** replace the poster with a closed curtain and instructions:
   - *Setup: scan the code*, on the first start. The code and the text both give the Pi's address.
   - *Setup: phone connected*, from the moment a phone opens the companion until setup is done.
@@ -54,6 +54,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Setup** is four steps, asked once: TMDB key, language, rating limit, players. Each can be changed later in settings.
 - **Display tab** shows what is on the display. Its buttons depend on the state: a detected title can only be replaced, while a manual pick can also be paused or ended, because the companion doesn't control the TV.
 - **Title unknown** asks "What are you watching?" and names the app and the player.
+- **Near matches** appear instead when the player gave a title that matches nothing exactly. Up to 5, with the year and type. Tapping one picks it. Search stays one tap away.
 - **Search** shows the year and type, so remakes can be told apart. A title without a poster gets an empty frame. Tapping a title shows it on the display at once, with no confirmation.
 - **Settings** is a menu with one page per subject. Each line shows the current choice. Changes apply right away. The PIN screen appears first when a PIN is set.
 - **Layout** is one column, with one item per row, including themes. Only short pairs such as From and To share a row.

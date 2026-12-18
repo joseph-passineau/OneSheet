@@ -11,9 +11,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-RECEIVER_NAMESPACE = "urn:x-cast:com.google.cast.receiver"
-MEDIA_NAMESPACE = "urn:x-cast:com.google.cast.media"
-
 
 class Kind(StrEnum):
     """The kinds of entry a recording can hold."""

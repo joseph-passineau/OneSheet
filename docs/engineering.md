@@ -9,6 +9,30 @@ Code here is written by one model and reviewed by another, then read by a person
 3. Run `uv run python -m tools.check`. It must pass before each commit, with one commit per task.
 4. A reviewer checks the whole epic once, against this page. The author never approves their own work.
 
+## Trying TMDB matching
+
+Set `ONESHEET_TMDB_TOKEN` to your TMDB API Read Access Token for one terminal session only. Never put the token in a file of the project.
+
+In PowerShell:
+
+```powershell
+$env:ONESHEET_TMDB_TOKEN = "..."
+```
+
+In macOS, Linux or Git Bash:
+
+```sh
+export ONESHEET_TMDB_TOKEN="..."
+```
+
+Then run:
+
+```sh
+uv run python -m onesheet.match_command "Title" [--kind movie|tv] [--year YEAR] [--minutes MINUTES]
+```
+
+Close the terminal, or clear the variable, when you are done.
+
 ## Code
 
 | Do | Don't |
