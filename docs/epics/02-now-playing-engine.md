@@ -246,7 +246,7 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Suggestion 1:** `display_content.py`: the end time is an hour off on the night the clocks change, because the addition is done in local time. A 3-hour film started at 11:30 PM on October 31, 2026 in Toronto shows 2:30 AM instead of 1:30 AM. Convert `now` to UTC for calculations, and to its time zone only in `format_time`. For the test, add no dependency: write a small `tzinfo` class whose offset changes.
 - [x] **Suggestion 2:** `tmdb.py`: one search result with a missing field makes the whole search fail. Skip that result and keep the others. A `results` that isn't a list is still an error.
 - [x] **Suggestion 3:** `matching.py`: read `œ` as `oe` and `æ` as `ae`, so "Coeur" matches "Cœur". French apps use both.
-- [ ] **Suggestion 4:** `tracker.py` imports the namespaces from `onesheet.probe.recording`, so the application depends on the probe. Move both constants to `cast_messages.py`, and import them from there everywhere.
+- [x] **Suggestion 4:** `tracker.py` imports the namespaces from `onesheet.probe.recording`, so the application depends on the probe. Move both constants to `cast_messages.py`, and import them from there everywhere.
 - [ ] **Suggestion 5:** `display_format.py` divides seconds by `MINUTES_PER_HOUR`. Add `SECONDS_PER_MINUTE` so the calculation reads correctly.
 
 **For epic 03:** `choose` doesn't say that a pick is over. The service must forget the pick as soon as `choose` returns anything else, or it could come back later.

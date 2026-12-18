@@ -7,6 +7,8 @@ from datetime import datetime
 from typing import Any
 
 from onesheet.cast_messages import (
+    MEDIA_NAMESPACE,
+    RECEIVER_NAMESPACE,
     as_dict,
     identifier,
     media_for_item,
@@ -16,7 +18,6 @@ from onesheet.cast_messages import (
 )
 from onesheet.dates import year_from_date
 from onesheet.playback import Playback, PlaybackState, ReportedTitle
-from onesheet.probe.recording import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.titles import TitleKind
 
 IDLE_STATE = "IDLE"
@@ -56,10 +57,8 @@ def _running_app(status: dict[str, Any]) -> tuple[str, str | None] | None:
 
 def _content_id(media: dict[str, Any] | None, item: dict[str, Any]) -> str | None:
     for source in (media, item):
-        if source is not None:
-            content_id = identifier(source.get("contentId"))
-            if content_id is not None:
-                return content_id
+        if source is not None and (content_id := identifier(source.get("contentId"))) is not None:
+            return content_id
     return None
 
 

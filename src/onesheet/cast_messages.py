@@ -7,6 +7,8 @@ from datetime import timedelta
 from typing import Any, cast
 
 MAX_DURATION = timedelta(days=7)
+RECEIVER_NAMESPACE = "urn:x-cast:com.google.cast.receiver"
+MEDIA_NAMESPACE = "urn:x-cast:com.google.cast.media"
 
 
 def as_dict(value: object) -> dict[str, Any] | None:

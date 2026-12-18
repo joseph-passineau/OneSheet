@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from onesheet.probe import recording
+from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.probe.recording import (
     Entry,
     Kind,
@@ -114,9 +114,9 @@ def test_write_after_close_is_ignored(tmp_path: Path) -> None:
     assert read_recording(path) == [make_entry()]
 
 
-def test_namespaces_are_defined_in_recording() -> None:
-    assert recording.RECEIVER_NAMESPACE == "urn:x-cast:com.google.cast.receiver"
-    assert recording.MEDIA_NAMESPACE == "urn:x-cast:com.google.cast.media"
+def test_namespaces_are_defined_in_cast_messages() -> None:
+    assert RECEIVER_NAMESPACE == "urn:x-cast:com.google.cast.receiver"
+    assert MEDIA_NAMESPACE == "urn:x-cast:com.google.cast.media"
 
 
 def test_damaged_last_line_is_skipped(tmp_path: Path) -> None:
