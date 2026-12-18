@@ -23,7 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 Record = Callable[[Entry], None]
 
 
-def _record_safely(record: Record, entry: Entry) -> None:
+def record_safely(record: Record, entry: Entry) -> None:
+    """Call record, logging an OSError instead of hiding it in a handler."""
     try:
         record(entry)
     except OSError as error:
@@ -54,7 +55,7 @@ class RawMessageHandler(BaseController):
             player=self._player,
             data={"namespace": self.namespace, "payload": data},
         )
-        _record_safely(self._record, entry)
+        record_safely(self._record, entry)
         return False
 
 
@@ -70,7 +71,7 @@ class _ConnectionRecorder(ConnectionStatusListener):
             player=self._player,
             data={"status": status.status},
         )
-        _record_safely(self._record, entry)
+        record_safely(self._record, entry)
 
 
 def listen_to_player(chromecast: Chromecast, record: Record) -> None:
@@ -87,7 +88,7 @@ def listen_to_player(chromecast: Chromecast, record: Record) -> None:
             "cast_type": chromecast.cast_type,
         },
     )
-    _record_safely(record, player_entry)
+    record_safely(record, player_entry)
     for namespace in LISTENED_NAMESPACES:
         chromecast.register_handler(RawMessageHandler(namespace, player, record))
     chromecast.register_connection_listener(_ConnectionRecorder(player, record))
