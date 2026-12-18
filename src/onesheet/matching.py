@@ -16,6 +16,8 @@ MAX_CANDIDATES = 10
 MAX_SUGGESTIONS = 5
 YEAR_TOLERANCE = 1
 DURATION_TOLERANCE = timedelta(minutes=10)
+COMBINING_MARK_START = 0x0300
+COMBINING_MARK_END = 0x036F
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,10 +44,13 @@ class MatchResult:
 
 def _normalize_name(name: str) -> str:
     decomposed = unicodedata.normalize("NFKD", name)
-    without_accents = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    without_accents = "".join(
+        ch for ch in decomposed if not COMBINING_MARK_START <= ord(ch) <= COMBINING_MARK_END
+    )
+    recomposed = unicodedata.normalize("NFC", without_accents)
     mapped = "".join(
         " and " if ch == "&" else " " if unicodedata.category(ch).startswith("P") else ch
-        for ch in without_accents
+        for ch in recomposed
     )
     return " ".join(mapped.casefold().split())
 
