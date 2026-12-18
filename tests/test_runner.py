@@ -61,6 +61,23 @@ def test_barrier_keeps_the_order_of_each_player() -> None:
     asyncio.run(scenario())
 
 
+def test_close_feeds_ends_both_feed_iterators() -> None:
+    async def scenario() -> None:
+        runner = Runner(Engine(), StaticCatalog({}, {}), FakeClock())
+        display = runner.display.listen()
+        companion = runner.companion.listen()
+        waiting_display = asyncio.create_task(anext(display))
+        waiting_companion = asyncio.create_task(anext(companion))
+        await asyncio.sleep(0)
+        runner.close_feeds()
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(waiting_display, 1)
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(waiting_companion, 1)
+
+    asyncio.run(scenario())
+
+
 def test_record_after_the_loop_closed_does_nothing() -> None:
     class CountingEngine(Engine):
         def __init__(self) -> None:

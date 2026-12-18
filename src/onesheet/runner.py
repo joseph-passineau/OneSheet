@@ -142,7 +142,8 @@ class Runner:
         self._publish(state, now)
         self._schedule_lookups(now)
 
-    def _close_feeds(self) -> None:
+    def close_feeds(self) -> None:
+        """End every display and companion listener."""
         self.display.close()
         self.companion.close()
 
@@ -169,7 +170,7 @@ class Runner:
             raise
         except Exception:
             _LOGGER.exception("The runner failed")
-            self._close_feeds()
+            self.close_feeds()
             raise
         finally:
             for task in list(self._active):

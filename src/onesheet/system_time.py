@@ -33,3 +33,8 @@ class SystemTimeZone(tzinfo):
         if offset is None:
             return utc.replace(tzinfo=self)
         return (utc + offset).replace(tzinfo=self)
+
+
+def local_clock() -> datetime:
+    """Return the current time in the computer's local time zone."""
+    return datetime.now(SystemTimeZone())

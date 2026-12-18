@@ -8,7 +8,6 @@ import os
 import socket
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -19,16 +18,14 @@ from onesheet.log_files import configure_logging
 from onesheet.match_command import MISSING_TOKEN_MESSAGE, POSTER_LANGUAGE, TOKEN_ENV
 from onesheet.output import write_line
 from onesheet.runner import Clock, Runner
-from onesheet.system_time import SystemTimeZone
+from onesheet.system_time import local_clock
 from onesheet.tmdb import TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, create_app
-from onesheet.web.server import create_server
+from onesheet.web.app import WebOptions, companion_address, create_app
+from onesheet.web.server import DEFAULT_PORT, create_server
 
 LIVE_HOST = "0.0.0.0"
-DEFAULT_PORT = 8080
-HTTP_PORT = 80
 DISPLAY_PATH = "/display"
 COMPANION_PATH = "/"
 HOST_OPTIONS: dict[str, Any] = {
@@ -68,16 +65,6 @@ def _port_is_free(port: int) -> bool:
     return True
 
 
-def _base_url(address: str, port: int) -> str:
-    if port == HTTP_PORT:
-        return f"http://{address}"
-    return f"http://{address}:{port}"
-
-
-def _local_clock() -> datetime:
-    return datetime.now(SystemTimeZone())
-
-
 def _record_for(runner: Runner) -> Callable[[Entry], None]:
     def record(entry: Entry) -> None:
         _LOGGER.debug("Raw entry: %r", entry)
@@ -94,7 +81,8 @@ def _run_live(
 ) -> int:
     tracker = AddressTracker(finder=find_network_address)
     address = tracker.refresh()
-    if address is None:
+    companion = companion_address(tracker, args.port)
+    if address is None or companion is None:
         write_line(stream, NO_NETWORK_MESSAGE)
         return 1
     if not _port_is_free(args.port):
@@ -104,7 +92,7 @@ def _run_live(
     _LOGGER.info("Starting on %s port %s", address, args.port)
     client = create_client(token)
     try:
-        clock: Clock = _local_clock
+        clock: Clock = local_clock
         app = create_app(
             Engine(),
             TmdbCatalog(client, POSTER_LANGUAGE),
@@ -115,11 +103,10 @@ def _run_live(
         runner: Runner = app.state.runner
         source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
         server = create_server(app, LIVE_HOST, args.port)
-        base = _base_url(address, args.port)
         try:
             with source:
-                write_line(stream, f"Display: {base}{DISPLAY_PATH}")
-                write_line(stream, f"Companion: {base}{COMPANION_PATH}")
+                write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
+                write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
                 server.run()
         except OSError:
             write_line(stream, NO_NETWORK_MESSAGE)

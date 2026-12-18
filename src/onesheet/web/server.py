@@ -9,6 +9,7 @@ from collections.abc import Callable
 import uvicorn
 from fastapi import FastAPI
 
+DEFAULT_PORT = 8080
 GRACEFUL_SHUTDOWN_SECONDS = 2
 EXIT_CODE_OK = 0
 EXIT_CODE_FAILURE = 1
@@ -18,8 +19,7 @@ def close_feeds(app: FastAPI) -> None:
     """End open live streams before waiting for the server to stop."""
     runner = getattr(app.state, "runner", None)
     if runner is not None:
-        runner.display.close()
-        runner.companion.close()
+        runner.close_feeds()
 
 
 class Server(uvicorn.Server):

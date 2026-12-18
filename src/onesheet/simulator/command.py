@@ -7,7 +7,6 @@ import os
 import sys
 from collections.abc import Mapping, Sequence
 from contextlib import ExitStack
-from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
@@ -20,17 +19,16 @@ from onesheet.runner import Clock
 from onesheet.simulator.catalog import SimulatorCatalog
 from onesheet.simulator.routes import add_simulator_routes
 from onesheet.simulator.source import SimulatedSource
-from onesheet.system_time import SystemTimeZone
+from onesheet.system_time import local_clock
 from onesheet.tmdb import Catalog, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, create_app
-from onesheet.web.server import create_server
+from onesheet.web.server import DEFAULT_PORT, create_server
 from onesheet.web.views import PosterUrl
 
 DEFAULT_HOST = "127.0.0.1"
 LAN_HOST = "0.0.0.0"
-DEFAULT_PORT = 8080
 LOCAL_ADDRESS = "127.0.0.1"
 POSTER_PREFIX = "/simulator/posters"
 RECORDING_READ_ERROR = "Could not read the recording: {path}"
@@ -39,10 +37,6 @@ RECORDING_READ_ERROR = "Could not read the recording: {path}"
 def simulator_poster_url(path: str, _size: str) -> str:
     """Serve a mockup poster from the simulator's own copy."""
     return f"{POSTER_PREFIX}{path}"
-
-
-def _local_clock() -> datetime:
-    return datetime.now(SystemTimeZone())
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,7 +89,7 @@ def _choose_catalog(
 
 
 def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextIO) -> int:
-    clock: Clock = _local_clock
+    clock: Clock = local_clock
     with ExitStack() as stack:
         chosen = _choose_catalog(args, environment, stream, stack)
         if chosen is None:

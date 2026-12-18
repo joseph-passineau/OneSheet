@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from onesheet.system_time import SystemTimeZone
+from onesheet.system_time import SystemTimeZone, local_clock
 
 SAMPLE_LOCAL = datetime(2026, 12, 20, 20, 0)
 SAMPLE_UTC = datetime(2026, 7, 1, 12, 0, tzinfo=UTC)
@@ -24,6 +24,14 @@ def test_now_with_the_zone_is_aware_and_agrees_with_local_time() -> None:
     assert current.tzinfo is zone
     difference = current.astimezone(UTC) - datetime.now(UTC)
     assert abs(difference.total_seconds()) < CLOCK_TOLERANCE_SECONDS
+
+
+def test_local_clock_returns_aware_local_time() -> None:
+    value = local_clock()
+    assert value.tzinfo is not None
+    assert (
+        abs((value.astimezone(UTC) - datetime.now(UTC)).total_seconds()) < CLOCK_TOLERANCE_SECONDS
+    )
 
 
 def test_fromutc_converts_a_utc_instant_to_local_fields() -> None:

@@ -152,8 +152,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in (runner_task, tracker_task):
             task.cancel()
         await asyncio.gather(runner_task, tracker_task, return_exceptions=True)
-        runner.display.close()
-        runner.companion.close()
+        runner.close_feeds()
 
 
 def _register_middleware(app: FastAPI) -> None:

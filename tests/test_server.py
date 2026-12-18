@@ -25,13 +25,14 @@ from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 from onesheet.engine import Engine
 from onesheet.web.address import AddressTracker
 from onesheet.web.app import WebOptions, create_app
-from onesheet.web.server import GRACEFUL_SHUTDOWN_SECONDS, create_server
+from onesheet.web.server import DEFAULT_PORT, GRACEFUL_SHUTDOWN_SECONDS, create_server
 
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 STOP_LIMIT_SECONDS = 2.0
 BLOCKED_STOP_LIMIT_SECONDS = 3.0
 WAIT_SECONDS = 5.0
+EXPECTED_DEFAULT_PORT = 8080
 PORT = 8080
 
 
@@ -166,6 +167,7 @@ def test_server_turns_off_access_log_and_uses_a_two_second_grace() -> None:
     access_log, timeout = asyncio.run(scenario())
     assert access_log is False
     assert timeout == GRACEFUL_SHUTDOWN_SECONDS
+    assert DEFAULT_PORT == EXPECTED_DEFAULT_PORT
 
 
 def test_runner_failure_stops_the_server_with_exit_code_one(
