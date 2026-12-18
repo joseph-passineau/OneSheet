@@ -25,18 +25,19 @@ class Feed(Generic[T]):
         self._closed = False
         self._listeners: set[_Listener[T]] = set()
 
-    def publish(self, value: T) -> None:
+    def publish(self, value: T) -> bool:
         """Publish a new value unless it equals the last one."""
         if self._closed:
-            return
+            return False
         if self._has_latest and value == self._latest:
-            return
+            return False
         self._latest = value
         self._has_latest = True
         for listener in self._listeners:
             listener.value = value
             listener.has_value = True
             listener.event.set()
+        return True
 
     async def listen(self) -> AsyncGenerator[T, None]:
         """Yield the latest value at once, then each later one; slow readers skip ahead."""

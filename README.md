@@ -4,7 +4,25 @@ A Raspberry Pi app that turns a vertical screen into a movie-theater poster case
 
 "One sheet" is the film industry's name for a standard theater poster.
 
-**Status: early development.** The probe records what Cast players report; the display is not built yet. The first milestone is a [device test](docs/roadmap.md#milestone-1-probe).
+**Status: early development.** The probe, the now playing engine, the display, the companion and the simulator are built. Setup, idle posters and history come next.
+
+## Try it on a PC
+
+```sh
+uv run python -m onesheet.simulator
+```
+
+Open `http://127.0.0.1:8080/simulator`, press a scenario, then open the display at `http://127.0.0.1:8080/display` and the companion at `http://127.0.0.1:8080/`. Add `--lan` to try the companion on a phone, `--real-titles` with `ONESHEET_TMDB_TOKEN` set to use TMDB, or `--recording FILE` to replay a probe recording. See [engineering](docs/engineering.md#running-the-simulator).
+
+## Run it live
+
+Set `ONESHEET_TMDB_TOKEN` for that terminal only, as explained in [engineering](docs/engineering.md#trying-tmdb-matching), then run:
+
+```sh
+uv run python -m onesheet
+```
+
+It follows Cast players on the home network, prints the display and companion addresses, and writes logs in `.onesheet/logs/` inside your home folder. Use `--host ADDRESS` to try a player when discovery is blocked, as with the probe.
 
 ## Documents
 

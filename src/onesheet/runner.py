@@ -51,11 +51,20 @@ class Runner:
         self._active: set[asyncio.Task[MatchResult]] = set()
         self._failure: BaseException | None = None
         self.ready = threading.Event()
+        self._started = False
+        self._early_lock = threading.Lock()
+        self._early: deque[Entry] = deque()
 
     def record(self, entry: Entry) -> None:
         """Pass an entry to the event loop, safely from any thread."""
         loop = self._loop
-        if loop is None or loop.is_closed():
+        if loop is None:
+            with self._early_lock:
+                if not self._started:
+                    self._early.append(entry)
+                    return
+            return
+        if loop.is_closed():
             return
         try:
             loop.call_soon_threadsafe(self._on_entry, entry)
@@ -85,8 +94,10 @@ class Runner:
             display_view, companion_view = state, state
         else:
             display_view, companion_view = self._view_builder(state, now)
-        self.display.publish(display_view)
+        display_changed = self.display.publish(display_view)
         self.companion.publish(companion_view)
+        if display_changed:
+            _LOGGER.info("Display changed: %r", display_view)
 
     def _lookup_done(self, request: MatchRequest, task: asyncio.Task[MatchResult]) -> None:
         self._active.discard(task)
@@ -132,6 +143,12 @@ class Runner:
         """Refresh after every change and at least once per second."""
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
+        with self._early_lock:
+            self._started = True
+            early = list(self._early)
+            self._early.clear()
+        for entry in early:
+            self._engine.handle(entry)
         self.ready.set()
         try:
             while True:
