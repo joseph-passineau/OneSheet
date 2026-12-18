@@ -171,7 +171,7 @@ Order of choice:
 | Detected, position or duration unknown | Now playing | Season and episode for TV, Runtime, Rated |
 | Manual pick | Now playing | Started, Ends around, Runtime, Rated |
 | Any of them, paused | Intermission | Ends at or Ends around, Time left, Rated |
-| Unknown title | Now playing, with the notice of the `unknown-title` scenario | none |
+| Unknown title | Now playing, with the notice of the `unknown-title-no-posters` scenario | none |
 | Nothing | Welcome, with the notice of the `after-start` scenario | none |
 
 - Leave out any fact whose value is unknown. Never guess one.
@@ -184,7 +184,7 @@ Order of choice:
 
 - **Notices:** `notice` has `heading`, `lines` and `show_code`. The address and the code itself are added by the service in epic 03, which knows them. The unknown-title notice names the app, or says "Something is playing" when the app is unknown.
 
-Until milestone 3 brings idle posters, both notices stay for as long as their situation lasts. The 5-minute limit comes with the rotation.
+Until milestone 3 brings idle posters, there is never a poster to show in these two situations, so both use a notice. Asking in the footer, under an idle poster, comes with milestone 3.
 
 **Done when** tests cover each row of the table and each bullet, including an end time after midnight.
 

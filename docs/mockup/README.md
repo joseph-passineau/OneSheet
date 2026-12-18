@@ -18,7 +18,7 @@ Add a scenario name to the address to open it directly, such as `index.html#paus
 | `scenarios.js` | Examples of each state. The real display must handle all of them. |
 | `companion.css` and the `.companion` part of `companion.html` | The companion. Reproduce its screens, wording and order. |
 | `controls.css`, `mockup.js`, `companion.js` | Mockup tools. Don't copy them into the application. |
-| `setup-qr.svg` | An example code for `http://192.0.2.10/`, an address that leads nowhere. The application makes its own. |
+| `setup-qr.svg` | An example code for `http://192.0.2.10/`, an address that leads nowhere. The application makes its own, in the same way: the address in capitals (`HTTP://…`) and the lowest error correction. That gives the smallest code, with the largest squares, so it can be scanned from the footer. |
 | `posters/` | Made-up titles, free to use as test posters. |
 
 ## Layout at 1080 × 1920
@@ -39,7 +39,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Progress** is a thin bar in modern. In classic it is a row of bulbs that light up one by one.
 - **Classic footer** is a letter board: red labels and black values on rails. Messages may take two lines.
 - **Paused:** the poster darkens. The marquee turns amber in modern, and its letters turn red in classic.
-- **Unknown title:** a notice with the code, for the first 5 minutes. Then the idle posters return, and the notice takes its turn among them until a title is picked or the player stops.
+- **Unknown title:** the idle posters continue. The footer asks "What are you watching?" with the QR code, instead of the facts, until a title is picked or the player stops. With no idle poster to show, a full-screen notice asks instead.
 - **Notices** replace the poster with a closed curtain and instructions:
   - *Setup: scan the code*, on the first start. The code and the text both give the Pi's address.
   - *Setup: phone connected*, from the moment a phone opens the companion until setup is done.
