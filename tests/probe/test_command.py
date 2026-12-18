@@ -11,8 +11,9 @@ from types import TracebackType
 
 import pytest
 
+from onesheet.cast.entries import Entry, Kind
 from onesheet.probe import command
-from onesheet.probe.recording import Entry, Kind, RecordingWriter, read_recording
+from onesheet.probe.recording import RecordingWriter, read_recording
 
 RECEIVER = "urn:x-cast:com.google.cast.receiver"
 MEDIA = "urn:x-cast:com.google.cast.media"

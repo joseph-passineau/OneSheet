@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from onesheet.probe.recording import Entry, Kind
+from onesheet.cast.entries import Entry, Kind
 from onesheet.probe.summary import SummaryRow, format_summary, summarize
 
 RECEIVER = "urn:x-cast:com.google.cast.receiver"

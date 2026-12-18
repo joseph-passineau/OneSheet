@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from onesheet.probe.recording import Entry, Kind
+from onesheet.cast.entries import Entry, Kind
 
 ALLOWED_PAYLOAD_KEYS = frozenset(
     {

@@ -8,10 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.probe.recording import (
-    Entry,
-    Kind,
     RecordingReadError,
     RecordingWriter,
     read_recording,

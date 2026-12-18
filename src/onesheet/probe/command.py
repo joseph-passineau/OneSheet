@@ -13,9 +13,10 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TextIO
 
+from onesheet.cast.discovery import PlayerRecorder
+from onesheet.cast.entries import Entry, Kind
 from onesheet.output import write_line
-from onesheet.probe.discovery import PlayerRecorder
-from onesheet.probe.recording import Entry, Kind, RecordingWriter, read_recording
+from onesheet.probe.recording import RecordingWriter, read_recording
 from onesheet.probe.sanitizer import sanitize
 from onesheet.probe.summary import format_summary, summarize
 

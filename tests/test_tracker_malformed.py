@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
+from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.playback import Playback, ReportedTitle
 from onesheet.titles import TitleKind
 from onesheet.tracker import PlayerTracker

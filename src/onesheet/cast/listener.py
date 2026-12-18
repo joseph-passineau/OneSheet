@@ -12,8 +12,8 @@ from pychromecast.controllers import BaseController
 from pychromecast.generated.cast_channel_pb2 import CastMessage
 from pychromecast.socket_client import ConnectionStatus, ConnectionStatusListener
 
-from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
-from onesheet.probe.recording import Entry, Kind
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 
 LISTENED_NAMESPACES = (RECEIVER_NAMESPACE, MEDIA_NAMESPACE)
 

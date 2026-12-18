@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.display_content import (
     CREDITS_MESSAGE,
     DisplayContent,
@@ -15,7 +16,6 @@ from onesheet.display_content import (
 from onesheet.matching import find_match
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose
 from onesheet.playback import ReportedTitle
-from onesheet.probe.recording import Entry, Kind
 from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb import CatalogError
 from onesheet.tracker import PlayerTracker

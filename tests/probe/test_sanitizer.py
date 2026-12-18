@@ -4,7 +4,8 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from onesheet.probe.recording import Entry, Kind, RecordingWriter
+from onesheet.cast.entries import Entry, Kind
+from onesheet.probe.recording import RecordingWriter
 from onesheet.probe.sanitizer import sanitize
 
 PLAYER_ONE = "00000000-0000-0000-0000-000000000009"

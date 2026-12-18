@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from onesheet.cast_messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
+from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.tracker import PlayerTracker
 
 PLAYER = "00000000-0000-0000-0000-000000000001"

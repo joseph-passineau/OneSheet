@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from onesheet.cast.entries import Entry, Kind
 from onesheet.probe import command
-from onesheet.probe.recording import Entry, Kind, RecordingWriter
+from onesheet.probe.recording import RecordingWriter
 
 
 class NetworkErrorRecorder:

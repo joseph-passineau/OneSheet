@@ -14,9 +14,9 @@ from pychromecast.error import ChromecastConnectionError, RequestTimeout
 from pychromecast.models import CastInfo
 from zeroconf import Zeroconf
 
-from onesheet.probe import discovery
-from onesheet.probe.discovery import UPDATE_INTERVAL_SECONDS, PlayerRecorder
-from onesheet.probe.recording import Entry, Kind
+from onesheet.cast import discovery
+from onesheet.cast.discovery import UPDATE_INTERVAL_SECONDS, PlayerRecorder
+from onesheet.cast.entries import Entry, Kind
 
 PLAYER_ONE = "00000000-0000-0000-0000-000000000001"
 PLAYER_TWO = "00000000-0000-0000-0000-000000000002"

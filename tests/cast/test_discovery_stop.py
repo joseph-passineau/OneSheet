@@ -7,11 +7,11 @@ from uuid import UUID
 import pytest
 from pychromecast import Chromecast
 
-from onesheet.probe import discovery
-from onesheet.probe.discovery import PlayerRecorder
-from onesheet.probe.listener import listen_to_player
-from onesheet.probe.recording import Entry, Kind
-from probe.test_discovery import PLAYER_ONE, FakePlayer, Fakes, make_recorder
+from cast.test_discovery import PLAYER_ONE, FakePlayer, Fakes, make_recorder
+from onesheet.cast import discovery
+from onesheet.cast.discovery import PlayerRecorder
+from onesheet.cast.entries import Entry, Kind
+from onesheet.cast.listener import listen_to_player
 
 
 def wait_for_connect_threads() -> None:
