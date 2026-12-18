@@ -252,3 +252,11 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 **For epic 03:** `choose` doesn't say that a pick is over. The service must forget the pick as soon as `choose` returns anything else, or it could come back later.
 
 **Not verified:** a real TMDB request, and the messages of real players. The match command can be tried once the owner has a token.
+
+### Verdict
+
+**Accept** (2026-12-18). All nine must-fix items and five suggestions are fixed. All checks pass, every case that failed now gives the expected result, and the tests catch all 18 deliberate breakages.
+
+**Left for later:** an update for the same episode that has a season or episode number but no title is ignored by `_merge_reported` in `tracker.py`. Look at it again if a real recording shows such a message.
+
+**Not verified:** a real TMDB request, and the messages of real players.
