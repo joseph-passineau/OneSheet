@@ -27,6 +27,7 @@ Remakes, dubbed titles and localized names can match the wrong film. The first r
 - TMDB has [one list for Canada](https://developer.themoviedb.org/reference/certification-movie-list), without Quebec's ratings (read 2026-12-18). We don't know whether Quebec's appear on some titles anyway. If they do, those titles are hidden when a limit is set.
 - The mapping to our levels is in [0010](adr/0010-rating-levels.md).
 - Upcoming titles often have no certification yet. Since unrated titles are hidden, a strict limit could leave Coming Soon nearly empty.
+- **Epic 04 (2026-12-18):** no real TMDB titles were tested, so how many upcoming films remain under each limit is still unknown. The simulator's `--real-titles` now fills Coming Soon and Just Released from TMDB, so the owner can compare each limit with it.
 
 ### G5: kiosk setup on current Raspberry Pi OS
 

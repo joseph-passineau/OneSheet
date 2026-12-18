@@ -9,7 +9,7 @@ from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb_parsing import CatalogError
 
 
-def _movie(tmdb_id: int, name: str, year: int, minutes: int, poster: str) -> Title:
+def _movie(tmdb_id: int, name: str, year: int, minutes: int, poster: str | None) -> Title:
     return replace(
         Title(
             kind=TitleKind.MOVIE,
@@ -44,8 +44,48 @@ PAPER_FOXES = replace(
     _movie(30, "Paper Foxes", 2025, 98, "/paper-foxes.svg"),
     certification="G",
 )
+VELVET_STATIC = replace(
+    _movie(40, "Velvet Static", 2026, 118, "/velvet-static.svg"),
+    certification="NC-17",
+)
+QUIET_MERIDIAN = replace(
+    _movie(41, "Quiet Meridian", 2026, 112, "/quiet-meridian.svg"),
+    certification=None,
+)
+PAPER_MOON = replace(
+    _movie(42, "The Paper Moon", 2026, 96, None),
+    certification="PG",
+)
+INK_AND_EMBER = replace(
+    _movie(43, "Ink and Ember", 2026, 104, "/ink-and-ember.svg"),
+    certification="G",
+)
+NORTHBOUND = replace(
+    _movie(44, "Northbound", 2026, 121, "/northbound.svg"),
+    certification="PG-13",
+)
+SMALL_HOURS = replace(
+    _movie(45, "Small Hours", 2026, 101, "/small-hours.svg"),
+    certification="R",
+)
+COPPER_TIDE = replace(
+    _movie(46, "Copper Tide", 2026, 115, "/copper-tide.svg"),
+    certification="PG",
+)
 
-TITLES = (LIGHTHOUSE, NIGHT_EXPRESS, HOLLOW_ORBIT, PAPER_FOXES)
+TITLES = (
+    LIGHTHOUSE,
+    NIGHT_EXPRESS,
+    HOLLOW_ORBIT,
+    PAPER_FOXES,
+    VELVET_STATIC,
+    QUIET_MERIDIAN,
+    PAPER_MOON,
+    INK_AND_EMBER,
+    NORTHBOUND,
+    SMALL_HOURS,
+    COPPER_TIDE,
+)
 
 CANDIDATES = tuple(
     Candidate(

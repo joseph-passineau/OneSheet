@@ -10,6 +10,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
+from fastapi import FastAPI
+
 from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
 from onesheet.engine import Engine
@@ -64,6 +66,51 @@ def _record_for(runner: Runner) -> Callable[[Entry], None]:
     return record
 
 
+def _create_live_app(
+    args: argparse.Namespace,
+    token: str,
+    client: Any,
+    tracker: AddressTracker,
+    home: Path,
+) -> FastAPI:
+    clock: Clock = local_clock
+    return create_app(
+        Engine(),
+        TmdbCatalog(client, POSTER_LANGUAGE),
+        clock,
+        tmdb_poster_url,
+        WebOptions(
+            port=args.port,
+            address_tracker=tracker,
+            database_path=home / ".onesheet" / "onesheet.db",
+        ),
+    )
+
+
+def _serve_live(
+    app: FastAPI,
+    args: argparse.Namespace,
+    stream: TextIO,
+    companion: str,
+    log_path: Path,
+) -> int:
+    runner: Runner = app.state.runner
+    source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
+    server = create_server(app, LIVE_HOST, args.port)
+    try:
+        with source:
+            write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
+            write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
+            server.run()
+    except OSError:
+        write_line(stream, NO_NETWORK_MESSAGE)
+        return 1
+    except KeyboardInterrupt:
+        pass
+    _LOGGER.info("Stopped; logs are in %s", log_path)
+    return server.exit_code
+
+
 def _run_live(
     args: argparse.Namespace,
     token: str,
@@ -82,31 +129,13 @@ def _run_live(
     log_path = configure_logging(home, token)
     _LOGGER.info("Starting on %s port %s", address, args.port)
     client = create_client(token)
+    app = None
     try:
-        clock: Clock = local_clock
-        app = create_app(
-            Engine(),
-            TmdbCatalog(client, POSTER_LANGUAGE),
-            clock,
-            tmdb_poster_url,
-            WebOptions(port=args.port, address_tracker=tracker),
-        )
-        runner: Runner = app.state.runner
-        source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
-        server = create_server(app, LIVE_HOST, args.port)
-        try:
-            with source:
-                write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
-                write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
-                server.run()
-        except OSError:
-            write_line(stream, NO_NETWORK_MESSAGE)
-            return 1
-        except KeyboardInterrupt:
-            pass
-        _LOGGER.info("Stopped; logs are in %s", log_path)
-        return server.exit_code
+        app = _create_live_app(args, token, client, tracker, home)
+        return _serve_live(app, args, stream, companion, log_path)
     finally:
+        if app is not None:
+            app.state.database.close()
         client.close()
 
 

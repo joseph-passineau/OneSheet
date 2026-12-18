@@ -29,7 +29,7 @@ class ScenarioPlayer(Protocol):
     def play_scenario(self, scenario_id: str) -> None: ...
 
 
-def add_simulator_routes(app: FastAPI, source: ScenarioPlayer) -> None:
+def add_simulator_routes(app: FastAPI, source: ScenarioPlayer, fast: bool = False) -> None:
     """Add the simulator page, its start route, and its static files."""
     app.mount("/simulator/static", StaticFiles(directory=str(SIMULATOR_STATIC)))
     app.mount("/simulator/posters", StaticFiles(directory=str(SIMULATOR_POSTERS)))
@@ -38,7 +38,9 @@ def add_simulator_routes(app: FastAPI, source: ScenarioPlayer) -> None:
     @app.get("/simulator", response_class=HTMLResponse)
     def simulator_page(request: Request) -> Response:
         scenarios = [{"id": item.id, "label": item.label} for item in SCENARIOS]
-        return templates.TemplateResponse(request, "simulator.html", {"scenarios": scenarios})
+        return templates.TemplateResponse(
+            request, "simulator.html", {"scenarios": scenarios, "fast": fast}
+        )
 
     @app.post("/simulator/start", status_code=NO_CONTENT)
     def simulator_start(body: StartRequest) -> Response:

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs><linearGradient id="quiet" x2="0" y2="1"><stop stop-color="#0d2324"/><stop offset="1" stop-color="#285c58"/></linearGradient></defs>
+  <rect width="1000" height="1500" fill="url(#quiet)"/>
+  <circle cx="500" cy="540" r="250" fill="#f4d58d"/>
+  <path d="M0 1100q250-170 500 0t500 0v400H0Z" fill="#123d3c"/>
+  <path d="M0 1220q250-170 500 0t500 0v280H0Z" fill="#0a2928"/>
+  <path d="M220 1120h560v52H220Z" fill="#f4d58d"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f4e8c8" text-anchor="middle"><text x="500" y="1330" font-size="168" font-weight="700" textLength="800" lengthAdjust="spacingAndGlyphs">QUIET MERIDIAN</text></g>
+</svg>

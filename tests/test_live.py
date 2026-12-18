@@ -162,6 +162,7 @@ def test_live_command_follows_players_prints_addresses_and_passes_hosts(
         home=tmp_path,
     )
     assert code == 0
+    assert (tmp_path / ".onesheet" / "onesheet.db").is_file()
     source = _sources[-1]
     assert source.addresses == ["192.0.2.10", "192.0.2.11"]
     assert source.entered and source.stopped

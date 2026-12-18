@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#1b0f2d"/>
+  <rect x="120" y="220" width="760" height="520" rx="24" fill="#2b1750"/>
+  <g fill="#ff6fb5"><rect x="150" y="260" width="700" height="18"/><rect x="150" y="360" width="700" height="28"/><rect x="150" y="480" width="700" height="14"/><rect x="150" y="590" width="700" height="34"/></g>
+  <g fill="#7de2ff"><rect x="150" y="300" width="520" height="12"/><rect x="150" y="440" width="610" height="12"/><rect x="150" y="545" width="380" height="12"/><rect x="150" y="660" width="560" height="12"/></g>
+  <circle cx="500" cy="830" r="120" fill="#ffd166"/><circle cx="500" cy="830" r="64" fill="#1b0f2d"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f6e6ff" text-anchor="middle"><text x="500" y="1190" font-size="170" font-weight="700" textLength="780" lengthAdjust="spacingAndGlyphs">VELVET</text><text x="500" y="1380" font-size="190" font-weight="700" textLength="780" lengthAdjust="spacingAndGlyphs">STATIC</text></g>
+</svg>

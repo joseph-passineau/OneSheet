@@ -256,14 +256,18 @@ async def _run_second_server(path: Path, port: int) -> tuple[dict[str, Any], lis
 
 
 def test_real_server_keeps_history_and_settings_on_the_same_file(
-    tmp_path: Path,
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     path = tmp_path / "onesheet.db"
-    database = asyncio.run(_run_first_server(path, free_port()))
-    with pytest.raises(sqlite3.ProgrammingError):
-        database.execute("SELECT 1")
-    settings, history = asyncio.run(_run_second_server(path, free_port()))
+    with caplog.at_level(logging.INFO):
+        database = asyncio.run(_run_first_server(path, free_port()))
+        with pytest.raises(sqlite3.ProgrammingError):
+            database.execute("SELECT 1")
+        settings, history = asyncio.run(_run_second_server(path, free_port()))
     pages = {page["page"]: page for page in settings["pages"]}
+    assert "Saved play" in caplog.text
+    assert "Fetched coming-soon list" in caplog.text
+    assert "Settings changed" in caplog.text
     assert pages["idle"]["line"] == "Previously shown, just released \u00b7 up to PG-13"
     assert settings["values"]["idle"] == {
         "kinds": ["previously-shown", "just-released"],

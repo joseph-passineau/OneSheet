@@ -111,6 +111,7 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.put("/api/settings/idle", status_code=HTTPStatus.NO_CONTENT)
     async def api_put_idle(body: IdleSettings) -> Response:
         context.settings_store.save_idle(body)
+        _LOGGER.info("Settings changed: idle=%r", body)
         context.refresh_idle()
         context.updater.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)

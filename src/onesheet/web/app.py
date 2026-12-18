@@ -150,6 +150,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             play = play_counter.finish(clock())
             if play is not None:
                 history.save(play)
+                _LOGGER.info("Saved play %r", play)
             history.purge(clock())
         finally:
             connection.close()
@@ -247,6 +248,7 @@ def create_app(
             "engine": engine,
             "catalog": catalog,
             "clock": clock,
+            "timing": settings.timing,
             "runner": runner,
             "updater": updater,
             "address_tracker": tracker,

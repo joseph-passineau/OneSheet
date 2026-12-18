@@ -108,6 +108,7 @@ class IdleUpdater:
                 seen.add(candidate.tmdb_id)
                 identifiers.append(candidate.tmdb_id)
         self._cache.save_list(name, identifiers, now)
+        _LOGGER.info("Fetched %s list with %d identifiers", name, len(identifiers))
         return identifiers
 
     def _title_is_fresh(self, kind: TitleKind, tmdb_id: int, now: datetime) -> bool:

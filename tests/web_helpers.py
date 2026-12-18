@@ -35,6 +35,7 @@ class FakeCatalog:
         self.details_error = details_error
         self.search_calls: list[tuple[str, TitleKind | None]] = []
         self.details_calls: list[tuple[TitleKind, int]] = []
+        self.list_calls: list[tuple[date, date]] = []
 
     def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
         self.search_calls.append((name, kind))
@@ -51,6 +52,7 @@ class FakeCatalog:
         return self.title
 
     def released_between(self, first: date, last: date) -> list[Candidate]:
+        self.list_calls.append((first, last))
         return []
 
 
