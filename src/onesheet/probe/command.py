@@ -13,6 +13,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TextIO
 
+from onesheet.output import write_line
 from onesheet.probe.discovery import PlayerRecorder
 from onesheet.probe.recording import Entry, Kind, RecordingWriter, read_recording
 from onesheet.probe.sanitizer import sanitize
@@ -28,12 +29,6 @@ NETWORK_ERROR_MESSAGE = (
     "Could not use the network. Check that this computer is connected, then try again."
 )
 NOTE_SAVE_ERROR_MESSAGE = "Could not save the note. Check that the disk is not full."
-
-
-def write_line(stream: TextIO, text: str) -> None:
-    """Write one line to the given text stream."""
-    stream.write(f"{text}\n")
-    stream.flush()
 
 
 def _package_version() -> str:
