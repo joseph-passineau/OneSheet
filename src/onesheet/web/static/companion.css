@@ -101,6 +101,11 @@ body {
   color: #17110c;
 }
 
+.button--danger {
+  border-color: #e5746a;
+  color: #ff9a90;
+}
+
 .button:disabled,
 .result:disabled {
   opacity: 0.5;
