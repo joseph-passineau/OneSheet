@@ -124,9 +124,9 @@ def test_run_refreshes_at_once_after_settings_change(tmp_path: Path) -> None:
 
         def on_lists(lists: IdleLists) -> None:
             views.append(lists)
-            if len(views) == 1:
+            if not first_seen.is_set():
                 first_seen.set()
-            elif len(views) >= SECOND_VIEW:
+            if [title.tmdb_id for title in lists.just_released] == [201]:
                 second_seen.set()
 
         updater, _cache = build_updater(

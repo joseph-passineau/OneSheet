@@ -128,16 +128,25 @@ class IdleUpdater:
             return
         self._cache.save_title(title, self._config.language, now)
 
+    def _notify_lists(self) -> None:
+        if self._config.on_lists is not None:
+            self._config.on_lists(self.current_lists())
+
     async def _fetch_needed(self, now: datetime) -> None:
         settings = self._config.settings()
         for kind in settings.kinds:
             if kind is PREVIOUSLY_SHOWN:
-                for item in self._config.history():
+                items = self._config.history()
+                for index, item in enumerate(items):
                     await self._ensure_title(item.kind, item.tmdb_id, now)
+                    if index == 0:
+                        self._notify_lists()
                 continue
             identifiers = await self._ensure_list(kind, now)
-            for tmdb_id in identifiers:
+            for index, tmdb_id in enumerate(identifiers):
                 await self._ensure_title(TitleKind.MOVIE, tmdb_id, now)
+                if index == 0:
+                    self._notify_lists()
 
     def _cached_movie_titles(
         self,
@@ -183,8 +192,7 @@ class IdleUpdater:
             _LOGGER.warning("Could not refresh the TMDB title cache: %s", error)
         else:
             self._retry_at = None
-        if self._config.on_lists is not None:
-            self._config.on_lists(self.current_lists())
+        self._notify_lists()
 
     def _next_wait_seconds(self, now: datetime) -> float:
         next_at = now + REFRESH_INTERVAL

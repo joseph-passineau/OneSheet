@@ -71,10 +71,10 @@ def test_fetches_chosen_lists_and_details_one_request_at_a_time(
     }
     assert catalog.max_active == 1
     assert all(thread.daemon for thread in catalog.threads)
-    assert len(views) == 1
-    assert [title.tmdb_id for title in views[0].coming_soon] == [101, 102]
-    assert [title.tmdb_id for title in views[0].just_released] == [201]
-    assert (TitleKind.MOVIE, 10) in views[0].details
+    last_view = views[-1]
+    assert [title.tmdb_id for title in last_view.coming_soon] == [101, 102]
+    assert [title.tmdb_id for title in last_view.just_released] == [201]
+    assert (TitleKind.MOVIE, 10) in last_view.details
 
 
 def test_lists_are_fetched_only_for_chosen_kinds(tmp_path: Path) -> None:
@@ -210,6 +210,42 @@ def test_another_catalog_error_still_stops_the_refresh(tmp_path: Path) -> None:
 
     asyncio.run(scenario())
     assert catalog.calls == [("details", TitleKind.MOVIE, 10)]
+
+
+def test_lists_are_given_after_the_first_title_of_each_kind(tmp_path: Path) -> None:
+    catalog = FakeCatalog(
+        {
+            (release(1), release(90)): [candidate(101), candidate(102)],
+            (release(-60), TODAY): [candidate(201), candidate(202)],
+        },
+        {
+            (TitleKind.MOVIE, 101): make_title(101, "Film 101", release=release(10)),
+            (TitleKind.MOVIE, 102): make_title(102, "Film 102", release=release(20)),
+            (TitleKind.MOVIE, 201): make_title(201, "Film 201", release=release(-1)),
+            (TitleKind.MOVIE, 202): make_title(202, "Film 202", release=release(-2)),
+        },
+    )
+    chosen = IdleSettings(kinds=(COMING_SOON, JUST_RELEASED))
+    views: list[IdleLists] = []
+    updater, _cache = build_updater(
+        tmp_path,
+        catalog,
+        UpdaterSetup(
+            settings=lambda: chosen,
+            history=lambda: [],
+            on_lists=views.append,
+        ),
+    )
+
+    async def scenario() -> None:
+        async with asyncio.timeout(FIVE_SECONDS):
+            await updater.refresh()
+
+    asyncio.run(scenario())
+    coming_ids = [[title.tmdb_id for title in view.coming_soon] for view in views]
+    just_ids = [[title.tmdb_id for title in view.just_released] for view in views]
+    assert [101] in coming_ids
+    assert [201] in just_ids
 
 
 def test_details_older_than_7_days_are_fetched_again_but_not_before(
