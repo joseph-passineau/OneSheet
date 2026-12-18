@@ -16,12 +16,12 @@ from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
 from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError
 from onesheet.engine import Engine
-from onesheet.log_files import configure_logging
-from onesheet.match_command import MISSING_TOKEN_MESSAGE, POSTER_LANGUAGE, TOKEN_ENV
+from onesheet.log_files import ONESHEET_FOLDER, configure_logging
+from onesheet.match_command import MISSING_TOKEN_MESSAGE, TOKEN_ENV
 from onesheet.output import write_line
 from onesheet.runner import Clock, Runner
 from onesheet.system_time import local_clock
-from onesheet.tmdb import TmdbCatalog, create_client
+from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, create_app
@@ -83,7 +83,7 @@ def _create_live_app(
         WebOptions(
             port=args.port,
             address_tracker=tracker,
-            database_path=home / ".onesheet" / "onesheet.db",
+            database_path=home / ONESHEET_FOLDER / "onesheet.db",
         ),
     )
 

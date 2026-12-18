@@ -6,7 +6,8 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-LOG_FOLDER = Path(".onesheet") / "logs"
+ONESHEET_FOLDER = Path(".onesheet")
+LOG_FOLDER = ONESHEET_FOLDER / "logs"
 LOG_FILE_NAME = "onesheet.log"
 MAX_LOG_BYTES = 5 * 1024 * 1024
 MAX_LOG_FILES = 10

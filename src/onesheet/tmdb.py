@@ -21,7 +21,8 @@ from onesheet.tmdb_parsing import (
 
 BASE_URL = "https://api.themoviedb.org/3"
 IMAGE_BASE_URL = "https://image.tmdb.org/t/p"
-SEARCH_LANGUAGES = ("en-CA", "fr-CA")
+POSTER_LANGUAGE = "en-CA"
+SEARCH_LANGUAGES = (POSTER_LANGUAGE, "fr-CA")
 REQUEST_TIMEOUT_SECONDS = 10.0
 ADULT_FILTER = "false"
 FIRST_PAGE = 1
@@ -65,7 +66,7 @@ class TmdbCatalog:
     def __init__(
         self,
         client: httpx.Client,
-        poster_language: str = "en-CA",
+        poster_language: str = POSTER_LANGUAGE,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._client = client

@@ -24,12 +24,11 @@ from onesheet.display_content import Timing
 from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
-from onesheet.match_command import POSTER_LANGUAGE
 from onesheet.play_counter import PlayCounter
 from onesheet.runner import Clock, Runner, RunnerOptions
 from onesheet.settings import SettingsStore
 from onesheet.title_cache import TitleCache
-from onesheet.tmdb import Catalog
+from onesheet.tmdb import POSTER_LANGUAGE, Catalog
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker
 from onesheet.web.companion_view import CompanionView, build_companion_view

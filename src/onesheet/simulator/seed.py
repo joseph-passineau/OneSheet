@@ -25,6 +25,7 @@ from onesheet.simulator.catalog import (
 )
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
+from onesheet.tmdb import POSTER_LANGUAGE
 
 HISTORY_TITLES = (
     PAPER_FOXES,
@@ -47,11 +48,6 @@ JUST_RELEASED = (
     (SMALL_HOURS, -30),
     (COPPER_TIDE, -40),
 )
-LANGUAGE = "en-CA"
-LIST_NAMES = {
-    IdleKind.COMING_SOON: "coming-soon",
-    IdleKind.JUST_RELEASED: "just-released",
-}
 
 
 def _seed_titles(today: date, now: datetime) -> dict[int, Title]:
@@ -85,12 +81,12 @@ def _save_history(history: History, now: datetime) -> None:
 
 def _save_lists(cache: TitleCache, now: datetime) -> None:
     cache.save_list(
-        LIST_NAMES[IdleKind.COMING_SOON],
+        IdleKind.COMING_SOON.value,
         [title.tmdb_id for title, _offset in COMING_SOON],
         now,
     )
     cache.save_list(
-        LIST_NAMES[IdleKind.JUST_RELEASED],
+        IdleKind.JUST_RELEASED.value,
         [title.tmdb_id for title, _offset in JUST_RELEASED],
         now,
     )
@@ -109,7 +105,7 @@ def seed_simulator(
     titles = _seed_titles(now.date(), now)
     cache = TitleCache(connection)
     for title in titles.values():
-        cache.save_title(title, LANGUAGE, now)
+        cache.save_title(title, POSTER_LANGUAGE, now)
     _save_history(History(connection), now)
     if real_titles:
         SettingsStore(connection).save_idle(

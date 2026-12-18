@@ -13,10 +13,9 @@ from onesheet.matching import MatchResult, find_match
 from onesheet.output import write_line
 from onesheet.playback import ReportedTitle
 from onesheet.titles import TitleKind
-from onesheet.tmdb import Catalog, TmdbCatalog, create_client
+from onesheet.tmdb import POSTER_LANGUAGE, Catalog, TmdbCatalog, create_client
 
 TOKEN_ENV = "ONESHEET_TMDB_TOKEN"
-POSTER_LANGUAGE = "en-CA"
 MISSING_TOKEN_MESSAGE = (
     f"Set the {TOKEN_ENV} environment variable to your TMDB API Read Access Token "
     "for one terminal session, then try again. See docs/engineering.md."

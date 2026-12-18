@@ -13,19 +13,25 @@ from typing import Protocol
 
 from onesheet.background import run_in_daemon
 from onesheet.history import HistoryTitle
-from onesheet.idle import COMING_SOON, JUST_RELEASED, PREVIOUSLY_SHOWN, IdleLists
+from onesheet.idle import (
+    COMING_SOON,
+    COMING_SOON_DAYS,
+    JUST_RELEASED,
+    JUST_RELEASED_DAYS,
+    PREVIOUSLY_SHOWN,
+    IdleLists,
+)
 from onesheet.runner import Clock
 from onesheet.settings import IdleKind, IdleSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Candidate, Title, TitleKind
+from onesheet.tmdb import POSTER_LANGUAGE
 from onesheet.tmdb_parsing import CatalogError, CatalogNotFoundError
 
 REFRESH_INTERVAL = timedelta(hours=1)
 RETRY_DELAY = timedelta(minutes=10)
 LIST_MAX_AGE = timedelta(hours=24)
 TITLE_MAX_AGE = timedelta(days=7)
-COMING_SOON_DAYS = 90
-JUST_RELEASED_DAYS = 60
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,7 +50,7 @@ class IdleConfig:
 
     settings: Callable[[], IdleSettings]
     history: Callable[[], Sequence[HistoryTitle]]
-    language: str = "en-CA"
+    language: str = POSTER_LANGUAGE
     on_lists: Callable[[IdleLists], None] | None = None
 
 
