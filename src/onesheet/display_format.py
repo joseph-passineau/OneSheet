@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from datetime import UTC, datetime, timedelta
 
+SECONDS_PER_MINUTE = 60
 MINUTES_PER_HOUR = 60
 HOURS_IN_HALF_DAY = 12
 PERCENT = 100.0
@@ -21,14 +22,14 @@ def _format_minutes(total_minutes: int) -> str:
 
 def format_runtime(duration: timedelta) -> str:
     """Format a title's runtime, such as 47 min, 2 h or 2 h 12."""
-    minutes = max(0, round(duration.total_seconds() / MINUTES_PER_HOUR))
+    minutes = max(0, round(duration.total_seconds() / SECONDS_PER_MINUTE))
     return _format_minutes(minutes)
 
 
 def format_time_left(remaining: timedelta) -> str:
     """Format the time left, rounding minutes up so it never says 0 early."""
     seconds = remaining.total_seconds()
-    minutes = 0 if seconds <= 0 else math.ceil(seconds / MINUTES_PER_HOUR)
+    minutes = 0 if seconds <= 0 else math.ceil(seconds / SECONDS_PER_MINUTE)
     return _format_minutes(minutes)
 
 

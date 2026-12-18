@@ -247,7 +247,7 @@ Fix every **must fix**, one commit each, starting with a test that fails.
 - [x] **Suggestion 2:** `tmdb.py`: one search result with a missing field makes the whole search fail. Skip that result and keep the others. A `results` that isn't a list is still an error.
 - [x] **Suggestion 3:** `matching.py`: read `œ` as `oe` and `æ` as `ae`, so "Coeur" matches "Cœur". French apps use both.
 - [x] **Suggestion 4:** `tracker.py` imports the namespaces from `onesheet.probe.recording`, so the application depends on the probe. Move both constants to `cast_messages.py`, and import them from there everywhere.
-- [ ] **Suggestion 5:** `display_format.py` divides seconds by `MINUTES_PER_HOUR`. Add `SECONDS_PER_MINUTE` so the calculation reads correctly.
+- [x] **Suggestion 5:** `display_format.py` divides seconds by `MINUTES_PER_HOUR`. Add `SECONDS_PER_MINUTE` so the calculation reads correctly.
 
 **For epic 03:** `choose` doesn't say that a pick is over. The service must forget the pick as soon as `choose` returns anything else, or it could come back later.
 
