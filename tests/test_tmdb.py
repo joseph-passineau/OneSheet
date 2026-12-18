@@ -2,44 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
+from tmdb_helpers import TOKEN, json_response, make_catalog
 
 from onesheet.titles import TitleKind
-from onesheet.tmdb import BASE_URL, TmdbCatalog, create_client, poster_url
+from onesheet.tmdb import BASE_URL, create_client, poster_url
 from onesheet.tmdb_parsing import CatalogError
 
-TOKEN = "fake-read-access-token"
 API = "/3"
+OK = 200
 MOVIE_YEAR = 2024
 TV_YEAR = 2022
-Handler = Callable[[httpx.Request], httpx.Response]
-OK = 200
 NOT_FOUND = 404
 SERVER_ERROR = 500
 TOO_MANY = 429
 SEARCH_PLUS_RETRY_CALLS = 3
 RETRY_CALLS = 2
-
-
-def make_catalog(
-    handler: Handler, *, language: str = "en-CA", sleeps: list[float] | None = None
-) -> TmdbCatalog:
-    client = httpx.Client(
-        base_url=BASE_URL,
-        headers={"Authorization": f"Bearer {TOKEN}"},
-        transport=httpx.MockTransport(handler),
-    )
-    sleep = sleeps.append if sleeps is not None else lambda _: None
-    return TmdbCatalog(client, language, sleep=sleep)
-
-
-def json_response(payload: dict[str, Any], status: int = OK) -> httpx.Response:
-    return httpx.Response(status, json=payload)
 
 
 def test_create_client_sets_base_url_header_and_timeout() -> None:

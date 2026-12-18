@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
+from onesheet.dates import as_utc, parse_utc, utc_text
 from onesheet.play_counter import Play
 from onesheet.titles import TitleKind
 
@@ -21,20 +22,6 @@ class HistoryTitle:
     reported_name: str | None
     play_count: int
     last_played: datetime
-
-
-def _as_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
-
-
-def _to_text(value: datetime) -> str:
-    return _as_utc(value).isoformat()
-
-
-def _from_text(value: str) -> datetime:
-    return _as_utc(datetime.fromisoformat(value))
 
 
 class History:
@@ -55,7 +42,7 @@ class History:
             "SELECT removed_at FROM hidden_titles WHERE kind = ? AND tmdb_id = ?",
             (play.kind.value, play.tmdb_id),
         ).fetchone()
-        if marker is not None and _as_utc(play.started_at) <= _from_text(marker[0]):
+        if marker is not None and as_utc(play.started_at) <= parse_utc(marker[0]):
             return
         self._connection.execute(
             "INSERT INTO history ("
@@ -66,8 +53,8 @@ class History:
                 play.identifier,
                 play.kind.value,
                 play.tmdb_id,
-                _to_text(play.started_at),
-                _to_text(play.last_shown_at),
+                utc_text(play.started_at),
+                utc_text(play.last_shown_at),
                 play.counted.total_seconds(),
                 play.source.value,
                 play.reported_title,
@@ -86,8 +73,8 @@ class History:
             (
                 play.kind.value,
                 play.tmdb_id,
-                _to_text(play.started_at),
-                _to_text(play.last_shown_at),
+                utc_text(play.started_at),
+                utc_text(play.last_shown_at),
                 play.counted.total_seconds(),
                 play.source.value,
                 play.reported_title,
@@ -114,7 +101,7 @@ class History:
                     tmdb_id=key[1],
                     reported_name=reported_name,
                     play_count=1,
-                    last_played=_from_text(last_shown_at),
+                    last_played=parse_utc(last_shown_at),
                 )
                 continue
             name = current.reported_name
@@ -129,7 +116,7 @@ class History:
 
     def remove(self, kind: TitleKind, tmdb_id: int, now: datetime) -> None:
         """Hide all plays of a title."""
-        when = _to_text(now)
+        when = utc_text(now)
         cursor = self._connection.execute(
             "UPDATE history SET removed_at = ? WHERE kind = ? AND tmdb_id = ?",
             (when, kind.value, tmdb_id),
@@ -170,7 +157,7 @@ class History:
 
     def purge(self, now: datetime) -> None:
         """Really delete plays hidden for ten minutes or more."""
-        threshold = _to_text(now - PURGE_DELAY)
+        threshold = utc_text(now - PURGE_DELAY)
         self._connection.execute(
             "DELETE FROM history WHERE removed_at IS NOT NULL AND removed_at <= ?",
             (threshold,),

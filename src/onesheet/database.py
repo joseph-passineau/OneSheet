@@ -57,7 +57,29 @@ def _create_history_tables(connection: sqlite3.Connection) -> None:
     )
 
 
-MIGRATIONS: tuple[Migration, ...] = (_create_settings_table, _create_history_tables)
+def _create_title_cache_tables(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        "CREATE TABLE title_cache ("
+        "kind TEXT NOT NULL, "
+        "tmdb_id INTEGER NOT NULL, "
+        "language TEXT NOT NULL, "
+        "value TEXT NOT NULL, "
+        "fetched_at TEXT NOT NULL, "
+        "PRIMARY KEY (kind, tmdb_id, language))"
+    )
+    connection.execute(
+        "CREATE TABLE list_cache ("
+        "name TEXT PRIMARY KEY, "
+        "identifiers TEXT NOT NULL, "
+        "fetched_at TEXT NOT NULL)"
+    )
+
+
+MIGRATIONS: tuple[Migration, ...] = (
+    _create_settings_table,
+    _create_history_tables,
+    _create_title_cache_tables,
+)
 
 
 def _open_raw(path: Path) -> sqlite3.Connection:

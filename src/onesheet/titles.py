@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from enum import StrEnum
 
 
@@ -37,3 +37,4 @@ class Title:
     runtime: timedelta | None = None
     certification: str | None = None
     poster_path: str | None = None
+    release_date: date | None = None

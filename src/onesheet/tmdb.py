@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from datetime import date
 from typing import Any, Protocol
 
 import httpx
@@ -23,7 +24,11 @@ SEARCH_LANGUAGES = ("en-CA", "fr-CA")
 REQUEST_TIMEOUT_SECONDS = 10.0
 ADULT_FILTER = "false"
 FIRST_PAGE = 1
+DISCOVER_PAGE_COUNT = 3
 TOO_MANY_REQUESTS = 429
+DISCOVER_REGION = "CA"
+DISCOVER_RELEASE_TYPES = "3|2"
+DISCOVER_SORT = "popularity.desc"
 
 
 class Catalog(Protocol):
@@ -132,3 +137,23 @@ class TmdbCatalog:
             {"append_to_response": append, "language": self._poster_language},
         )
         return parse_details(data, kind, tmdb_id)
+
+    def released_between(self, first: date, last: date) -> list[Candidate]:
+        """Return movies released between two dates, from the first three pages."""
+        found: list[Candidate] = []
+        for page in range(FIRST_PAGE, FIRST_PAGE + DISCOVER_PAGE_COUNT):
+            data = self._get_json(
+                "/discover/movie",
+                {
+                    "region": DISCOVER_REGION,
+                    "with_release_type": DISCOVER_RELEASE_TYPES,
+                    "release_date.gte": first.isoformat(),
+                    "release_date.lte": last.isoformat(),
+                    "sort_by": DISCOVER_SORT,
+                    "include_adult": ADULT_FILTER,
+                    "language": self._poster_language,
+                    "page": page,
+                },
+            )
+            found.extend(parse_search_results(data, TitleKind.MOVIE))
+        return found

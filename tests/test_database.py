@@ -12,7 +12,7 @@ import pytest
 from onesheet import database
 from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError, open_database
 
-EXPECTED_VERSION = 2
+EXPECTED_VERSION = 3
 OLD_VERSION = 1
 
 
@@ -206,7 +206,7 @@ def test_a_version_one_file_gains_the_history_tables(tmp_path: Path) -> None:
         connection.close()
 
     assert version == EXPECTED_VERSION
-    assert {"history", "hidden_titles"} <= tables
+    assert {"history", "hidden_titles", "title_cache", "list_cache"} <= tables
     assert saved == '{"saved": 1}'
 
 

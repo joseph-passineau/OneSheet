@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from test_tmdb import json_response, make_catalog
+from tmdb_helpers import json_response, make_catalog
 
 from onesheet.titles import TitleKind
 

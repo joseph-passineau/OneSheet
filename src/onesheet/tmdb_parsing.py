@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any, cast
 
@@ -13,9 +13,11 @@ from onesheet.titles import Candidate, Title, TitleKind
 UNREADABLE_RESPONSE = "TMDB sent an unreadable response"
 RATING_COUNTRIES = ("CA", "US")
 THEATRICAL_RELEASE_TYPE = 3
+LIMITED_THEATRICAL_RELEASE_TYPE = 2
 MAX_RETRY_WAIT_SECONDS = 10.0
 TV_MEDIA_TYPE = "tv"
 MOVIE_MEDIA_TYPE = "movie"
+DATE_LENGTH = 10
 
 
 class CatalogError(Exception):
@@ -69,6 +71,20 @@ def wait_seconds(value: str | None) -> float:
     return min(max(seconds, 0.0), MAX_RETRY_WAIT_SECONDS)
 
 
+def _releases_by_country(data: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    raw_release_dates = data.get("release_dates")
+    if raw_release_dates is None:
+        return {}
+    results = _as_items(_as_dict(raw_release_dates).get("results"))
+    by_country: dict[str, list[dict[str, Any]]] = {}
+    for entry in results:
+        country = entry.get("iso_3166_1")
+        releases = entry.get("release_dates")
+        if isinstance(country, str) and releases is not None:
+            by_country.setdefault(country, []).extend(_as_items(releases))
+    return by_country
+
+
 def _certification_from_releases(releases: list[dict[str, Any]]) -> str | None:
     certifications = []
     for release in releases:
@@ -84,20 +100,42 @@ def _certification_from_releases(releases: list[dict[str, Any]]) -> str | None:
 
 
 def movie_certification(data: dict[str, Any]) -> str | None:
-    raw_release_dates = data.get("release_dates")
-    if raw_release_dates is None:
-        return None
-    results = _as_items(_as_dict(raw_release_dates).get("results"))
-    by_country: dict[str, list[dict[str, Any]]] = {}
-    for entry in results:
-        country = entry.get("iso_3166_1")
-        releases = entry.get("release_dates")
-        if isinstance(country, str) and releases is not None:
-            by_country.setdefault(country, []).extend(_as_items(releases))
+    by_country = _releases_by_country(data)
     for country in RATING_COUNTRIES:
         certification = _certification_from_releases(by_country.get(country, []))
         if certification is not None:
             return certification
+    return None
+
+
+def _date_from_text(value: Any) -> date | None:
+    if not isinstance(value, str):
+        return None
+    text = value[:DATE_LENGTH]
+    if len(text) < DATE_LENGTH:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _release_date_from_releases(releases: list[dict[str, Any]]) -> date | None:
+    for release_type in (THEATRICAL_RELEASE_TYPE, LIMITED_THEATRICAL_RELEASE_TYPE):
+        for release in releases:
+            if release.get("type") == release_type:
+                value = _date_from_text(release.get("release_date"))
+                if value is not None:
+                    return value
+    return None
+
+
+def movie_release_date(data: dict[str, Any]) -> date | None:
+    by_country = _releases_by_country(data)
+    for country in RATING_COUNTRIES:
+        value = _release_date_from_releases(by_country.get(country, []))
+        if value is not None:
+            return value
     return None
 
 
@@ -178,11 +216,13 @@ def parse_details(data: dict[str, Any], kind: TitleKind, tmdb_id: int) -> Title:
         year = year_from_date(data.get("release_date"))
         runtime = _runtime_minutes(data.get("runtime"))
         certification = movie_certification(data)
+        release_date = movie_release_date(data)
     else:
         name = _required_text(data, "name")
         year = year_from_date(data.get("first_air_date"))
         runtime = None
         certification = tv_certification(data)
+        release_date = None
     return Title(
         kind=kind,
         tmdb_id=tmdb_id,
@@ -191,4 +231,5 @@ def parse_details(data: dict[str, Any], kind: TitleKind, tmdb_id: int) -> Title:
         runtime=runtime,
         certification=certification,
         poster_path=_optional_text(data, "poster_path"),
+        release_date=release_date,
     )
