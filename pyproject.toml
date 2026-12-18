@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
+    "httpx>=0.29.0",
     "pychromecast>=14.1.1,<15",
     "zeroconf>=0.128.1",
 ]
