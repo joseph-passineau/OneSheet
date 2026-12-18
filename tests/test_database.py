@@ -12,7 +12,8 @@ import pytest
 from onesheet import database
 from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError, open_database
 
-EXPECTED_VERSION = 1
+EXPECTED_VERSION = 2
+OLD_VERSION = 1
 
 
 def _random_bytes() -> bytes:
@@ -182,6 +183,31 @@ def test_a_file_that_cannot_be_opened_is_not_renamed(tmp_path: Path) -> None:
     assert str(error.value).startswith("Could not open the database")
     assert path.is_dir()
     assert _damaged_files(tmp_path) == []
+
+
+def test_a_version_one_file_gains_the_history_tables(tmp_path: Path) -> None:
+    path = tmp_path / "onesheet.db"
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE settings (page TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    raw.execute("INSERT INTO settings (page, value) VALUES (?, ?)", ("idle", '{"saved": 1}'))
+    raw.execute(f"PRAGMA user_version = {OLD_VERSION}")
+    raw.commit()
+    raw.close()
+
+    connection = open_database(path)
+    try:
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        saved = connection.execute("SELECT value FROM settings WHERE page = 'idle'").fetchone()[0]
+    finally:
+        connection.close()
+
+    assert version == EXPECTED_VERSION
+    assert {"history", "hidden_titles"} <= tables
+    assert saved == '{"saved": 1}'
 
 
 def test_a_failed_migration_step_is_rolled_back(

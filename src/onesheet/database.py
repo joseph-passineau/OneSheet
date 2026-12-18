@@ -31,7 +31,33 @@ def _create_settings_table(connection: sqlite3.Connection) -> None:
     connection.execute("CREATE TABLE settings (page TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
 
-MIGRATIONS: tuple[Migration, ...] = (_create_settings_table,)
+def _create_history_tables(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        "CREATE TABLE history ("
+        "id TEXT PRIMARY KEY, "
+        "kind TEXT NOT NULL, "
+        "tmdb_id INTEGER NOT NULL, "
+        "started_at TEXT NOT NULL, "
+        "last_shown_at TEXT NOT NULL, "
+        "counted_seconds REAL NOT NULL, "
+        "source TEXT NOT NULL, "
+        "reported_title TEXT, "
+        "app_name TEXT, "
+        "player_name TEXT, "
+        "removed_at TEXT)"
+    )
+    connection.execute("CREATE INDEX history_title ON history (kind, tmdb_id)")
+    connection.execute("CREATE INDEX history_removed ON history (removed_at)")
+    connection.execute(
+        "CREATE TABLE hidden_titles ("
+        "kind TEXT NOT NULL, "
+        "tmdb_id INTEGER NOT NULL, "
+        "removed_at TEXT NOT NULL, "
+        "PRIMARY KEY (kind, tmdb_id))"
+    )
+
+
+MIGRATIONS: tuple[Migration, ...] = (_create_settings_table, _create_history_tables)
 
 
 def _open_raw(path: Path) -> sqlite3.Connection:
