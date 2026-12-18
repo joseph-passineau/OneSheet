@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  allowsPosterFailureNotice,
   createPosterLoader,
   createPosterState,
   decidePoster,
+  posterFailureState,
   qrCodeUrl,
   shouldPlayPowerOn,
 } from "../../src/onesheet/web/static/display_logic.js";
@@ -47,6 +49,60 @@ test("power-on does not play when only a time or poster address changes", () => 
     progress: 65,
   });
   assert.equal(shouldPlayPowerOn(view(), changed), false);
+});
+
+test("power-on does not play when the question appears or disappears under the same poster", () => {
+  const idle = {
+    state: "idle",
+    marquee: "Previously shown",
+    poster: { url: "https://images.test/original/a.svg", title: "The Last Lighthouse" },
+    facts: [["Last played", "October 12"]],
+    progress: null,
+    ask: null,
+  };
+  const asked = {
+    ...idle,
+    ask: { question: "What are you watching?", detail: "Netflix is playing." },
+  };
+  assert.equal(shouldPlayPowerOn(idle, asked), false);
+  assert.equal(shouldPlayPowerOn(asked, idle), false);
+});
+
+test("power-on plays between idle posters when the title or marquee changes", () => {
+  const first = {
+    state: "idle",
+    marquee: "Previously shown",
+    poster: { url: "https://images.test/original/a.svg", title: "The Last Lighthouse" },
+  };
+  const otherTitle = {
+    ...first,
+    poster: { url: "https://images.test/original/b.svg", title: "Paper Foxes" },
+  };
+  const otherKind = { ...first, marquee: "Coming soon" };
+  assert.equal(shouldPlayPowerOn(first, otherTitle), true);
+  assert.equal(shouldPlayPowerOn(first, otherKind), true);
+  assert.equal(shouldPlayPowerOn(first, { ...first, state: "dark" }), false);
+});
+
+test("the poster failure notice is only for a playing title", () => {
+  assert.equal(allowsPosterFailureNotice({ state: "now-playing" }), true);
+  assert.equal(allowsPosterFailureNotice({ state: "intermission" }), true);
+  assert.equal(allowsPosterFailureNotice({ state: "idle" }), false);
+  assert.equal(allowsPosterFailureNotice({ state: "notice" }), false);
+  assert.equal(allowsPosterFailureNotice({ state: "dark" }), false);
+});
+
+test("a failed poster keeps the previous poster address and retries later", () => {
+  const a = { url: "https://images.test/original/a.svg", title: "A" };
+  const b = { url: "https://images.test/original/b.svg", title: "B" };
+  const shown = { ...createPosterState(), shownUrl: a.url, pendingUrl: b.url };
+  const failed = posterFailureState(shown, b, 1000);
+  assert.equal(failed.shownUrl, a.url);
+  assert.equal(failed.pendingUrl, null);
+  assert.equal(failed.failedUrl, b.url);
+  assert.equal(failed.failedAt, 1000);
+  assert.equal(decidePoster(failed, b, 1050).action, "failure");
+  assert.equal(decidePoster(failed, b, 61000).action, "load");
 });
 
 test("the QR image address changes whenever the companion address changes", () => {
