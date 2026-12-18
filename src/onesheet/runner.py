@@ -57,14 +57,15 @@ class Runner:
 
     def record(self, entry: Entry) -> None:
         """Pass an entry to the event loop, safely from any thread."""
-        loop = self._loop
-        if loop is None:
-            with self._early_lock:
-                if not self._started:
+        with self._early_lock:
+            loop = self._loop
+            if not self._started:
+                if loop is None:
                     self._early.append(entry)
                     return
-            return
-        if loop.is_closed():
+            elif loop is None:
+                return
+        if loop is None or loop.is_closed():
             return
         try:
             loop.call_soon_threadsafe(self._on_entry, entry)
@@ -141,9 +142,9 @@ class Runner:
 
     async def run(self) -> None:
         """Refresh after every change and at least once per second."""
-        self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
         with self._early_lock:
+            self._loop = asyncio.get_running_loop()
             self._started = True
             early = list(self._early)
             self._early.clear()
