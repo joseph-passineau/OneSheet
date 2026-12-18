@@ -17,6 +17,7 @@ A display that is alive when nothing is playing: posters of past and upcoming ti
 ## Before starting
 
 - [x] Epic 03 is reviewed and merged.
+- [ ] The service stops reliably with Python 3.11, and the GitHub checks pass on `main`. `asyncio.wait_for` in `Runner.run` can ignore a stop in that version, so the tests never end. `asyncio.timeout` doesn't have the problem (both tried on 2026-12-18).
 - [ ] The owner has approved this epic, and:
   - [ ] [0010](../adr/0010-rating-levels.md), how ratings are compared
   - [ ] PG as the rating limit until setup asks for one (milestone 4)
@@ -50,6 +51,8 @@ No new dependency is needed.
 **Rules stay plain.** Counting a play, comparing ratings, choosing the next poster and wording have no database, network, clock or threads. They receive the time, and the random generator, as arguments.
 
 **Time can jump.** A Raspberry Pi has no clock of its own when it starts without a network. A rule that adds up time adds at most 5 seconds per update, so that a jump never counts as hours of play.
+
+**Python 3.11.** It must work as well as newer versions. In the application, use `asyncio.timeout` and never `asyncio.wait_for`, which can ignore a stop in 3.11.
 
 **Guards.** Don't edit `tools/`, `.github/`, `package.json` or `biome.json`. If a check refuses code that you believe is right, stop and say so in the Report. Never write it in a way that hides it from the check.
 
@@ -271,7 +274,7 @@ A title without a poster or above the rating limit is left out of all three. A t
 
 ## Finishing
 
-Run every check, fill in the Report, commit it and stop. Don't push or merge.
+Run every check, then the tests with the oldest supported Python: `uv run --isolated --python 3.11 pytest`. Fill in the Report, commit it and stop. Don't push or merge.
 
 The reviewer then compares the new screens with the mockup in a browser, at both sizes, and asks the owner to run `--real-titles` with each rating limit to see how many upcoming films remain ([G4](../gaps.md#g4-rating-levels)).
 
