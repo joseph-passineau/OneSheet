@@ -38,14 +38,11 @@ def test_refresh_waits_one_second_between_checks(
 ) -> None:
     timeouts: list[float] = []
 
-    async def fake_wait_for(awaitable: object, timeout: float) -> bool:
-        timeouts.append(timeout)
-        close = getattr(awaitable, "close", None)
-        if close is not None:
-            close()
+    def fake_timeout(seconds: float) -> None:
+        timeouts.append(seconds)
         raise StopRunnerError()
 
-    monkeypatch.setattr(asyncio, "wait_for", fake_wait_for)
+    monkeypatch.setattr(asyncio, "timeout", fake_timeout)
 
     async def scenario() -> None:
         runner = Runner(Engine(), StaticCatalog({}, {}), FakeClock())
@@ -54,6 +51,31 @@ def test_refresh_waits_one_second_between_checks(
 
     asyncio.run(scenario())
     assert timeouts == [1.0]
+
+
+@pytest.mark.parametrize("steps_after_change", [1, 2, 3])
+def test_a_stop_is_not_lost_when_a_change_arrives_at_the_same_moment(
+    steps_after_change: int,
+) -> None:
+    """Python 3.11 loses this cancellation when asyncio.wait_for is used."""
+
+    async def scenario() -> bool:
+        runner = Runner(Engine(), StaticCatalog({}, {}), FakeClock())
+        task = asyncio.create_task(runner.run())
+        while not runner.ready.is_set():
+            await asyncio.sleep(0)
+        for _ in range(5):
+            await asyncio.sleep(0)
+        runner.notify_change()
+        for _ in range(steps_after_change):
+            await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.wait({task}, timeout=2)
+        stopped = task.done()
+        task.cancel()
+        return stopped
+
+    assert asyncio.run(scenario())
 
 
 def test_early_entry_failure_is_logged(caplog: pytest.LogCaptureFixture) -> None:
