@@ -41,24 +41,54 @@ export function writeIdleSettings(root, values) {
   root.querySelector(".idle-time").value = String(values.time_per_poster_seconds);
 }
 
-export function createChangeController({ initial, save, apply, onError }) {
-  let latest = initial;
-  let generation = 0;
+async function saveResult(save, value) {
+  try {
+    await save(value);
+    return { ok: true, error: null };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
 
-  async function change(next) {
-    const before = latest;
-    latest = next;
-    generation += 1;
-    const current = generation;
-    apply(next);
+export function createChangeController({ initial, save, apply, onError }) {
+  let confirmed = initial;
+  let latest = initial;
+  let pending = null;
+  let saving = false;
+  let waiters = [];
+
+  function rollback(error) {
+    latest = confirmed;
+    apply(confirmed);
+    onError(error);
+  }
+
+  async function saveNext() {
+    const next = pending;
+    pending = null;
+    const result = await saveResult(save, next);
+    if (result.ok) confirmed = next;
+    else if (pending === null) rollback(result.error);
+  }
+
+  async function savePending() {
+    saving = true;
     try {
-      await save(next);
-    } catch (error) {
-      if (current !== generation) return;
-      latest = before;
-      apply(before);
-      onError(error);
+      while (pending !== null) await saveNext();
+    } finally {
+      saving = false;
+      for (const resolve of waiters) resolve();
+      waiters = [];
     }
+  }
+
+  function change(next) {
+    latest = next;
+    pending = next;
+    apply(next);
+    const promise = new Promise((resolve) => waiters.push(resolve));
+    if (!saving) void savePending();
+    return promise;
   }
 
   return {
