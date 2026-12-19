@@ -305,7 +305,7 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
   - `poster_keeper.py` and `idle_updater.py` have nearly the same `notify_change`. Share it beside `wait_for_wake`.
   - `simulator/command.py`: give `create_image_client` an optional `transport`, and remove `_offline_image_client` and `IMAGE_TIMEOUT_SECONDS`.
   - `display_logic.js`: nothing uses `decidePoster`, `posterFailureState`, `createPosterState` and `loadState` any more, except their tests. Remove them, and the tests that only cover them.
-- [ ] **Must fix 7: behaviours of the plan that no test protects.** The tests still pass after each of these changes:
+- [x] **Must fix 7: behaviours of the plan that no test protects.** The tests still pass after each of these changes:
   - `darkness.py`: a title that starts no longer ends the 30 minutes of "Light up".
   - `poster_keeper.py`: a download that succeeds no longer resets the count of failures in a row.
   - `poster_keeper.py`, `use_wanted`: a new list no longer clears `failed_until`, or no longer clears `stop_until`. Test each one.

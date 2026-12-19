@@ -119,6 +119,21 @@ def make_keeper(
     return PosterKeeper(store, client, server.clock, config), store, client
 
 
+def make_idle_keeper(
+    tmp_path: Path,
+    server: ImageServer,
+    idle: list[list[IdlePoster]],
+    on_poster: Callable[[str], None] | None = None,
+) -> tuple[PosterKeeper, PosterStore, httpx.Client]:
+    return make_keeper(
+        tmp_path,
+        server,
+        playing=lambda: None,
+        idle=lambda: idle[0],
+        on_poster=on_poster,
+    )
+
+
 def stepping_timeouts(
     monkeypatch: pytest.MonkeyPatch,
     clock: FakeClock,

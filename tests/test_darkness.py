@@ -168,6 +168,20 @@ def test_a_title_that_starts_ends_light_up() -> None:
     assert darkness.reason(settings, later) is DarkReason.QUIET
 
 
+def test_a_title_that_starts_ends_light_up_even_at_night() -> None:
+    settings = ProtectionSettings(night=True, dark_after_minutes=30)
+    darkness = Darkness()
+    night = datetime(2026, 12, 19, 23, 30)
+    darkness.update(False, night)
+    darkness.light_up()
+    assert darkness.reason(settings, night) is None
+    darkness.update(True, night + SECOND)
+    assert darkness.reason(settings, night + SECOND) is None
+    end = night + 2 * SECOND
+    darkness.update(False, end)
+    assert darkness.reason(settings, end) is DarkReason.NIGHT
+
+
 def test_a_change_of_settings_applies_without_restarting_the_count() -> None:
     darkness = Darkness()
     darkness.update(False, START)

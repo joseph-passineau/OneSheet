@@ -243,6 +243,22 @@ def test_cross_site_changes_are_refused_for_the_new_routes(tmp_path: Path) -> No
     assert light.status_code == HTTP_FORBIDDEN
 
 
+def test_light_up_wakes_the_runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = make_service_app(tmp_path)
+
+    async def idle_updater_stays_quiet() -> None:
+        return
+
+    monkeypatch.setattr(app.state.updater, "run", idle_updater_stays_quiet)
+    calls: list[int] = []
+    with TestClient(app) as client:
+        runner = app.state.runner
+        monkeypatch.setattr(runner, "notify_change", lambda: calls.append(1))
+        response = client.post("/api/light-up")
+    assert response.status_code == HTTP_NO_CONTENT
+    assert calls == [1]
+
+
 @pytest.mark.parametrize(
     "night_from",
     ["23:00Z", "23:00+02:00", 3600],

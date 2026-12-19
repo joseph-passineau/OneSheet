@@ -87,6 +87,46 @@ test("a failed idle poster after an unknown title shows a notice", () => {
   assert.deepEqual(failed, [idle]);
 });
 
+test("a failed next poster of the same title is tried again later", () => {
+  const fakes = fakeImages();
+  const loader = createPosterLoader(fakes.createImage);
+  const timers = [];
+  const faded = [];
+  const controller = createDisplayController({
+    loader,
+    schedule: (callback, delay) => {
+      timers.push({ callback, delay });
+      return timers.length;
+    },
+    cancel: () => {},
+    onApply: () => {},
+    onFade: (next) => faded.push(next),
+    onFailure: () => assert.fail("same-title failure must not show a notice"),
+  });
+  const first = view({
+    state: "idle",
+    marquee: "Previously shown",
+    poster: { id: "movie:20", url: "/posters/idle1.jpg", title: "Paper Foxes" },
+  });
+  controller.accept(first);
+  fakes.images[0].onload();
+  const second = view({
+    state: "idle",
+    marquee: "Previously shown",
+    poster: { id: "movie:20", url: "/posters/idle2.jpg", title: "Paper Foxes" },
+  });
+  controller.accept(second);
+  fakes.images[1].onerror();
+  assert.deepEqual(faded, []);
+  const retry = timers.find((timer) => timer.delay === 60000);
+  assert.ok(retry);
+  retry.callback();
+  assert.equal(fakes.images.length, 3);
+  assert.equal(fakes.images[2].src, "/posters/idle2.jpg");
+  fakes.images[2].onload();
+  assert.deepEqual(faded, [second]);
+});
+
 test("a failed idle poster after another idle poster keeps the previous screen", () => {
   const { fakes, controller, applied, failed } = setup();
   const first = view({
