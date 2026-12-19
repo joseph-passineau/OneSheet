@@ -6,7 +6,7 @@ A hobby project for a friend: a Raspberry Pi and a spare LCD screen, mounted ver
 
 ## Requirements (version 1)
 
-1. Simple install on a Raspberry Pi. Starts on boot, full screen.
+1. One command to install on a Raspberry Pi. Starts on boot, full screen. Updated with a button in the companion.
 2. Portrait display. Posters are never cropped.
 3. Finds the playing title from Cast devices on the local network, or from a manual pick on a phone.
 4. Fetches the matching poster from TMDB.
@@ -14,6 +14,7 @@ A hobby project for a friend: a Raspberry Pi and a spare LCD screen, mounted ver
 6. Rating limit for idle posters.
 7. Burn-in mitigation.
 8. Local diagnostics that the owner can download and send by hand.
+9. A user guide on the web, written for people who aren't developers.
 
 Out of scope for version 1: an Android app, sources other than Cast and manual pick, remote access from outside the home.
 
@@ -74,7 +75,7 @@ Classic has large bright areas that stay in place, so its card in the theme pick
 
 A web page served by the Pi. The display shows its QR code during setup, for the first minute after each start unless something is playing, and when a playing title is unknown. The [mockup](mockup/README.md#companion) is the visual reference.
 
-On the first start, it asks for four things: the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
+On the first start, it asks for five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
 
 - search for a title and tap it to set it as playing, then pause or end it
 - change settings, each on its own page (see below)
@@ -88,8 +89,10 @@ On the first start, it asks for four things: the TMDB key, the poster language, 
 | When nothing is playing | Kinds of idle posters, rating limit, time per poster |
 | History | The list of played titles. Remove one, with undo, or all of them after a confirmation. |
 | Burn-in protection | Image shift, dimming, dark screen |
+| Screen | Turn the image: not turned, right, left or upside down |
 | Players | Which players to follow |
 | Language, PIN and TMDB key | Poster language (en-CA or fr-CA), PIN, key |
+| Updates | Version, look for a new one, install it |
 
 A removed title comes back if it is played again. Logs may still mention it until they are deleted.
 

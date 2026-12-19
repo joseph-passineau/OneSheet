@@ -2,6 +2,13 @@
 
 Each milestone ends with something the friend can run or see.
 
+| Milestone | Status on 2026-12-19 |
+|---|---|
+| [1: probe](#milestone-1-probe) | Built. Not yet tried with the friend's players, and nothing waits for it. |
+| [2: now playing](#milestone-2-now-playing) | Done |
+| [3: idle posters](#milestone-3-idle-posters) | Done |
+| [4: install](#milestone-4-install) | Epic 06 is being built. Epic 07 is approved, and comes after it. |
+
 ## Milestone 1: probe
 
 [Epic 01](epics/01-probe.md)
@@ -11,6 +18,8 @@ A small tool that runs on the Pi, finds Cast players and records what they repor
 The friend plays something in each app they use, from the phone and with the remote, then sends the file by hand.
 
 **Done when** [G1](gaps.md#g1-what-do-the-players-report) is answered for their players and apps, and sanitized recordings can be replayed as test data.
+
+Since 2026-12-19, nothing waits for this: a title that isn't detected can always be picked in the companion.
 
 ## Milestone 2: now playing
 
@@ -30,12 +39,17 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 ## Milestone 4: install
 
-Installer, first-run setup, start on boot, screen rotation, updates and diagnostics download. The installer is tested in an ARM container first, then on the Pi.
+[Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Built and tested on a PC.
 
-**Done when** the friend goes from a fresh Raspberry Pi OS to a working display without help, through the setup screens in the [mockups](mockup/README.md).
+[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Tested with the real Raspberry Pi OS in an ARM container on GitHub.
+
+**Done when** someone follows the guide alone, from an empty card to a working display, and version 1.0.0 is published.
 
 ## Later
 
+- Turning the screen itself off instead of showing black
+- A ready-made SD card image
+- Automatic updates
 - Classic marquee theme
 - Sharing a title from another app to the companion, as a [PWA](adr/0009-web-stack.md#possible-later-step-pwa) or an Android app
 - More title sources: Android TV over ADB, Plex, Jellyfin

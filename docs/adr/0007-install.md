@@ -11,7 +11,7 @@ The friend installs the app alone, and a wall-mounted Pi usually has no keyboard
 1. Raspberry Pi Imager writes Raspberry Pi OS with desktop, with Wi-Fi and SSH already set.
 2. One command, run on the Pi, downloads the installer from a GitHub release and installs the app.
 3. After a reboot, the display shows a welcome screen with a QR code.
-4. The phone opens the companion, which asks for the TMDB key, language, rating limit and players to follow.
+4. The phone opens the companion, which asks which way to turn the image, then for the TMDB key, language, rating limit and players to follow.
 
 Running the same command again updates the app and keeps settings and history.
 

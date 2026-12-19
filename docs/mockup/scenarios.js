@@ -108,7 +108,7 @@ const SCENARIOS = {
       heading: "Set up your display",
       showQr: true,
       lines: [
-        { text: "Use a phone on the Wi-Fi network “Maple Street”, or open", address: "192.0.2.10" },
+        { text: "Use a phone on the same Wi-Fi network, or open", address: "192.0.2.10" },
       ],
     },
     message: "Scan with your phone's camera",

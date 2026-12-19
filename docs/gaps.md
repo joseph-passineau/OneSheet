@@ -6,13 +6,13 @@ What we don't know yet, and what could go wrong. When one is answered, record th
 
 ### G1: what do the players report?
 
-The biggest risk. We don't know which players and apps the friend uses, or whether those apps report a title.
+We don't know which players and apps the friend uses, or whether those apps report a title.
 
 - Home Assistant users report that [Netflix gives only its own name](https://community.home-assistant.io/t/chromecast-with-google-tv-netflix-state-unknown/243718), while [Disney+ and HBO Max give the title](https://community.home-assistant.io/t/is-there-a-media-player-that-reports-the-currently-playing-media-title-and-app/169342). These are old user reports, not tests.
 - Netflix has reportedly [stopped phone casting to many Google TV devices](https://androidauthority.com/netflix-casting-chromecast-google-tv-streamer-3620784/). Seen in search results only; the article could not be opened.
 - Apps opened with the remote may report less than apps cast from a phone.
 
-**Answered by:** milestone 1. **If titles are mostly missing:** manual pick becomes the main path, and other sources move up.
+**No longer blocking.** The owner decided on 2026-12-19 that picking a title in the companion is enough when a player gives none. What players report still decides how much is detected alone, and which other sources come next.
 
 ### G2: stale titles
 
@@ -31,7 +31,16 @@ Remakes, dubbed titles and localized names can match the wrong film. The first r
 
 ### G5: kiosk setup on current Raspberry Pi OS
 
-Full-screen start, rotation, cursor hiding and turning the screen off are not confirmed on the current release. The official kiosk guide could not be read automatically. The friend's Pi model, OS version and screen resolution are also unknown.
+Full-screen start and turning the screen off are not confirmed on the current release. The friend's Pi model, OS version and screen resolution are also unknown.
+
+Read on 2026-12-19:
+
+- The current release is based on [Debian 13, 64-bit, for a Raspberry Pi 3 or later](https://www.raspberrypi.com/software/operating-systems/). Its [Python is 3.13](https://packages.debian.org/trixie/python3).
+- The [official tutorial](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/) starts `chromium --kiosk` from `~/.config/labwc/autostart`. It asks for 1 GB of memory, and says nothing about the cursor or the screen blanking.
+- [`raspi-config`](https://github.com/RPi-Distro/raspi-config) turns the screen blanking off with `nonint do_blanking 1`, by removing a line from the same `autostart` file.
+- [`wlr-randr`](https://manpages.debian.org/trixie/wlr-randr/wlr-randr.1.en.html) can turn an output on and off. Whether a given screen then sleeps or shows "No signal" has to be tried.
+
+Rotation and the cursor no longer depend on the system ([0013](adr/0013-rotation-in-the-page.md)).
 
 ### G6: local network security
 
