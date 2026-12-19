@@ -10,9 +10,17 @@ import {
 import { element, flush, jsonResponse } from "./setup_helpers.js";
 
 function installDocument() {
+  const links = [];
   globalThis.document = {
-    createElement: (tag) => element("", tag),
+    createElement: (tag) => {
+      const node = element("", tag);
+      if (tag === "a") {
+        node.click = () => links.push({ download: node.download, href: node.href });
+      }
+      return node;
+    },
   };
+  return links;
 }
 
 function diagnosticsDom() {
@@ -22,9 +30,25 @@ function diagnosticsDom() {
   const error = element("error diagnostics-error", "p");
   error.hidden = true;
   const download = element("button diagnostics-download", "button", "Download the file");
+  const downloadError = element("error diagnostics-download-error", "p");
+  downloadError.hidden = true;
   empty.hidden = true;
-  companion.append(container, empty, error, download);
-  return { companion, container, empty, error, download };
+  companion.append(container, empty, error, download, downloadError);
+  return { companion, container, empty, error, download, downloadError };
+}
+
+function reportResponse(blob) {
+  return {
+    ok: true,
+    status: 200,
+    headers: {
+      get: (name) =>
+        name.toLowerCase() === "content-disposition"
+          ? 'attachment; filename="onesheet-2026-12-19.zip"'
+          : null,
+    },
+    blob: async () => blob,
+  };
 }
 
 test("ages are worded in seconds, minutes and hours", () => {
@@ -83,10 +107,9 @@ test("diagnostics shows each player, its summary and raw messages of each type",
   assert.equal(second.children[1].textContent, "no message yet \u00b7 title reported");
 });
 
-test("no player found and load errors are shown, and the download button asks for the file", async () => {
+test("no player found and load errors are shown", async () => {
   installDocument();
   const dom = diagnosticsDom();
-  globalThis.window = { location: { href: "" } };
   globalThis.fetch = async () => jsonResponse([]);
   const screen = createDiagnosticsScreen({
     companion: dom.companion,
@@ -95,14 +118,64 @@ test("no player found and load errors are shown, and the download button asks fo
   await screen.load();
   assert.equal(dom.empty.hidden, false);
   assert.equal(dom.container.children.length, 0);
-  dom.download.fire("click");
-  assert.equal(globalThis.window.location.href, "/api/diagnostics");
 
   globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
   await screen.load();
   assert.equal(dom.error.hidden, false);
   assert.equal(dom.error.textContent, DIAGNOSTICS_LOAD_ERROR);
   await flush();
+});
+
+test("download fetches the archive, disables the button and saves the file", async () => {
+  const links = installDocument();
+  const blob = new Blob(["zip-bytes"]);
+  const revoked = [];
+  globalThis.URL = {
+    createObjectURL: (value) => {
+      assert.equal(value, blob);
+      return "blob:report";
+    },
+    revokeObjectURL: (value) => revoked.push(value),
+  };
+  let resolveFetch;
+  const response = new Promise((resolve) => {
+    resolveFetch = resolve;
+  });
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    return response;
+  };
+  const dom = diagnosticsDom();
+  createDiagnosticsScreen({ companion: dom.companion, errorElement: dom.error });
+  dom.download.fire("click");
+  assert.equal(dom.download.disabled, true);
+  assert.equal(dom.download.textContent, "Preparing the file\u2026");
+  resolveFetch(reportResponse(blob));
+  await flush();
+  await flush();
+  assert.deepEqual(calls, ["/api/diagnostics"]);
+  assert.equal(dom.download.disabled, false);
+  assert.equal(dom.download.textContent, "Download the file");
+  assert.deepEqual(links, [{ download: "onesheet-2026-12-19.zip", href: "blob:report" }]);
+  assert.deepEqual(revoked, ["blob:report"]);
+});
+
+test("a failed download is shown under the button", async () => {
+  installDocument();
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ detail: "The report could not be made safely." }),
+  });
+  const dom = diagnosticsDom();
+  createDiagnosticsScreen({ companion: dom.companion, errorElement: dom.error });
+  dom.download.fire("click");
+  await flush();
+  assert.equal(dom.download.disabled, false);
+  assert.equal(dom.download.textContent, "Download the file");
+  assert.equal(dom.downloadError.hidden, false);
+  assert.equal(dom.downloadError.textContent, "The report could not be made safely.");
 });
 
 test("the template sentence sits above the download button and never mentions a PIN", () => {
