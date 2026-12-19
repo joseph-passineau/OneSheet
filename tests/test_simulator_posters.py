@@ -19,6 +19,7 @@ from onesheet.display_content import DisplayState
 from onesheet.match_command import TOKEN_ENV
 from onesheet.poster_store import download_poster
 from onesheet.simulator import command as simulator_command
+from onesheet.simulator import offline as simulator_offline
 from onesheet.simulator.catalog import TITLES
 from onesheet.simulator.routes import SIMULATOR_POSTERS
 from onesheet.tmdb_parsing import CatalogError
@@ -96,7 +97,7 @@ def test_made_up_posters_count_as_stored_and_show_offline(
             content = app.state.engine.state(shown_at).content
         view = build_display_view(
             app.state.engine.state(shown_at),
-            simulator_command.simulator_display_poster_url,
+            simulator_offline.simulator_display_poster_url,
             COMPANION_ADDRESS,
         )
         image = client.get("/posters/offline.jpg")

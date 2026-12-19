@@ -23,7 +23,8 @@ from engine_helpers import (
 
 from onesheet.cast.entries import Entry, Kind
 from onesheet.display_content import DisplayState
-from onesheet.engine import CATALOG_ERROR_RETRY, Engine, MatchRequest
+from onesheet.engine import Engine
+from onesheet.match_results import CATALOG_ERROR_RETRY, MatchRequest
 from onesheet.matching import MatchReason, MatchResult
 from onesheet.now_playing import ManualPick, MatchedPlayback
 from onesheet.playback import ReportedTitle

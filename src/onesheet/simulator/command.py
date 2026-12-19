@@ -22,20 +22,20 @@ from onesheet.output import write_line
 from onesheet.probe.recording import RecordingReadError, read_recording
 from onesheet.runner import Clock
 from onesheet.simulator.catalog import SimulatorCatalog
+from onesheet.simulator.offline import (
+    offline_transport,
+    simulator_display_poster_url,
+    simulator_poster_url,
+    simulator_real_poster_url,
+)
 from onesheet.simulator.posters import SimulatorPosterStore
 from onesheet.simulator.routes import add_simulator_routes
 from onesheet.simulator.seed import seed_simulator
 from onesheet.simulator.source import SimulatedSource
 from onesheet.system_time import local_clock
-from onesheet.tmdb import (
-    POSTER_LANGUAGE,
-    TmdbCatalog,
-    create_client,
-    create_image_client,
-)
-from onesheet.tmdb import poster_url as tmdb_poster_url
+from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client, create_image_client
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import ServiceCatalog, WebOptions, create_app, service_poster_url
+from onesheet.web.app import ServiceCatalog, WebOptions, create_app
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,
@@ -48,27 +48,7 @@ from onesheet.web.view_parts import PosterUrl
 DEFAULT_HOST = "127.0.0.1"
 LAN_HOST = "0.0.0.0"
 LOCAL_ADDRESS = "127.0.0.1"
-POSTER_PREFIX = "/simulator/posters"
 RECORDING_READ_ERROR = "Could not read the recording: {path}"
-
-
-def simulator_poster_url(path: str, _size: str) -> str:
-    """Serve a mockup poster from the simulator's own copy."""
-    return f"{POSTER_PREFIX}{path}"
-
-
-def simulator_real_poster_url(path: str, size: str) -> str:
-    """Serve made-up posters locally and TMDB posters from TMDB."""
-    if path.lower().endswith(".svg"):
-        return simulator_poster_url(path, size)
-    return tmdb_poster_url(path, size)
-
-
-def simulator_display_poster_url(path: str, size: str) -> str:
-    """Serve made-up display posters locally and real ones from the service."""
-    if path.lower().endswith(".svg"):
-        return simulator_poster_url(path, size)
-    return service_poster_url(path, size)
 
 
 def simulator_timing(fast: bool) -> Timing:
@@ -81,14 +61,6 @@ def simulator_timing(fast: bool) -> Timing:
         absence_limit=timedelta(seconds=30),
         minute=timedelta(seconds=1),
     )
-
-
-def _offline_request(request: httpx.Request) -> httpx.Response:
-    raise httpx.ConnectError("offline", request=request)
-
-
-def _offline_transport() -> httpx.MockTransport:
-    return httpx.MockTransport(_offline_request)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -146,15 +118,15 @@ def _choose_catalog(
     stack: ExitStack,
 ) -> tuple[ServiceCatalog, PosterUrl, httpx.Client | None] | None:
     if not args.real_titles:
-        image_client = create_image_client(transport=_offline_transport()) if args.offline else None
+        image_client = create_image_client(transport=offline_transport()) if args.offline else None
         return SimulatorCatalog(), simulator_poster_url, image_client
     token = environment.get(TOKEN_ENV)
     if not token:
         write_line(stream, MISSING_TOKEN_MESSAGE)
         return None
-    transport = _offline_transport() if args.offline else None
+    transport = offline_transport() if args.offline else None
     client = stack.enter_context(create_client(token, transport=transport))
-    image_client = create_image_client(transport=_offline_transport()) if args.offline else None
+    image_client = create_image_client(transport=offline_transport()) if args.offline else None
     return TmdbCatalog(client, POSTER_LANGUAGE), simulator_real_poster_url, image_client
 
 

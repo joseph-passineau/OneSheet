@@ -11,7 +11,7 @@ from onesheet.dates import local_date
 from onesheet.idle import IdleLists, idle_posters
 from onesheet.settings import IdleKind, IdleSettings, Settings
 from onesheet.title_cache import TitleCache
-from onesheet.web.settings_view import HistoryViewSource, build_history_view
+from onesheet.web.history_view import HistoryViewSource, build_history_view
 
 UTC_MINUS_FIVE = timezone(timedelta(hours=-5))
 NOW = datetime(2026, 12, 20, 19, 30, tzinfo=UTC_MINUS_FIVE)

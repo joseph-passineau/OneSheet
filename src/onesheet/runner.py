@@ -15,8 +15,9 @@ from typing import Any
 
 from onesheet.background import run_in_daemon
 from onesheet.cast.entries import Entry
-from onesheet.engine import Engine, EngineState, MatchRequest
+from onesheet.engine import Engine, EngineState
 from onesheet.feed import Feed
+from onesheet.match_results import MatchRequest
 from onesheet.matching import MatchResult, find_match
 from onesheet.tmdb import Catalog
 

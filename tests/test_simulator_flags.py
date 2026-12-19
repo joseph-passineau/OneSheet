@@ -18,6 +18,7 @@ from onesheet.display_content import Timing
 from onesheet.match_command import TOKEN_ENV
 from onesheet.settings import IdleKind
 from onesheet.simulator import command as simulator_command
+from onesheet.simulator import offline as simulator_offline
 from onesheet.simulator.routes import add_simulator_routes
 
 FAST_TIMING = Timing(
@@ -164,10 +165,10 @@ def test_simulator_real_titles_keeps_the_memory_database_and_leaves_lists(
 
 def test_simulator_real_poster_url_serves_svg_locally_and_jpg_from_tmdb() -> None:
     assert (
-        simulator_command.simulator_real_poster_url("/ink-and-ember.svg", "w185")
+        simulator_offline.simulator_real_poster_url("/ink-and-ember.svg", "w185")
         == "/simulator/posters/ink-and-ember.svg"
     )
-    assert simulator_command.simulator_real_poster_url("/abc.jpg", "w185") == (
+    assert simulator_offline.simulator_real_poster_url("/abc.jpg", "w185") == (
         "https://image.tmdb.org/t/p/w185/abc.jpg"
     )
 

@@ -5,16 +5,13 @@ from __future__ import annotations
 import logging
 import sqlite3
 import tempfile
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
-from urllib.parse import urlsplit
 
 import httpx
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -36,6 +33,7 @@ from onesheet.web.companion_view import CompanionView, build_companion_view
 from onesheet.web.display_view import DisplayView, build_display_view
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
+from onesheet.web.origin import register_origin_middleware
 from onesheet.web.routes import (
     HTTP_PORT,
     TEMPLATES_FOLDER,
@@ -47,7 +45,6 @@ from onesheet.web.settings_routes import SettingsContext
 from onesheet.web.view_parts import PosterUrl
 
 STATIC_FOLDER = Path(__file__).parent / "static"
-SAFE_METHODS = frozenset({"GET", "HEAD"})
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,31 +86,6 @@ def _package_version() -> str:
         return "unknown"
 
 
-def _same_host_and_port(origin: str, host: str | None) -> bool:
-    if host is None:
-        return False
-    try:
-        origin_parts = urlsplit(origin)
-        host_parts = urlsplit(f"//{host}")
-    except ValueError:
-        return False
-    if (
-        origin_parts.scheme not in ("http", "https")
-        or not origin_parts.hostname
-        or not host_parts.hostname
-    ):
-        return False
-    if origin_parts.hostname.lower() != host_parts.hostname.lower():
-        return False
-    default_port = 443 if origin_parts.scheme == "https" else HTTP_PORT
-    try:
-        origin_port = origin_parts.port if origin_parts.port is not None else default_port
-        host_port = host_parts.port if host_parts.port is not None else HTTP_PORT
-    except ValueError:
-        return False
-    return origin_port == host_port
-
-
 def _make_poster_store(
     settings: WebOptions,
 ) -> tuple[PosterStore, httpx.Client, bool, PosterUrl]:
@@ -152,19 +124,6 @@ def _make_view_builder(
         )
 
     return build_views
-
-
-def _register_middleware(app: FastAPI) -> None:
-    @app.middleware("http")
-    async def reject_cross_site_changes(
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        if request.method not in SAFE_METHODS:
-            origin = request.headers.get("origin")
-            if origin is not None and not _same_host_and_port(origin, request.headers.get("host")):
-                return Response(status_code=HTTPStatus.FORBIDDEN)
-        return await call_next(request)
 
 
 def create_app(
@@ -259,7 +218,7 @@ def create_app(
         },
     )
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
-    _register_middleware(app)
+    register_origin_middleware(app)
     settings_context = SettingsContext(
         settings_store=settings_store,
         history=history,

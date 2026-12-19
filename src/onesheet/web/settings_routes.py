@@ -26,13 +26,8 @@ from onesheet.settings import (
 )
 from onesheet.title_cache import TitleCache
 from onesheet.titles import TitleKind
-from onesheet.web.settings_view import (
-    HistoryView,
-    HistoryViewSource,
-    SettingsView,
-    build_history_view,
-    build_settings_view,
-)
+from onesheet.web.history_view import HistoryView, HistoryViewSource, build_history_view
+from onesheet.web.settings_view import SettingsView, build_settings_view
 from onesheet.web.view_parts import PosterUrl
 
 CANNOT_UNDO_MESSAGE = "This can no longer be undone."
