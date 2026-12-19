@@ -4,10 +4,6 @@ export const POSTER_RETRY_MS = 60000;
 export const POSTER_LOAD_TIMEOUT_MS = 10000;
 export const POSTER_FADE_MS = 3000;
 
-export function posterTitle(view) {
-  return view?.poster?.title ?? "";
-}
-
 function posterIdentity(poster) {
   if (poster === null || poster === undefined) return "";
   if (typeof poster.id === "string" && poster.id.length > 0) return poster.id;
