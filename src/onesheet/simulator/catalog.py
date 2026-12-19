@@ -25,10 +25,16 @@ def _movie(tmdb_id: int, name: str, year: int, minutes: int, poster: str | None)
 LIGHTHOUSE = replace(
     _movie(10, "The Last Lighthouse", 2024, 132, "/last-lighthouse.svg"),
     certification="PG",
+    other_poster_paths=("/last-lighthouse-2.svg", "/last-lighthouse-3.svg"),
 )
 NIGHT_EXPRESS = replace(
     _movie(11, "Night Express", 2019, 105, "/night-express.svg"),
     certification="R",
+    other_poster_paths=(
+        "/night-express-2.svg",
+        "/night-express-3.svg",
+        "/night-express-4.svg",
+    ),
 )
 HOLLOW_ORBIT = replace(
     Title(
@@ -39,6 +45,7 @@ HOLLOW_ORBIT = replace(
         poster_path="/hollow-orbit.svg",
     ),
     certification="14+",
+    other_poster_paths=("/hollow-orbit-2.svg", "/hollow-orbit-3.svg"),
 )
 PAPER_FOXES = replace(
     _movie(30, "Paper Foxes", 2025, 98, "/paper-foxes.svg"),

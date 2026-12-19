@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#102337"/>
+  <path d="M0 0h1000v900L720 620H280L0 900Z" fill="#07131f"/>
+  <g stroke="#c8371f" stroke-width="12"><path d="M80 180h300M620 180h300M140 300h240M620 300h240"/></g>
+  <path d="M420 540h160v100H420Z" fill="#f5e3c8"/>
+  <circle cx="500" cy="480" r="130" fill="#ffd98a" opacity=".9"/>
+  <path d="M340 620 500 400 660 620Z" fill="#b8402c"/>
+  <path d="M500 400V250" stroke="#f5e3c8" stroke-width="16"/>
+  <path d="M500 270 700 330 500 390Z" fill="#ffd98a"/>
+  <path d="M0 1050h1000v450H0Z" fill="#0a1a2b"/>
+  <path d="M0 1120h1000v100H0Z" fill="#183252"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f5e3c8" text-anchor="middle"><text x="500" y="1340" font-size="70" letter-spacing="24">NIGHT</text><text x="500" y="1460" font-size="150" font-weight="700" textLength="840" lengthAdjust="spacingAndGlyphs">EXPRESS</text></g>
+</svg>

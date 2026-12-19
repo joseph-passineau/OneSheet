@@ -47,12 +47,16 @@ class Catalog(Protocol):
         ...
 
 
-def create_client(access_token: str) -> httpx.Client:
+def create_client(
+    access_token: str,
+    transport: httpx.BaseTransport | None = None,
+) -> httpx.Client:
     """Create the HTTP client used for TMDB requests."""
     return httpx.Client(
         base_url=BASE_URL,
         headers={"Authorization": f"Bearer {access_token}"},
         timeout=REQUEST_TIMEOUT_SECONDS,
+        transport=transport,
     )
 
 

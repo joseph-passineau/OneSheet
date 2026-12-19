@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs><linearGradient id="night" x2="0" y2="1"><stop stop-color="#0a1424"/><stop offset="1" stop-color="#203b5e"/></linearGradient></defs>
+  <rect width="1000" height="1500" fill="url(#night)"/>
+  <g fill="#f5e3c8"><circle cx="140" cy="180" r="4"/><circle cx="820" cy="120" r="3"/><circle cx="700" cy="330" r="4"/><circle cx="250" cy="380" r="3"/><circle cx="900" cy="520" r="3"/></g>
+  <path d="M0 900h1000v600H0Z" fill="#0c1b2e"/>
+  <path d="M0 980h1000v220H0Z" fill="#183252"/>
+  <g stroke="#f5e3c8" stroke-width="10" stroke-linecap="round"><path d="M80 1030h220M360 1030h280M700 1030h220M120 1090h300M480 1090h280M140 1150h240M440 1150h420"/></g>
+  <path d="M300 860 500 760l200 100v60H300Z" fill="#e8c9a0"/>
+  <path d="M350 820h300v40H350Z" fill="#b8402c"/>
+  <path d="M500 760V640" stroke="#e8c9a0" stroke-width="18"/>
+  <path d="M500 660h150l-150 60Z" fill="#ffd98a"/>
+  <circle cx="790" cy="760" r="70" fill="#ffd98a"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f5e3c8" text-anchor="middle"><text x="500" y="1300" font-size="72" letter-spacing="26">NIGHT</text><text x="500" y="1440" font-size="150" font-weight="700" textLength="840" lengthAdjust="spacingAndGlyphs">EXPRESS</text></g>
+</svg>

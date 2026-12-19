@@ -6,6 +6,11 @@ Use these words in the docs and the code.
 |---|---|
 | **Burn-in protection** | Everything that keeps the screen from showing the same thing for too long: image shift, dimming and the dark screen. |
 | **Cast** | Google's protocol for playing media on a device from another one. Reading it is one title source. |
+| **Dark screen** | The display showing nothing, to protect the screen or because no idle posters are chosen. |
+| **Dimming** | Lowering the brightness of the lit parts around the poster during a film or always. |
+| **Image shift** | Moving the whole display slowly by a few pixels, so no edge stays on the same pixels. |
+| **Other posters** | The extra TMDB posters of a playing title, up to five in all, shown in turn during the film. |
+| **Poster folder** | The service's copies of the posters the display may show now, in `.onesheet/posters`; anything from TMDB is deleted after 150 days. |
 | **Certification** | The official rating of a title in one country, as given by TMDB. |
 | **Companion** | The web page opened on a phone to pick titles and change settings. |
 | **Dark screen** | The display showing nothing, to protect the screen or because no idle posters are chosen. |

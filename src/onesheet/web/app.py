@@ -64,6 +64,7 @@ class WebOptions:
     timing: Timing = Timing()
     poster_language: str = POSTER_LANGUAGE
     poster_folder: Path | None = None
+    poster_store: PosterStore | None = None
     image_client: httpx.Client | None = None
     display_poster_url: PosterUrl | None = None
 
@@ -116,15 +117,19 @@ def _same_host_and_port(origin: str, host: str | None) -> bool:
 def _make_poster_store(
     settings: WebOptions,
 ) -> tuple[PosterStore, httpx.Client, bool, PosterUrl]:
-    if settings.poster_folder is not None:
-        poster_folder = settings.poster_folder
-    elif settings.database_path is not None:
-        poster_folder = settings.database_path.parent / "posters"
+    if settings.poster_store is not None:
+        store = settings.poster_store
     else:
-        poster_folder = Path(tempfile.mkdtemp(prefix="onesheet-posters-"))
+        if settings.poster_folder is not None:
+            poster_folder = settings.poster_folder
+        elif settings.database_path is not None:
+            poster_folder = settings.database_path.parent / "posters"
+        else:
+            poster_folder = Path(tempfile.mkdtemp(prefix="onesheet-posters-"))
+        store = PosterStore(poster_folder)
     client = settings.image_client if settings.image_client is not None else create_image_client()
     display_url = settings.display_poster_url or service_poster_url
-    return PosterStore(poster_folder), client, settings.image_client is None, display_url
+    return store, client, settings.image_client is None, display_url
 
 
 def _set_state(app: FastAPI, values: dict[str, Any]) -> None:

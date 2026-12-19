@@ -58,6 +58,11 @@ class PosterStore:
         self._folder = Path(folder)
         self._mtimes = _scan_folder(self._folder)
 
+    @property
+    def folder(self) -> Path:
+        """Return the folder holding the posters."""
+        return self._folder
+
     def has(self, path: str) -> bool:
         """Return whether a fresh copy of this poster is in memory."""
         name = poster_filename(path)
