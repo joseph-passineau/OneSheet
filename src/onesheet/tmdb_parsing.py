@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from onesheet.dates import year_from_date
 from onesheet.titles import Candidate, Title, TitleKind
+from onesheet.tmdb_images import DEFAULT_IMAGE_LANGUAGE, other_poster_paths
 
 UNREADABLE_RESPONSE = "TMDB sent an unreadable response"
 RATING_COUNTRIES = ("CA", "US")
@@ -213,8 +214,15 @@ def parse_search_results(data: dict[str, Any], kind: TitleKind | None) -> list[C
     return candidates
 
 
-def parse_details(data: dict[str, Any], kind: TitleKind, tmdb_id: int) -> Title:
+def parse_details(
+    data: dict[str, Any],
+    kind: TitleKind,
+    tmdb_id: int,
+    language: str = DEFAULT_IMAGE_LANGUAGE,
+) -> Title:
     """Read a title's details."""
+    poster_path = _optional_text(data, "poster_path")
+    other_paths = other_poster_paths(data, poster_path, language)
     if kind is TitleKind.MOVIE:
         name = _required_text(data, "title")
         year = year_from_date(data.get("release_date"))
@@ -234,6 +242,7 @@ def parse_details(data: dict[str, Any], kind: TitleKind, tmdb_id: int) -> Title:
         year=year,
         runtime=runtime,
         certification=certification,
-        poster_path=_optional_text(data, "poster_path"),
+        poster_path=poster_path,
         release_date=release_date,
+        other_poster_paths=other_paths,
     )

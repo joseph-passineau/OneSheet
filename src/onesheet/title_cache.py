@@ -22,6 +22,7 @@ TITLE_KEYS = frozenset(
         "certification",
         "poster_path",
         "release_date",
+        "other_poster_paths",
     }
 )
 
@@ -38,6 +39,7 @@ def _title_to_json(title: Title) -> str:
         "release_date": (
             title.release_date.isoformat() if title.release_date is not None else None
         ),
+        "other_poster_paths": list(title.other_poster_paths),
     }
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
@@ -76,6 +78,18 @@ def _release_date(data: dict[str, Any]) -> date | None:
     return date.fromisoformat(value)
 
 
+def _other_poster_paths(data: dict[str, Any]) -> tuple[str, ...]:
+    value = data.get("other_poster_paths")
+    if not isinstance(value, list):
+        raise ValueError("other_poster_paths")
+    paths: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError("other_poster_paths")
+        paths.append(item)
+    return tuple(paths)
+
+
 def _title_from_json(text: str) -> Title | None:
     try:
         data = json.loads(text)
@@ -100,6 +114,7 @@ def _title_from_json(text: str) -> Title | None:
             certification=_optional_text(data, "certification"),
             poster_path=_optional_text(data, "poster_path"),
             release_date=_release_date(data),
+            other_poster_paths=_other_poster_paths(data),
         )
     except (TypeError, ValueError):
         return None

@@ -10,6 +10,7 @@ from typing import Any, Protocol
 import httpx
 
 from onesheet.titles import Candidate, Title, TitleKind
+from onesheet.tmdb_images import image_language_code
 from onesheet.tmdb_parsing import (
     UNREADABLE_RESPONSE,
     CatalogError,
@@ -133,15 +134,19 @@ class TmdbCatalog:
         """Fetch one title's details in the poster language."""
         if kind is TitleKind.MOVIE:
             path = f"/movie/{tmdb_id}"
-            append = "release_dates"
+            append = "release_dates,images"
         else:
             path = f"/tv/{tmdb_id}"
-            append = "content_ratings"
+            append = "content_ratings,images"
         data = self._get_json(
             path,
-            {"append_to_response": append, "language": self._poster_language},
+            {
+                "append_to_response": append,
+                "include_image_language": f"{image_language_code(self._poster_language)},null",
+                "language": self._poster_language,
+            },
         )
-        return parse_details(data, kind, tmdb_id)
+        return parse_details(data, kind, tmdb_id, self._poster_language)
 
     def released_between(self, first: date, last: date) -> list[Candidate]:
         """Return movies released between two dates, from the first three pages."""
