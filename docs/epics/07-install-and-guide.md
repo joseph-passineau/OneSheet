@@ -1,10 +1,10 @@
-# Epic 07: installer, automatic updates and user guide
+# Epic 07: installer, updates and user guide
 
 **Branch:** `epic/07-install`
 
 ## Goal
 
-Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi, copies one line, waits a few minutes, and scans the code on their screen. After that, OneSheet starts by itself and stays up to date. They never need to open a terminal again.
+Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi, copies one line, waits a few minutes, and scans the code on their screen. After that, OneSheet starts by itself, and a button on the phone updates it. They never need to open a terminal again.
 
 **Not in this epic:**
 
@@ -12,6 +12,7 @@ Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi
 |---|---|
 | Turning the screen itself off instead of showing black ([G5](../gaps.md#g5-kiosk-setup-on-current-raspberry-pi-os)) | after the first real install, which will tell whether the screen wakes up |
 | A ready-made SD card image | later, with the same release |
+| Automatic updates | later, if the owner wants them |
 | Classic theme, and the theme page | later |
 
 ## Before starting
@@ -19,7 +20,7 @@ Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi
 - [ ] Epic 06 is reviewed and merged.
 - [x] The owner has approved this epic (2026-12-19), and:
   - [x] [0014](../adr/0014-install-layout.md), what the command installs and where
-  - [x] [0015](../adr/0015-automatic-updates.md), automatic updates
+  - [x] [0015](../adr/0015-updates.md), updates started by hand
   - [x] the new "Updates" page of the mockup
 
 No new dependency of the application is needed.
@@ -136,47 +137,48 @@ Beside it, `release.json` gives the version, the name of the archive, its size a
 
 ## Task 5: updater
 
-**Files:** new `src/onesheet/updates.py` (the rules) and `updater.py` (the work), `packaging/onesheet-update.service` and `.timer`
+**Files:** new `src/onesheet/updates.py` (the rules) and `updater.py` (the work), `packaging/onesheet-update.service`
 
-The rules are in [0015](../adr/0015-automatic-updates.md). `python -m onesheet.updater` does one round:
+The rules are in [0015](../adr/0015-updates.md). Nothing starts it except the button of task 6: no timer, and no look at GitHub at the start.
 
-1. Reads the `release.json` of the latest release. Stops if it isn't newer, or if it was already undone here.
-2. Stops if updates are off, or if something is playing. `--now` ignores only the setting.
-3. Downloads the archive, 200 MB at most, and checks its SHA-256.
-4. Installs it beside the version in use, with the `setup.sh` of the archive. Only the steps that don't need the administrator.
-5. Checks again that nothing is playing.
-6. Stops the service, copies the database with SQLite's own backup, moves the link, starts the service.
-7. Waits 2 minutes at most for `/api/health` with the new version and `ready`, then 30 seconds more to see that it stays up.
-8. If it doesn't: puts back the link and the database, starts the old version, and remembers the release as undone.
-9. Deletes the versions older than the previous one.
+**Looking for a version** reads the `release.json` of the latest release, in a daemon thread of OneSheet. It compares the numbers, so 1.10.0 is newer than 1.9.0. An older one is never offered.
+
+**`python -m onesheet.updater`** installs it:
+
+1. Reads `release.json` again. Stops if it isn't newer, or if something is playing.
+2. Downloads the archive, 200 MB at most, and checks its SHA-256.
+3. Installs it beside the version in use, with the `setup.sh` of the archive. Only the steps that don't need the administrator.
+4. Checks again that nothing is playing.
+5. Stops the service, copies the database with SQLite's own backup, moves the link, starts the service.
+6. Waits 2 minutes at most for `/api/health` with the new version and `ready`, then 30 seconds more to see that it stays up.
+7. If it doesn't: puts back the link and the database, and starts the old version.
+8. Deletes the versions older than the previous one.
 
 - The updater is a separate service, so restarting OneSheet doesn't stop it. Two can't run at once.
-- A power cut between steps 6 and 8 is repaired at the next start, before anything else.
-- If the version in use doesn't answer at all, look for an update anyway: it may be the repair.
-- The service restarts the browser only when `onesheet-kiosk` itself changed.
-- Each round writes one result for the companion, and its details in `~/.onesheet/logs/`.
-- The timer is `04:00`, with a random delay of one hour, and `Persistent=true`.
+- A power cut between steps 5 and 7 is repaired at the next start of the Raspberry Pi, before OneSheet starts.
+- It restarts the browser only when `onesheet-kiosk` itself changed.
+- Each update writes one result for the companion, and its details in `~/.onesheet/logs/`.
 
-**Done when** tests cover each step and bullet with a made-up GitHub and service: a good update, one that never answers, one that answers then stops, one that changes the database, a damaged archive, a full card, and a power cut after each step.
+**Done when** tests cover each step and bullet with a made-up GitHub and service: a good update, one that never answers, one that answers then stops, one that changes the database, a damaged archive, a full card, and a power cut after each step. One test checks that a service left alone for a week never asks GitHub anything.
 
 ## Task 6: updates page
 
-**Files:** `settings.py`, `web/settings_view.py`, new `web/update_routes.py`, `web/templates/companion.html`, new `settings_updates.js`
+**Files:** `web/settings_view.py`, new `web/update_routes.py`, `web/templates/companion.html`, new `settings_updates.js`
 
-- The mockup's page "Updates": the version, the date and result of the last round, "Update automatically", and "Update now". Protected by the PIN.
-- The setting is `updates.automatic`, true by default.
-- "Update now" starts the updater's service. The page shows "Looking for an update…", then the result. The connection is lost while the service restarts: the page says "Restarting…" instead of showing an error, then reloads.
-- During a film, "Update now" answers "Something is playing. Try again after."
+- The mockup's page "Updates": the version, then "Look for a new version". When there is one, its number, its notes, and "Install version 1.1.0". Protected by the PIN.
+- The notes come from GitHub: show them as plain text, never as HTML.
+- "Install" starts the updater's service. The page shows "Installing… The display will restart.", then the result. The connection is lost while the service restarts: the page says "Restarting…" instead of showing an error, then reloads.
 - Outside an installed OneSheet, such as in the simulator or on a PC, the page only gives the version.
-- The line of the menu: "Version 1.0.0 · automatic", or "Version 1.0.0 · by hand".
+- The line of the menu: "Version 1.0.0".
 - The results, worded by the service:
 
 | Result | Sentence |
 |---|---|
-| Nothing newer | "Up to date." |
+| Nothing newer | "You have the latest version." |
 | Done | "Updated to 1.1.0." |
 | Undone | "Version 1.1.0 didn't start, so 1.0.0 is back." |
-| No internet | "The update server can't be reached." |
+| Something is playing | "Something is playing. Try again after." |
+| No internet | "The update server can't be reached. Try again." |
 | Card full | "Not enough space on the card to update." |
 
 **Done when** the page looks like the mockup at 390 px wide, and tests cover each bullet and sentence.
@@ -210,7 +212,7 @@ It runs for each pull request that touches `packaging/`, `site/install.sh`, the 
 - The tag must be on `main`.
 - Only the last job can write to the repository.
 - `CHANGELOG.md` is written for the people who use OneSheet: what changes for them, without technical words.
-- `docs/releasing.md` gives the owner the exact commands, and how to withdraw a bad release: publish a higher version, because the displays never go back by themselves to an older one.
+- `docs/releasing.md` gives the owner the exact commands, and how to withdraw a bad release: publish a higher version, because the displays are never offered an older one.
 
 **Done when** tests cover the choice of notes and the refused tags.
 
@@ -228,7 +230,7 @@ The site is at `https://joseph-passineau.github.io/OneSheet/`, made from Markdow
 | First setup | The five steps on the phone, and how to get the TMDB key |
 | Every day | Picking a title by hand first, then what is detected alone, pausing, idle posters, the dark screen |
 | Settings | One short part per page of the companion |
-| Updates | What happens by itself, and how to turn it off |
+| Updates | The button in the companion, and what happens when a version doesn't start |
 | If something is wrong | By what is seen: a black screen, "No network connection", the wrong poster, no title found, a forgotten PIN, an image on its side. How to send a report. |
 | Privacy | What is kept, where, what is sent to TMDB and GitHub, and how to delete everything |
 
@@ -255,7 +257,7 @@ Run every check, then the tests with Python 3.11 and 3.13. Fill in the Report, c
 
 Then, the owner:
 
-1. Once, on GitHub: Settings, Pages, Source, "GitHub Actions". And two-step verification on the account.
+1. Once, on GitHub: Settings, Pages, Source, "GitHub Actions". Two-step verification is already on.
 2. Pushes the branch. The ARM runs of task 7 must be green.
 3. Merges. The guide is online.
 4. Publishes `v1.0.0-rc1` and follows the guide on a real Raspberry Pi with a fresh card, exactly as written, on the screen it will use. This is the only way to see the full screen, the start after a power cut, the smoothness and the turned image. Anything unclear in the guide is a bug of the guide.

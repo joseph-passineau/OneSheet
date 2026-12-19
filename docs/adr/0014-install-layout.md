@@ -32,7 +32,7 @@
 
 ## Consequences
 
-- An update never needs the administrator's rights, so it can be automatic.
+- An update never needs the administrator's rights, so a button in the companion is enough.
 - An update can't add a system package. If a release needs one, its notes ask to run the command again.
 - After a major upgrade of Raspberry Pi OS, the command must be run again.
 - Running a downloaded script requires trusting the repository, as in 0007.

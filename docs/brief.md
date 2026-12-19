@@ -6,7 +6,7 @@ A hobby project for a friend: a Raspberry Pi and a spare LCD screen, mounted ver
 
 ## Requirements (version 1)
 
-1. One command to install on a Raspberry Pi. Starts on boot, full screen, and updates itself.
+1. One command to install on a Raspberry Pi. Starts on boot, full screen. Updated with a button in the companion.
 2. Portrait display. Posters are never cropped.
 3. Finds the playing title from Cast devices on the local network, or from a manual pick on a phone.
 4. Fetches the matching poster from TMDB.
@@ -92,7 +92,7 @@ On the first start, it asks for five things: which way to turn the image, the TM
 | Screen | Turn the image: not turned, right, left or upside down |
 | Players | Which players to follow |
 | Language, PIN and TMDB key | Poster language (en-CA or fr-CA), PIN, key |
-| Updates | Version, automatic updates, update now |
+| Updates | Version, look for a new one, install it |
 
 A removed title comes back if it is played again. Logs may still mention it until they are deleted.
 
