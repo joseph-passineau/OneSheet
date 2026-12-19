@@ -153,11 +153,17 @@ class DisplayController {
     }, POSTER_RETRY_MS);
   }
 
+  previousWasIdlePoster() {
+    if (this.shownPosterUrl === null || this.shownView === null) return false;
+    return this.shownView.state === "idle" && this.shownView.poster !== null;
+  }
+
   fullFailed(view, token) {
     if (token !== this.generation) return;
     this.clearPending();
     this.loader.invalidate();
-    if (allowsPosterFailureNotice(view)) {
+    const keepPrevious = view.state === "idle" && this.previousWasIdlePoster();
+    if (!keepPrevious) {
       this.shownView = view;
       this.shownPosterUrl = null;
       this.onFailure(view);

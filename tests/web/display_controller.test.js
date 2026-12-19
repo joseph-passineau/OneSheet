@@ -207,7 +207,7 @@ test("a failed or slow other title shows the failure notice only while playing",
   });
   controller.accept(idleBad);
   fakes.images[3].onerror();
-  assert.deepEqual(failed, [bad, slow]);
+  assert.deepEqual(failed, [bad, slow, idleBad]);
 });
 
 test("a view without a poster or dark applies at once and cancels a load", () => {
