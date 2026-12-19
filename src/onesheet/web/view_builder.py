@@ -30,20 +30,23 @@ class ViewParts:
     presence: CompanionPresence
 
 
-def _safe_settings(store: SettingsStore) -> Settings:
+def _safe_settings(store: SettingsStore, last: Settings | None) -> Settings:
     try:
         return store.settings
     except sqlite3.OperationalError as error:
         _LOGGER.warning("Could not read the settings for a view: %s", error)
-        return Settings()
+        return Settings() if last is None else last
 
 
 def make_view_builder(parts: ViewParts) -> Any:
     """Return the function that turns a state into both views."""
+    last_settings: Settings | None = None
 
     def build_views(state: Any, now: Any) -> tuple[DisplayView, CompanionView]:
+        nonlocal last_settings
         address = companion_address(parts.tracker, parts.port)
-        settings = _safe_settings(parts.settings_store)
+        settings = _safe_settings(parts.settings_store, last_settings)
+        last_settings = settings
         display = build_display_view(
             state,
             parts.display_poster_url,

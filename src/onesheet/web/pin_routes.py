@@ -21,6 +21,7 @@ from onesheet.pin import (
 from onesheet.settings import SettingsStore
 
 COOKIE_NAME = "onesheet_session"
+PROTECTION_BUSY_MESSAGE = "Try again in a moment."
 OPEN_API_ROUTES = frozenset(
     {
         "POST /api/pin/open",
@@ -71,14 +72,17 @@ def _pin_from_body(body: object) -> tuple[bool, object]:
     return True, body["pin"]
 
 
+class _ProtectionBusyError(RuntimeError):
+    """Raised when the database cannot say whether a PIN protects settings."""
+
+
 def _protection_active(settings_store: SettingsStore, pin: PinService) -> bool:
-    if not pin.is_set():
-        return False
     try:
-        setup = settings_store.settings.setup
+        if not pin.is_set():
+            return False
+        return settings_store.settings.setup.done
     except sqlite3.OperationalError:
-        return False
-    return setup.done
+        raise _ProtectionBusyError from None
 
 
 def _register_pin_middleware(
@@ -94,14 +98,22 @@ def _register_pin_middleware(
         path = request.url.path
         if path.startswith("/api/"):
             route = f"{request.method} {path}"
-            if route not in OPEN_API_ROUTES and _protection_active(settings_store, pin):
-                token = request.cookies.get(COOKIE_NAME)
-                now = pin.now()
-                if not pin.is_open(token, now):
+            if route not in OPEN_API_ROUTES:
+                try:
+                    active = _protection_active(settings_store, pin)
+                except _ProtectionBusyError:
                     return JSONResponse(
-                        status_code=HTTPStatus.UNAUTHORIZED,
-                        content={"detail": PIN_REQUIRED_MESSAGE},
+                        status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+                        content={"detail": PROTECTION_BUSY_MESSAGE},
                     )
+                if active:
+                    token = request.cookies.get(COOKIE_NAME)
+                    now = pin.now()
+                    if not pin.is_open(token, now):
+                        return JSONResponse(
+                            status_code=HTTPStatus.UNAUTHORIZED,
+                            content={"detail": PIN_REQUIRED_MESSAGE},
+                        )
         return await call_next(request)
 
 
