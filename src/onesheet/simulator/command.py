@@ -32,6 +32,7 @@ from onesheet.web.server import (
     PORT_IN_USE_MESSAGE,
     create_server,
     port_is_free,
+    serve_until_stopped,
 )
 from onesheet.web.view_parts import PosterUrl
 
@@ -165,8 +166,7 @@ def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextI
             if recording_entries is not None:
                 source.play_recording(recording_entries)
             write_line(stream, f"Simulator: http://127.0.0.1:{args.port}/simulator")
-            server.run()
-        return server.exit_code
+            return serve_until_stopped(server)
 
 
 def main(

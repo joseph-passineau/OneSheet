@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import socket
 import sys
 from collections.abc import Callable
@@ -59,6 +60,13 @@ class Server(uvicorn.Server):
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
         self._close()
         await super().shutdown(sockets)
+
+
+def serve_until_stopped(server: Server) -> int:
+    """Run the server, treating Ctrl+C as a normal stop."""
+    with contextlib.suppress(KeyboardInterrupt):
+        server.run()
+    return server.exit_code
 
 
 def create_server(app: FastAPI, host: str, port: int) -> Server:

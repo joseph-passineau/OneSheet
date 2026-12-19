@@ -31,6 +31,7 @@ from onesheet.web.server import (
     PORT_IN_USE_MESSAGE,
     create_server,
     port_is_free,
+    serve_until_stopped,
 )
 
 LIVE_HOST = "0.0.0.0"
@@ -102,14 +103,12 @@ def _serve_live(
         with source:
             write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
             write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
-            server.run()
+            code = serve_until_stopped(server)
     except OSError:
         write_line(stream, NO_NETWORK_MESSAGE)
         return 1
-    except KeyboardInterrupt:
-        pass
     _LOGGER.info("Stopped; logs are in %s", log_path)
-    return server.exit_code
+    return code
 
 
 def _run_live(
