@@ -30,6 +30,47 @@ ONE_HOUR = timedelta(hours=1)
 TWO_CLEANUPS = 2
 
 
+def test_after_a_wait_unfailed_posters_go_before_the_failed_ones(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    clock = FakeClock(T0)
+    server = ImageServer(clock)
+    failed_names = {"p0.jpg", "p1.jpg", "p2.jpg"}
+    server.fail_names.update(failed_names)
+    arrivals: list[str] = []
+    idle = [[make_idle(index, f"/p{index}.jpg") for index in range(6)]]
+    keeper, _store, client = make_keeper(
+        tmp_path,
+        server,
+        playing=lambda: None,
+        idle=lambda: idle[0],
+        on_poster=arrivals.append,
+    )
+    waits: list[float] = []
+    stepping_timeouts(monkeypatch, clock, [keeper], waits, limit=2)
+
+    async def scenario() -> None:
+        with pytest.raises(StopKeeperError):
+            await asyncio.wait_for(keeper.run(), FIVE_SECONDS)
+
+    with caplog.at_level(logging.WARNING):
+        asyncio.run(scenario())
+        client.close()
+    assert waits == [600.0, 600.0]
+    assert [name for name, _when in server.calls] == [
+        "p0.jpg",
+        "p1.jpg",
+        "p2.jpg",
+        "p3.jpg",
+        "p4.jpg",
+        "p5.jpg",
+        "p0.jpg",
+        "p1.jpg",
+        "p2.jpg",
+    ]
+    assert arrivals == ["/p3.jpg", "/p4.jpg", "/p5.jpg"]
+
+
 def test_a_failed_poster_is_retried_ten_minutes_later_after_the_others(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -86,9 +127,9 @@ def test_after_three_failures_in_a_row_it_waits_ten_minutes(
         "p1.jpg",
         "p2.jpg",
         "p3.jpg",
+        "p4.jpg",
         "p1.jpg",
         "p2.jpg",
-        "p3.jpg",
     ]
     assert {when for _name, when in server.calls} == {T0, T0 + TEN_MINUTES}
     assert "Could not download poster" in caplog.text

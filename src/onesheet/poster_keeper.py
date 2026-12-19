@@ -181,7 +181,9 @@ class PosterKeeper:
         return retry_at is not None and self._clock() < retry_at
 
     async def _download_pass(self, state: _KeeperState, wanted: tuple[str, ...]) -> None:
-        for path in wanted:
+        fresh = [path for path in wanted if path not in state.failed_until]
+        failed = [path for path in wanted if path in state.failed_until]
+        for path in (*fresh, *failed):
             if self._wake_is_set() or state.stop_until is not None:
                 break
             if self._skip_path(path, state):
@@ -220,4 +222,6 @@ class PosterKeeper:
             if retry_at is not None:
                 times.append(retry_at if retry_at > now else now)
         target = min(times)
+        if state.stop_until is not None:
+            target = max(target, state.stop_until)
         return max(0.0, (target - now).total_seconds())

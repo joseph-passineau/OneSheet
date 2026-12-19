@@ -35,6 +35,7 @@ class ImageServer:
         self.clock = clock
         self.calls: list[tuple[str, datetime]] = []
         self.fail = False
+        self.fail_names: set[str] = set()
         self.fail_once: set[str] = set()
         self.block = False
         self.started = threading.Event()
@@ -55,7 +56,7 @@ class ImageServer:
             if self.block:
                 self.started.set()
                 self.release.wait(FIVE_SECONDS)
-            if self.fail or name in self.fail_once:
+            if self.fail or name in self.fail_names or name in self.fail_once:
                 self.fail_once.discard(name)
                 return httpx.Response(UNAVAILABLE)
             return httpx.Response(OK, headers={"content-type": "image/jpeg"}, content=name.encode())
