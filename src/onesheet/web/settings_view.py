@@ -81,11 +81,16 @@ class LanguageSettingsView(BaseModel):
     posters: PosterLanguage
 
 
+class PlayersSettingsView(BaseModel):
+    followed: list[str] | None
+
+
 class SettingsValuesView(BaseModel):
     idle: IdleSettingsView
     playing: PlayingSettingsView
     protection: ProtectionSettingsView
     language: LanguageSettingsView
+    players: PlayersSettingsView
 
 
 class SettingsView(BaseModel):
@@ -181,5 +186,10 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
             night_to=_clock_text(protection.night_to),
         ),
         language=LanguageSettingsView(posters=settings.language.posters),
+        players=PlayersSettingsView(
+            followed=(
+                list(settings.players.followed) if settings.players.followed is not None else None
+            )
+        ),
     )
     return SettingsView(pages=pages, values=values)

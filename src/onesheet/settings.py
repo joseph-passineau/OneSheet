@@ -11,6 +11,7 @@ from typing import Literal, TypeVar
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     StrictBool,
     StrictStr,
     field_validator,
@@ -156,6 +157,7 @@ class PlayersSettings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     followed: tuple[StrictStr, ...] | None = None
+    names: dict[StrictStr, StrictStr] = Field(default_factory=dict)
 
     @field_validator("followed")
     @classmethod

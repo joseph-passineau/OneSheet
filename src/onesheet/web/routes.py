@@ -15,13 +15,15 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictStr
 
 from onesheet.background import run_in_daemon
-from onesheet.engine import Engine
+from onesheet.engine import UNKNOWN_PLAYER_NAME, Engine
 from onesheet.matching import merge_same_title
+from onesheet.players import Player, follows_player
 from onesheet.poster_store import PosterStore, download_poster, poster_filename
 from onesheet.runner import Clock, Runner
+from onesheet.settings import PlayersSettings
 from onesheet.titles import TitleKind
 from onesheet.tmdb import Catalog
 from onesheet.tmdb_parsing import CatalogError
@@ -46,6 +48,18 @@ _LOGGER = logging.getLogger(__name__)
 class PickRequest(BaseModel):
     kind: TitleKind
     tmdb_id: int
+
+
+class PlayersRequest(PlayersSettings):
+    followed: tuple[StrictStr, ...] | None = Field(...)
+
+
+class PlayerView(BaseModel):
+    id: str
+    name: str
+    cast_type: str | None
+    connected: bool
+    followed: bool
 
 
 @dataclass
@@ -167,6 +181,69 @@ def _register_pick_routes(app: FastAPI, context: Context) -> None:
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
+def _player_view(
+    player: Player,
+    followed: tuple[str, ...] | None,
+    saved_names: dict[str, str],
+) -> PlayerView:
+    name = player.name or saved_names.get(player.id) or UNKNOWN_PLAYER_NAME
+    return PlayerView(
+        id=player.id,
+        name=name,
+        cast_type=player.cast_type,
+        connected=player.connected,
+        followed=follows_player(player.id, followed, player.cast_type),
+    )
+
+
+def _unseen_followed_players(
+    known: set[str],
+    followed: tuple[str, ...] | None,
+    saved_names: dict[str, str],
+) -> list[PlayerView]:
+    if followed is None:
+        return []
+    return [
+        PlayerView(
+            id=identifier,
+            name=saved_names.get(identifier) or UNKNOWN_PLAYER_NAME,
+            cast_type=None,
+            connected=False,
+            followed=True,
+        )
+        for identifier in followed
+        if identifier not in known
+    ]
+
+
+def _register_player_routes(app: FastAPI, context: Context) -> None:
+    @app.get("/api/players")
+    async def api_players() -> list[PlayerView]:
+        settings = context.settings.settings_store.settings
+        followed = settings.players.followed
+        saved_names = settings.players.names
+        known = context.engine.players.all()
+        views = [_player_view(player, followed, saved_names) for player in known]
+        views.extend(
+            _unseen_followed_players({player.id for player in known}, followed, saved_names)
+        )
+        return sorted(views, key=lambda view: (view.name.casefold(), view.id))
+
+    @app.put("/api/settings/players", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_players(body: PlayersRequest) -> Response:
+        previous = context.settings.settings_store.settings.players
+        names = dict(previous.names)
+        for player in context.engine.players.all():
+            if player.name:
+                names[player.id] = player.name
+        context.settings.settings_store.save_players(
+            PlayersSettings(followed=body.followed, names=names)
+        )
+        _LOGGER.info("Settings changed: players=%r", body.followed)
+        context.settings.refresh_idle()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
 def _poster_response(path: str, content: bytes) -> Response:
     media_type = POSTER_MEDIA_TYPES.get(Path(path).suffix.lower(), "image/jpeg")
     return Response(content=content, media_type=media_type)
@@ -204,5 +281,6 @@ def register_routes(app: FastAPI, context: Context) -> None:
     _register_event_routes(app, context)
     _register_search_route(app, context)
     _register_pick_routes(app, context)
+    _register_player_routes(app, context)
     _register_poster_route(app, context)
     register_settings_routes(app, context.settings)

@@ -17,6 +17,7 @@ from onesheet.match_results import MatchRequest, MatchResults, request_for
 from onesheet.matching import MatchResult
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose, pause, resume
 from onesheet.playback import Playback
+from onesheet.players import PlayerList, follows_player
 from onesheet.poster_turns import PosterTurns
 from onesheet.settings import Settings
 from onesheet.settling import Settling
@@ -55,7 +56,7 @@ class Engine:
         self._settings = Settings()
         self._started_at: datetime | None = None
         self._trackers: dict[str, PlayerTracker] = {}
-        self._names: dict[str, str] = {}
+        self._players = PlayerList()
         self._disconnected_since: dict[str, datetime] = {}
         self._settling = Settling()
         self._results = MatchResults()
@@ -73,10 +74,10 @@ class Engine:
             self._trackers[player] = tracker
         return tracker
 
-    def _handle_player(self, player: str, data: dict[str, Any]) -> None:
-        name = data.get("name")
-        if isinstance(name, str) and name.strip():
-            self._names[player] = name.strip()
+    @property
+    def players(self) -> PlayerList:
+        """Return the players seen since the start."""
+        return self._players
 
     def _handle_connection(self, player: str, data: dict[str, Any], at: datetime) -> None:
         status = data.get("status")
@@ -98,19 +99,23 @@ class Engine:
         if entry.player is None:
             return
         player = entry.player
-        if entry.kind is Kind.PLAYER:
-            self._handle_player(player, entry.data)
-        elif entry.kind is Kind.MESSAGE:
+        self._players.handle(entry)
+        if entry.kind is Kind.MESSAGE:
             self._handle_message(player, entry.data, entry.time)
         elif entry.kind is Kind.CONNECTION:
             self._handle_connection(player, entry.data, entry.time)
+
+    def _is_followed(self, player: str) -> bool:
+        known = self._players.get(player)
+        cast_type = known.cast_type if known is not None else None
+        return follows_player(player, self._settings.players.followed, cast_type)
 
     def _current_playbacks(self, now: datetime) -> list[Playback]:
         self._expire_disconnections(now)
         return [
             playback
-            for tracker in self._trackers.values()
-            if (playback := tracker.playback) is not None
+            for player, tracker in self._trackers.items()
+            if self._is_followed(player) and (playback := tracker.playback) is not None
         ]
 
     def match_requests(self, now: datetime) -> list[MatchRequest]:
@@ -178,7 +183,7 @@ class Engine:
             self._pick = replace(self._pick, title=title)
 
     def _player_name(self, player: str) -> str:
-        name = self._names.get(player)
+        name = self._players.name_of(player)
         return name if name else UNKNOWN_PLAYER_NAME
 
     def set_idle(self, posters: PosterSource, settings: Settings) -> None:
