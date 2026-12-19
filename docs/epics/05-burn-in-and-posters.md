@@ -322,3 +322,10 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
 - [x] **Suggestion 2: don't let the cleanup of the simulator fail.** Found by reading the code. `simulator/command.py`: on Windows, a poster being saved when the simulator stops can make the deletion of the temporary folder raise an error. Use `ignore_cleanup_errors=True`.
 
 **Not verified:** the real TMDB and its images, a real internet cut, a Raspberry Pi, a phone, a Cast player, and how smooth a fade is with large images. The owner's two trials above remain to be done after the fixes.
+
+### Fixes checked
+
+**Two small changes needed** (2026-12-19). The eight must fixes and both suggestions work. Every check passes, and so do the 734 tests on Python 3.11. Every bug of the review was replayed and gives the expected result. The tests caught all 19 new breakages, including each one listed in must fix 7. In the browser, the new poster fades in over the old one, and the three settings pages save as before.
+
+- [ ] **Must fix 9: a warning is hidden from the type check.** `tests/test_idle_service_keeper.py`, line 50, has `# type: ignore[assignment]`. It is the only one in the repository, and the rule is to never hide anything from a check. Make `FakeKeeper` a subclass of `PosterKeeper` that counts the calls to `notify_change`, or use a real `PosterKeeper` and replace that method with `monkeypatch`. Remove the comment.
+- [ ] **Must fix 10: one unused function is left.** `display_logic.js`, `posterTitle`. Nothing uses it since must fix 4. Remove it.
