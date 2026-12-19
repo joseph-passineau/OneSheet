@@ -268,10 +268,21 @@ Then the owner tries two things with the real TMDB:
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All ten tasks, one commit each on `epic/05-burn-in-and-posters`.
 - **Differences from the plan, and why:**
+  - Task 1 split the listed files with no re-exports. `TitleKey` stayed in `idle.py` because poster selection also uses it; `IdleRotation` imports it.
+  - Task 3 added `tmdb_images.py` for image parsing so `tmdb_parsing.py` stayed under the 300-line limit. `detail` requests ask for `images` and the language without its region. `match_command` prints `Posters: N`.
+  - Task 5 added `wait_for_wake` to `background.py` so `IdleUpdater` and `PosterKeeper` share it instead of duplicating the timeout wait. `PosterStore` also exposes its `folder`.
+  - Task 6 moved protection styling into `display_content.apply_protection`, and shortened `Timing.minute` is passed to `PosterTurns` and `Darkness`.
+  - Task 7 extended `WebOptions` with `poster_folder`, `poster_store`, `image_client` and `display_poster_url`, so tests and the simulator can inject a fake image server or poster store. Display view now carries `shift` and `dimmed`. Poster image failures use the existing TMDB error message. `IdleService` filters idle posters by whether the store has them.
+  - Task 9 added `.hours` styles to `settings.css`, updated the mockup with the dark-screen light-up button, and shared `putSettings` through `settings.js`.
+  - Task 10 added `SimulatorPosterStore` so made-up `.svg` posters come from the simulator's files but count as stored. All simulator runs use a temporary poster folder that is deleted on exit. `--fast` sets `Timing.minute` to one second. `--offline` uses an offline httpx transport for TMDB and a separate offline image client for poster downloads; with `--real-titles` it still asks for the TMDB token as before.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - No real TMDB token or real network was used; poster image downloads, offline failures and other-poster parsing were tested with fakes.
+  - No real browser comparison against the mockup was done here at 390 px or 1080 × 1920; the shift, dimming and fade CSS and the new companion screens were checked by the JavaScript/CSS checks and tests only.
+  - No real Raspberry Pi, Cast player, phone or real terminal run was done.
+  - `uv run python -m tools.check` passed every check. `uv run --isolated --python 3.11 pytest` passed: 708 tests, with one Starlette/httpx deprecation warning.
+- **Questions for the owner:** None.
 
 ## Review
 
