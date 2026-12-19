@@ -18,9 +18,9 @@ A display that can stay on for years. It moves, dims and goes dark to protect th
 ## Before starting
 
 - [x] Epic 04 is reviewed and merged.
-- [ ] The owner has approved this epic, and:
-  - [ ] [0011](../adr/0011-posters-on-the-device.md), keeping posters on the device
-  - [ ] the button "Light up for 30 minutes" in the companion, which isn't in the mockup (tasks 4 and 9)
+- [x] The owner has approved this epic (2026-12-19), and:
+  - [x] [0011](../adr/0011-posters-on-the-device.md), keeping posters on the device
+  - [x] the button "Light up for 30 minutes" in the companion, which isn't in the mockup (tasks 4 and 9)
 
 No new dependency is needed.
 

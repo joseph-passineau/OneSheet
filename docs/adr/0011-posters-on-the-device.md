@@ -1,6 +1,6 @@
 # 0011: keep posters on the device
 
-**Status:** Proposed, 2026-12-19
+**Status:** Accepted, 2026-12-19
 
 ## Context
 

@@ -66,7 +66,7 @@ These lower the risk but don't remove it. All can be changed in settings.
 | Go dark when nothing has played for a while | After 2 hours |
 | Go dark at set hours every night | 11 PM to 7 AM |
 
-The screen always lights up when a title starts, and stays lit until it ends.
+The screen always lights up when a title starts, and stays lit until it ends. While it is dark, the companion can light it up for 30 minutes.
 
 Classic has large bright areas that stay in place, so its card in the theme picker says that modern is the better choice for an OLED screen.
 
