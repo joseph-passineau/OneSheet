@@ -21,6 +21,7 @@ from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
 from onesheet.live_catalog import LiveCatalog
+from onesheet.pin import PinService
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
@@ -36,6 +37,7 @@ from onesheet.web.display_view import DisplaySetup, DisplayView, build_display_v
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
 from onesheet.web.origin import register_origin_middleware
+from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
     HTTP_PORT,
     TEMPLATES_FOLDER,
@@ -111,6 +113,16 @@ def _make_poster_store(
 def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
     for name, value in values.items():
         setattr(app.state, name, value)
+
+
+def _register_routes_and_pin(
+    app: FastAPI,
+    context: Context,
+    pin: PinService,
+    settings_store: SettingsStore,
+) -> None:
+    register_routes(app, context)
+    register_pin_routes(app, pin, settings_store)
 
 
 @dataclass(frozen=True)
@@ -276,5 +288,5 @@ def create_app(
         image_client=image_client,
         presence=presence,
     )
-    register_routes(app, context)
+    _register_routes_and_pin(app, context, PinService(settings_store, clock), settings_store)
     return app

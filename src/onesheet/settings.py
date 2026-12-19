@@ -25,6 +25,7 @@ SCREEN_PAGE = "screen"
 LANGUAGE_PAGE = "language"
 PLAYERS_PAGE = "players"
 SETUP_PAGE = "setup"
+PIN_PAGE = "pin"
 MAX_FOLLOWED_PLAYERS = 100
 
 _LOGGER = logging.getLogger(__name__)
@@ -179,6 +180,15 @@ class SetupSettings(BaseModel):
     done: StrictBool = False
 
 
+class PinSettings(BaseModel):
+    """The saved salt and scrypt hash of the PIN."""
+
+    model_config = ConfigDict(frozen=True)
+
+    salt: str
+    hash: str
+
+
 class Settings(BaseModel):
     """Every page of settings."""
 
@@ -258,3 +268,24 @@ class SettingsStore:
     def save_setup(self, setup: SetupSettings) -> None:
         """Save the whole setup page."""
         self._save_page(SETUP_PAGE, setup)
+
+    def load_pin(self) -> PinSettings | None:
+        """Return the saved PIN hash, or None when there is no PIN."""
+        row = self._connection.execute(
+            "SELECT value FROM settings WHERE page = ?", (PIN_PAGE,)
+        ).fetchone()
+        if row is None or not isinstance(row[0], str):
+            return None
+        try:
+            return PinSettings.model_validate_json(row[0])
+        except (TypeError, ValueError):
+            _LOGGER.warning("The saved PIN could not be read.")
+            return None
+
+    def save_pin(self, pin: PinSettings) -> None:
+        """Save the salted PIN hash."""
+        self._save_page(PIN_PAGE, pin)
+
+    def remove_pin(self) -> None:
+        """Remove the saved PIN."""
+        self._connection.execute("DELETE FROM settings WHERE page = ?", (PIN_PAGE,))

@@ -14,13 +14,18 @@ from fastapi import FastAPI
 
 from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
-from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError
+from onesheet.database import (
+    DatabaseTooNewError,
+    DatabaseUnavailableError,
+    open_database,
+)
 from onesheet.engine import Engine
 from onesheet.live_catalog import LiveCatalog
 from onesheet.log_files import ONESHEET_FOLDER, configure_logging
 from onesheet.output import write_line
 from onesheet.player_source import PlayerSource, Recorder
 from onesheet.runner import Clock, Runner
+from onesheet.settings import SettingsStore
 from onesheet.system_time import local_clock
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
@@ -45,6 +50,7 @@ HOST_OPTIONS: dict[str, Any] = {
     "metavar": "ADDRESS",
     "help": "player address to try when network discovery is blocked",
 }
+PIN_REMOVED_MESSAGE = "The PIN was removed."
 
 _LOGGER = logging.getLogger("onesheet.live")
 
@@ -57,6 +63,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--host", **HOST_OPTIONS)
+    parser.add_argument(
+        "--remove-pin",
+        action="store_true",
+        help="remove the PIN and stop",
+    )
     return parser
 
 
@@ -166,6 +177,21 @@ def _run_live(
         _LOGGER.info("Stopped; logs are in %s", log_path)
 
 
+def _remove_pin(home: Path, stream: TextIO) -> int:
+    path = home / ONESHEET_FOLDER / "onesheet.db"
+    try:
+        connection = open_database(path)
+    except (DatabaseUnavailableError, DatabaseTooNewError) as error:
+        write_line(stream, str(error))
+        return 1
+    try:
+        SettingsStore(connection).remove_pin()
+    finally:
+        connection.close()
+    write_line(stream, PIN_REMOVED_MESSAGE)
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     env: Mapping[str, str] | None = None,
@@ -176,6 +202,8 @@ def main(
     stream = sys.stdout if stdout is None else stdout
     home_folder = Path.home() if home is None else home
     args = build_parser().parse_args(argv)
+    if args.remove_pin:
+        return _remove_pin(home_folder, stream)
     environment = os.environ if env is None else env
     token_store = TokenStore(home_folder / ONESHEET_FOLDER, environment)
     return _run_live(args, token_store, stream, home_folder)
