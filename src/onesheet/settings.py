@@ -83,9 +83,18 @@ class ProtectionSettings(BaseModel):
     night_from: time = time(23, 0)
     night_to: time = time(7, 0)
 
+    @field_validator("night_from", "night_to", mode="before")
+    @classmethod
+    def _not_a_number(cls, value: object) -> object:
+        if isinstance(value, int | float):
+            raise ValueError("Night hours must be a time, not a number.")
+        return value
+
     @field_validator("night_from", "night_to")
     @classmethod
     def _whole_minutes(cls, value: time) -> time:
+        if value.tzinfo is not None:
+            raise ValueError("Night hours must not have a time zone.")
         if value.second != 0 or value.microsecond != 0:
             raise ValueError("Night hours only use hours and minutes.")
         return value

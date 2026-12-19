@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from datetime import timedelta
 from pathlib import Path
 from random import Random
@@ -131,6 +133,9 @@ def test_protection_menu_line_shows_custom_night_hours(tmp_path: Path) -> None:
         ("protection", {**DEFAULT_PROTECTION, "night_from": "23:00", "night_to": "23:00"}),
         ("protection", {**DEFAULT_PROTECTION, "night_from": "25:00"}),
         ("protection", {**DEFAULT_PROTECTION, "night_to": "07:00:30"}),
+        ("protection", {**DEFAULT_PROTECTION, "night_from": "23:00Z"}),
+        ("protection", {**DEFAULT_PROTECTION, "night_from": "23:00+02:00"}),
+        ("protection", {**DEFAULT_PROTECTION, "night_from": 3600}),
     ],
 )
 def test_put_playing_and_protection_refuse_bad_or_missing_values(
@@ -231,3 +236,28 @@ def test_cross_site_changes_are_refused_for_the_new_routes(tmp_path: Path) -> No
     assert playing.status_code == HTTP_FORBIDDEN
     assert protection.status_code == HTTP_FORBIDDEN
     assert light.status_code == HTTP_FORBIDDEN
+
+
+@pytest.mark.parametrize(
+    "night_from",
+    ["23:00Z", "23:00+02:00", 3600],
+)
+def test_a_saved_protection_page_with_a_zone_or_number_time_gives_defaults_and_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, night_from: object
+) -> None:
+    connection = open_database(tmp_path / "onesheet.db")
+    try:
+        value = (
+            '{"shift": false, "dim": "always", "dark_after_minutes": 30, '
+            f'"night": true, "night_from": {json.dumps(night_from)}, "night_to": "07:00"}}'
+        )
+        connection.execute(
+            "INSERT INTO settings (page, value) VALUES (?, ?)", ("protection", value)
+        )
+        with caplog.at_level(logging.WARNING):
+            loaded = SettingsStore(connection).settings
+    finally:
+        connection.close()
+
+    assert loaded.protection == ProtectionSettings()
+    assert "protection settings could not be read" in caplog.text

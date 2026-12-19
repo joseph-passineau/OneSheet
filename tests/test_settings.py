@@ -208,6 +208,10 @@ def test_refused_playing_values(payload: dict[str, object]) -> None:
         {"night_from": "23:00:30"},
         {"night_from": "23:00", "night_to": "23:00"},
         {"night_from": "07:00", "night_to": "07:00"},
+        {"night_from": "23:00Z"},
+        {"night_from": "23:00+02:00"},
+        {"night_from": 3600},
+        {"night_to": "07:00-05:00"},
     ],
 )
 def test_refused_protection_values(payload: dict[str, object]) -> None:
