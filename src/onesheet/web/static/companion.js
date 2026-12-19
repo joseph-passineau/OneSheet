@@ -1,14 +1,18 @@
 /* The companion page: screens, start and live updates. */
 
 import { openContentStream } from "./connection.js";
-import { setAllButtonsDisabled } from "./elements.js";
+import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
 import { createPicker } from "./pick.js";
+import { createPinScreen } from "./pin_screen.js";
 import { createSettingsMenu } from "./settings.js";
+import { createAccessSettingsScreen } from "./settings_access.js";
 import { createIdleSettingsScreen } from "./settings_idle.js";
+import { createPlayersSettingsScreen } from "./settings_players.js";
 import { createPlayingSettingsScreen } from "./settings_playing.js";
 import { createProtectionSettingsScreen } from "./settings_protection.js";
+import { createScreenSettingsScreen } from "./settings_screen.js";
 import { createSetupController } from "./setup.js";
 import { SETUP_SCREEN_IDS, setupScreenId, setupStepForScreen } from "./setup_state.js";
 
@@ -21,6 +25,10 @@ const SCREEN_NAMES = new Set([
   "settings-history",
   "settings-history-clear",
   "settings-protection",
+  "settings-screen",
+  "settings-players",
+  "settings-access",
+  "pin",
   "about",
 ]);
 const DISPLAY_SCREENS = new Set(["now", "search"]);
@@ -79,6 +87,37 @@ const protectionSettings = createProtectionSettingsScreen({
   companion,
   errorElement: companion.querySelector(".protection-error"),
 });
+const screenSettings = createScreenSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".screen-error"),
+});
+const playersSettings = createPlayersSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".players-error"),
+});
+const accessSettings = createAccessSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".access-error"),
+});
+let pendingPinHash = "#settings";
+const pinScreen = createPinScreen({
+  companion,
+  onRequest: () => {
+    window.history.replaceState(null, "", "#pin");
+    showScreen();
+  },
+  onOpened: (hash) => {
+    window.history.replaceState(null, "", hash);
+    showScreen();
+  },
+});
+setUnauthorizedHandler(() => {
+  if (setupActive) return;
+  const current = window.location.hash.slice(1);
+  const target = current && current !== "pin" ? `#${current}` : pendingPinHash;
+  pendingPinHash = target;
+  pinScreen.requestPage(target);
+});
 const historyScreen = createHistoryScreen({
   elements: {
     list: companion.querySelector(".history"),
@@ -111,13 +150,21 @@ function showCurrentTab(id) {
   }
 }
 
+const SCREEN_LOADERS = {
+  settings: settingsMenu,
+  "settings-playing": playingSettings,
+  "settings-idle": idleSettings,
+  "settings-history": historyScreen,
+  "settings-history-clear": historyScreen,
+  "settings-protection": protectionSettings,
+  "settings-screen": screenSettings,
+  "settings-players": playersSettings,
+  "settings-access": accessSettings,
+};
+
 function loadScreenValues(id) {
-  if (id === "settings") void settingsMenu.load();
-  else if (id === "settings-playing") void playingSettings.load();
-  else if (id === "settings-idle") void idleSettings.load();
-  else if (id === "settings-history" || id === "settings-history-clear") {
-    void historyScreen.load();
-  } else if (id === "settings-protection") void protectionSettings.load();
+  const loader = SCREEN_LOADERS[id];
+  if (loader) void loader.load();
 }
 
 function showSetupStep(step) {

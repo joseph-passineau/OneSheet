@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import time
 
 from pydantic import BaseModel
 
 from onesheet.display_format import format_duration_words, format_time_of_day
 from onesheet.history import HistoryTitle
+from onesheet.players import Player, follows_player
 from onesheet.settings import (
     Dimming,
     IdleKind,
@@ -25,6 +27,9 @@ PLAYING_PAGE_TITLE = "When something is playing"
 IDLE_PAGE_TITLE = "When nothing is playing"
 HISTORY_PAGE_TITLE = "History"
 PROTECTION_PAGE_TITLE = "Burn-in protection"
+SCREEN_PAGE_TITLE = "Screen"
+PLAYERS_PAGE_TITLE = "Players"
+ACCESS_PAGE_TITLE = "Language, PIN and TMDB key"
 ABOUT_PAGE_TITLE = "About"
 ABOUT_PAGE_LINE = "Version and credits"
 DARK_LINE = "Screen stays dark"
@@ -38,6 +43,10 @@ NIGHT_DARK_LINE = "dark from {start} to {end}"
 QUIET_DARK_LINE = "dark after {duration}"
 NEVER_DARK_LINE = "never dark"
 CLOCK_FORMAT = "{hour:02d}:{minute:02d}"
+NO_PLAYERS_LINE = "No player found yet"
+FOLLOWING_LINE = "Following {followed} of {total}"
+NO_PIN_LINE = "no PIN"
+PIN_ON_LINE = "PIN on"
 
 _KIND_NAMES = {
     IdleKind.PREVIOUSLY_SHOWN: "Previously shown",
@@ -49,6 +58,16 @@ _LIMIT_NAMES = {
     RatingLimit.PG: "PG",
     RatingLimit.PG13: "PG-13",
     RatingLimit.R: "R",
+}
+_SCREEN_LINES = {
+    Rotation.NONE: "Image not turned",
+    Rotation.RIGHT: "Image turned right",
+    Rotation.LEFT: "Image turned left",
+    Rotation.HALF: "Image upside down",
+}
+_LANGUAGE_NAMES = {
+    PosterLanguage.ENGLISH: "English (Canada)",
+    PosterLanguage.FRENCH: "Fran\u00e7ais (Canada)",
 }
 
 
@@ -90,6 +109,12 @@ class ScreenSettingsView(BaseModel):
     rotation: Rotation
 
 
+class AccessSettingsView(BaseModel):
+    has_pin: bool
+    has_key: bool
+    key_from_environment: bool
+
+
 class SettingsValuesView(BaseModel):
     idle: IdleSettingsView
     playing: PlayingSettingsView
@@ -97,11 +122,22 @@ class SettingsValuesView(BaseModel):
     language: LanguageSettingsView
     players: PlayersSettingsView
     screen: ScreenSettingsView
+    access: AccessSettingsView
 
 
 class SettingsView(BaseModel):
     pages: list[SettingsPageView]
     values: SettingsValuesView
+
+
+@dataclass(frozen=True)
+class SettingsSummary:
+    """State outside the settings pages needed for the menu and access page."""
+
+    players: Sequence[Player] = ()
+    has_pin: bool = False
+    has_key: bool = False
+    key_from_environment: bool = False
 
 
 def _lower_first(text: str) -> str:
@@ -128,6 +164,30 @@ def _playing_line(other_posters: bool, minutes: int) -> str:
     return CHANGE_POSTERS_LINE.format(minutes=minutes)
 
 
+def _players_line(settings: Settings, known: Sequence[Player]) -> str:
+    followed = settings.players.followed
+    known_ids = {player.id for player in known}
+    unseen = (
+        []
+        if followed is None
+        else [identifier for identifier in followed if identifier not in known_ids]
+    )
+    total = len(known) + len(unseen)
+    if total == 0:
+        return NO_PLAYERS_LINE
+    followed_count = sum(
+        1 for player in known if follows_player(player.id, followed, player.cast_type)
+    )
+    followed_count += len(unseen)
+    return FOLLOWING_LINE.format(followed=followed_count, total=total)
+
+
+def _access_line(settings: Settings, has_pin: bool) -> str:
+    language = _LANGUAGE_NAMES[settings.language.posters]
+    pin_line = PIN_ON_LINE if has_pin else NO_PIN_LINE
+    return f"{language}{SEPARATOR}{pin_line}"
+
+
 def _protection_line(protection: ProtectionSettings) -> str:
     shift = SHIFT_ON_LINE if protection.shift else SHIFT_OFF_LINE
     if protection.night:
@@ -146,8 +206,13 @@ def _clock_text(value: time) -> str:
     return CLOCK_FORMAT.format(hour=value.hour, minute=value.minute)
 
 
-def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitle]) -> SettingsView:
+def build_settings_view(
+    settings: Settings,
+    history_titles: Sequence[HistoryTitle],
+    summary: SettingsSummary | None = None,
+) -> SettingsView:
     """Build the settings menu lines and the values of each page."""
+    details = SettingsSummary() if summary is None else summary
     idle = settings.idle
     playing = settings.playing
     protection = settings.protection
@@ -170,6 +235,21 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
             page="protection",
             title=PROTECTION_PAGE_TITLE,
             line=_protection_line(protection),
+        ),
+        SettingsPageView(
+            page="screen",
+            title=SCREEN_PAGE_TITLE,
+            line=_SCREEN_LINES[settings.screen.rotation],
+        ),
+        SettingsPageView(
+            page="players",
+            title=PLAYERS_PAGE_TITLE,
+            line=_players_line(settings, details.players),
+        ),
+        SettingsPageView(
+            page="access",
+            title=ACCESS_PAGE_TITLE,
+            line=_access_line(settings, details.has_pin),
         ),
         SettingsPageView(page="about", title=ABOUT_PAGE_TITLE, line=ABOUT_PAGE_LINE),
     ]
@@ -198,5 +278,10 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
             )
         ),
         screen=ScreenSettingsView(rotation=settings.screen.rotation),
+        access=AccessSettingsView(
+            has_pin=details.has_pin,
+            has_key=details.has_key,
+            key_from_environment=details.key_from_environment,
+        ),
     )
     return SettingsView(pages=pages, values=values)

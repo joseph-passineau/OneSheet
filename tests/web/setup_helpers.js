@@ -25,6 +25,11 @@ export class FakeNode {
     }
   }
 
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+
   remove() {
     if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
   }

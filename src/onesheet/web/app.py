@@ -179,7 +179,7 @@ def create_app(
     )
     if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
         catalog.use(settings.token_store.token, language)
-    presence = CompanionPresence(clock)
+    presence, pin_service = CompanionPresence(clock), PinService(settings_store, clock)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -272,6 +272,7 @@ def create_app(
         catalog=catalog,
         runner=runner,
         token_store=settings.token_store,
+        pin=pin_service,
     )
     context = Context(
         engine=engine,
@@ -288,5 +289,5 @@ def create_app(
         image_client=image_client,
         presence=presence,
     )
-    _register_routes_and_pin(app, context, PinService(settings_store, clock), settings_store)
+    _register_routes_and_pin(app, context, pin_service, settings_store)
     return app

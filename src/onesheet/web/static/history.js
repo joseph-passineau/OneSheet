@@ -1,6 +1,6 @@
 /* The history page: list titles, remove one with undo, and clear all. */
 
-import { createElement, posterNode, responseError, sentence } from "./elements.js";
+import { createElement, ensureOk, posterNode, sentence } from "./elements.js";
 
 export const HISTORY_LOAD_ERROR = "Could not load history. Try again.";
 export const HISTORY_CHANGE_ERROR = "Could not change history. Try again.";
@@ -11,7 +11,7 @@ function lineKey(line) {
 
 async function requestHistory() {
   const response = await fetch("/api/history");
-  if (!response.ok) throw new Error(await responseError(response, HISTORY_LOAD_ERROR));
+  await ensureOk(response, HISTORY_LOAD_ERROR);
   const body = await response.json();
   return body.lines;
 }
@@ -23,9 +23,7 @@ async function sendHistoryChange(path, body) {
     options.body = JSON.stringify(body);
   }
   const response = await fetch(path, options);
-  if (!response.ok) {
-    throw new Error(await responseError(response, HISTORY_CHANGE_ERROR));
-  }
+  await ensureOk(response, HISTORY_CHANGE_ERROR);
   return response;
 }
 

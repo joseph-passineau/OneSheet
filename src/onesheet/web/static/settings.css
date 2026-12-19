@@ -139,7 +139,8 @@
   accent-color: var(--lamp);
 }
 
-.setup-players label span {
+.setup-players label span,
+.players-list label span {
   padding: 0;
   color: var(--text);
   font-size: 17px;

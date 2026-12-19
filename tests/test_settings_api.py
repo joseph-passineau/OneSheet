@@ -36,6 +36,9 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
         "idle",
         "history",
         "protection",
+        "screen",
+        "players",
+        "access",
         "about",
     ]
     assert pages["playing"]["title"] == "When something is playing"
@@ -45,7 +48,19 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
     assert pages["history"]["line"] == "Nothing yet"
     assert pages["protection"]["title"] == "Burn-in protection"
     assert pages["protection"]["line"] == "Image shift on \u00b7 dark from 11 PM to 7 AM"
+    assert pages["screen"]["title"] == "Screen"
+    assert pages["screen"]["line"] == "Image not turned"
+    assert pages["players"]["line"] == "No player found yet"
+    assert pages["access"]["title"] == "Language, PIN and TMDB key"
+    assert pages["access"]["line"] == "English (Canada) \u00b7 no PIN"
     assert pages["about"]["line"] == "Version and credits"
+    assert body["values"]["access"] == {
+        "has_pin": False,
+        "has_key": False,
+        "key_from_environment": False,
+    }
+    assert body["values"]["screen"] == {"rotation": "none"}
+    assert body["values"]["players"] == {"followed": None}
     assert body["values"]["idle"] == {
         "kinds": ["previously-shown", "coming-soon"],
         "rating_limit": "PG",

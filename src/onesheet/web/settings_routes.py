@@ -18,6 +18,7 @@ from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleUpdater
 from onesheet.live_catalog import LiveCatalog
+from onesheet.pin import PinService
 from onesheet.runner import Clock, Runner
 from onesheet.settings import (
     Dimming,
@@ -38,7 +39,11 @@ from onesheet.tmdb import Catalog
 from onesheet.tmdb_parsing import CatalogError
 from onesheet.token_store import TokenStore
 from onesheet.web.history_view import HistoryView, HistoryViewSource, build_history_view
-from onesheet.web.settings_view import SettingsView, build_settings_view
+from onesheet.web.settings_view import (
+    SettingsSummary,
+    SettingsView,
+    build_settings_view,
+)
 from onesheet.web.view_parts import PosterUrl
 
 CANNOT_UNDO_MESSAGE = "This can no longer be undone."
@@ -93,6 +98,7 @@ class SettingsContext:
     catalog: Catalog
     runner: Runner
     token_store: TokenStore | None
+    pin: PinService
 
 
 def _history_changed(context: SettingsContext) -> None:
@@ -203,7 +209,14 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.get("/api/settings")
     async def api_settings() -> SettingsView:
         settings = context.settings_store.settings
-        return build_settings_view(settings, context.history.titles())
+        token_store = context.token_store
+        summary = SettingsSummary(
+            players=context.engine.players.all(),
+            has_pin=context.pin.is_set(),
+            has_key=token_store is not None and token_store.token is not None,
+            key_from_environment=bool(token_store is not None and token_store.from_environment),
+        )
+        return build_settings_view(settings, context.history.titles(), summary)
 
     _register_settings_write_routes(app, context)
     _register_history_routes(app, context)

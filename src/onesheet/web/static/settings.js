@@ -1,13 +1,13 @@
 /* The settings menu and the change controller. */
 
-import { responseError, sentence } from "./elements.js";
+import { ensureOk, sentence } from "./elements.js";
 
 export const SAVE_ERROR = "Could not save the setting. Try again.";
 export const LOAD_ERROR = "Could not load the settings. Try again.";
 
 export async function requestSettings() {
   const response = await fetch("/api/settings");
-  if (!response.ok) throw new Error(await responseError(response, LOAD_ERROR));
+  await ensureOk(response, LOAD_ERROR);
   return response.json();
 }
 
@@ -17,7 +17,7 @@ export async function putSettings(page, values) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(values),
   });
-  if (!response.ok) throw new Error(await responseError(response, SAVE_ERROR));
+  await ensureOk(response, SAVE_ERROR);
   return response;
 }
 

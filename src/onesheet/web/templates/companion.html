@@ -111,6 +111,9 @@
           <li><a href="#settings-idle"><b>When nothing is playing</b><span data-page-line="idle"></span></a></li>
           <li><a href="#settings-history"><b>History</b><span data-page-line="history"></span></a></li>
           <li><a href="#settings-protection"><b>Burn-in protection</b><span data-page-line="protection"></span></a></li>
+          <li><a href="#settings-screen"><b>Screen</b><span data-page-line="screen"></span></a></li>
+          <li><a href="#settings-players"><b>Players</b><span data-page-line="players"></span></a></li>
+          <li><a href="#settings-access"><b>Language, PIN and TMDB key</b><span data-page-line="access"></span></a></li>
           <li><a href="#about"><b>About</b><span data-page-line="about"></span></a></li>
         </ul>
         <p class="error settings-menu-error" role="status" hidden></p>
@@ -232,6 +235,72 @@
         </div>
         <p class="hint">The screen always lights up when a title starts playing, and stays lit until it ends.</p>
         <p class="error protection-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-screen" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>Screen</h1>
+        <p>Choose the one that makes the display upright. It changes right away.</p>
+        <fieldset class="choices">
+          <legend>Image</legend>
+          <label><input class="screen-rotation" type="radio" name="screen-rotation" value="right"> <span><b>Turn right</b>A quarter turn clockwise</span></label>
+          <label><input class="screen-rotation" type="radio" name="screen-rotation" value="left"> <span><b>Turn left</b>A quarter turn counterclockwise</span></label>
+          <label><input class="screen-rotation" type="radio" name="screen-rotation" value="none" checked> <span><b>Don't turn</b>The screen is already upright</span></label>
+          <label><input class="screen-rotation" type="radio" name="screen-rotation" value="half"> <span><b>Upside down</b>A half turn</span></label>
+        </fieldset>
+        <p class="error screen-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-players" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>Players</h1>
+        <p>The display shows what plays on the devices you follow.</p>
+        <fieldset class="choices">
+          <legend>Found on your network</legend>
+          <div class="players-list"></div>
+        </fieldset>
+        <p class="hint players-empty" hidden>No player found yet. Turn on your TV or your Chromecast.</p>
+        <p class="hint">If several play at once, the one that started last is shown.</p>
+        <p class="error players-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-access" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>Language, PIN and TMDB key</h1>
+
+        <h2>Language</h2>
+        <label class="field">Poster language
+          <select class="access-language">
+            <option value="en-CA">English (Canada)</option>
+            <option value="fr-CA">Français (Canada)</option>
+          </select>
+        </label>
+        <p class="error access-language-error" role="status" hidden></p>
+
+        <h2>PIN</h2>
+        <fieldset class="choices">
+          <legend>Protect the settings, including the rating limit and history.</legend>
+          <label><input class="access-pin-on" type="checkbox"> Ask for a PIN to open settings</label>
+        </fieldset>
+        <label class="field access-pin-field" hidden>New PIN, 4 to 6 digits <input class="access-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <button type="button" class="button access-pin-save" hidden>Save the PIN</button>
+        <p class="error access-pin-error" role="status" hidden></p>
+        <p class="hint">Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi.</p>
+
+        <h2>TMDB key</h2>
+        <label class="field access-key-field">Replace the key <input class="access-key" type="password" autocomplete="off" placeholder="A key is saved"></label>
+        <p class="hint access-key-environment" hidden>This key comes from the computer's environment.</p>
+        <button type="button" class="button access-key-save">Check and save the new key</button>
+        <p class="error access-key-error" role="status" hidden></p>
+        <p class="error access-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="pin" hidden>
+        <h1>Enter the PIN</h1>
+        <p>Settings are protected on this display.</p>
+        <label class="field">PIN <input class="pin-input" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <button type="button" class="button button--primary pin-open">Open settings</button>
+        <p class="error pin-error" role="status" hidden></p>
       </section>
 
       <section data-screen="about" hidden>
