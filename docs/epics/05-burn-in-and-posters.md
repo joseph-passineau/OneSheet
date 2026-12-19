@@ -283,6 +283,10 @@ Then the owner tries two things with the real TMDB:
   - No real Raspberry Pi, Cast player, phone or real terminal run was done.
   - `uv run python -m tools.check` passed every check. `uv run --isolated --python 3.11 pytest` passed: 708 tests, with one Starlette/httpx deprecation warning.
 - **Questions for the owner:** None.
+- **Review fixes:** All eight **must fix** items and both suggestions are done in one commit each.
+  - Must fix 1 refuses timezone-aware and numeric night hours. Must fix 2 accumulates poster turn time in capped steps shared with `Darkness` and `PlayCounter`, and resets it when a title starts or stops. Must fix 3 tries unfailed posters before failed ones after the wait, including overdue failed paths. Must fix 4 identifies display posters by kind and TMDB identifier. Must fix 5 keeps the previous screen only when a failed idle poster follows an idle poster; otherwise it applies the notice. Must fix 6 shares the settings page, runner message wrapper, wake notifier and image client transport, and removes the unused poster state code and its tests. Must fix 7 adds a protecting test for every listed behaviour and confirms each fails when that behaviour is broken. Must fix 8 removes the repeated glossary term and sorts the entries.
+  - Suggestion 1 fades the new poster in above the old one and hides the old one at the end. Suggestion 2 ignores temporary folder cleanup errors in the simulator.
+- **Checks after review fixes:** `uv run python -m tools.check` passed every check. `uv run --isolated --python 3.11 pytest` passed: 734 tests, with one Starlette/httpx deprecation warning.
 
 ## Review
 
