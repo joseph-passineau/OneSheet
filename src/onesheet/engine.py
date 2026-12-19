@@ -9,8 +9,9 @@ from typing import Any
 
 from onesheet.cast.entries import Entry, Kind
 from onesheet.display_content import DisplayContent, Timing, build_content
-from onesheet.idle import IdlePoster, IdleRotation, PosterSource
+from onesheet.idle import IdlePoster
 from onesheet.idle_content import dark_content, idle_content, unknown_idle_content
+from onesheet.idle_rotation import IdleRotation, PosterSource
 from onesheet.matching import MatchReason, MatchResult
 from onesheet.now_playing import (
     Choice,

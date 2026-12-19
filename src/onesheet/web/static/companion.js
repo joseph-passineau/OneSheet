@@ -5,7 +5,8 @@ import { setAllButtonsDisabled } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
 import { createPicker } from "./pick.js";
-import { createIdleSettingsScreen, createSettingsMenu } from "./settings.js";
+import { createSettingsMenu } from "./settings.js";
+import { createIdleSettingsScreen } from "./settings_idle.js";
 
 const SCREEN_NAMES = new Set([
   "now",

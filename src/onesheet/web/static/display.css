@@ -66,23 +66,6 @@ body {
   grid-template-rows: var(--marquee-row) var(--poster-height) 1fr;
   justify-items: center;
   height: 100%;
-  animation: pixel-shift 2400s linear infinite; /* 40 minutes */
-}
-
-@keyframes pixel-shift {
-  0%,
-  100% {
-    transform: translate(-6px, -6px);
-  }
-  25% {
-    transform: translate(6px, -6px);
-  }
-  50% {
-    transform: translate(6px, 6px);
-  }
-  75% {
-    transform: translate(-6px, 6px);
-  }
 }
 
 /* Marquee */

@@ -1,0 +1,22 @@
+/* Burn-in protection: image shift and dimming. */
+
+/* Everything moves together, so no edge stays on the same pixels. */
+.case {
+  animation: pixel-shift 2400s linear infinite; /* 40 minutes */
+}
+
+@keyframes pixel-shift {
+  0%,
+  100% {
+    transform: translate(-6px, -6px);
+  }
+  25% {
+    transform: translate(6px, -6px);
+  }
+  50% {
+    transform: translate(6px, 6px);
+  }
+  75% {
+    transform: translate(-6px, 6px);
+  }
+}
