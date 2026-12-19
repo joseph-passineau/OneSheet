@@ -159,7 +159,7 @@ class History:
                     "ON CONFLICT(kind, tmdb_id) DO UPDATE SET removed_at = excluded.removed_at",
                     (kind_text, tmdb_id, when),
                 )
-            self._delete_cached_titles(rows)
+            self._delete_cached_titles()
             self._connection.execute("COMMIT")
         except BaseException:
             self._connection.execute("ROLLBACK")
@@ -179,10 +179,20 @@ class History:
                     listed.add(item)
         return listed
 
-    def _delete_cached_titles(self, titles: list[tuple[str, int]]) -> None:
+    def _delete_cached_titles(self) -> None:
+        history_keys = {
+            (kind_text, int(tmdb_id))
+            for kind_text, tmdb_id in self._connection.execute(
+                "SELECT DISTINCT kind, tmdb_id FROM history"
+            )
+        }
         listed = self._listed_movie_ids()
-        for kind_text, tmdb_id in titles:
-            if kind_text == TitleKind.MOVIE.value and int(tmdb_id) in listed:
+        cached = self._connection.execute("SELECT DISTINCT kind, tmdb_id FROM title_cache")
+        for kind_text, tmdb_id in cached.fetchall():
+            key = (kind_text, int(tmdb_id))
+            if key in history_keys:
+                continue
+            if kind_text == TitleKind.MOVIE.value and key[1] in listed:
                 continue
             self._connection.execute(
                 "DELETE FROM title_cache WHERE kind = ? AND tmdb_id = ?",
@@ -196,16 +206,11 @@ class History:
     ) -> None:
         """Really delete plays hidden for ten minutes or more."""
         threshold = utc_text(now - PURGE_DELAY)
-        rows = self._connection.execute(
-            "SELECT DISTINCT kind, tmdb_id FROM history "
-            "WHERE removed_at IS NOT NULL AND removed_at <= ?",
-            (threshold,),
-        ).fetchall()
         self._connection.execute(
             "DELETE FROM history WHERE removed_at IS NOT NULL AND removed_at <= ?",
             (threshold,),
         )
-        self._delete_cached_titles(rows)
+        self._delete_cached_titles()
         if playing is None:
             self._connection.execute(
                 "DELETE FROM hidden_titles WHERE removed_at <= ?", (threshold,)

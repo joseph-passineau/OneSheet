@@ -113,6 +113,42 @@ def test_clear_deletes_cached_titles_at_once(tmp_path: Path) -> None:
     assert b"Zebra Moonlight" not in path.read_bytes()
 
 
+def test_purge_deletes_a_title_saved_in_the_cache_after_clear(tmp_path: Path) -> None:
+    path = tmp_path / "onesheet.db"
+    connection = open_database(path)
+    try:
+        cache = TitleCache(connection)
+        history = History(connection)
+        title = make_title(LIGHTHOUSE_ID, "Zebra Moonlight", certification="PG")
+        history.save(
+            make_play(
+                "playing",
+                tmdb_id=LIGHTHOUSE_ID,
+                reported_title="Zebra Moonlight",
+                last_shown_at=START + 10 * MINUTE,
+            )
+        )
+        clear_at = START + 11 * MINUTE
+        history.clear(clear_at)
+        cache.save_title(title, "en-CA", START + 12 * MINUTE)
+        cache.save_title(title, "fr-CA", START + 12 * MINUTE)
+        cached_before = cache.get_title(
+            TitleKind.MOVIE, LIGHTHOUSE_ID, "en-CA", START + 12 * MINUTE
+        )
+        history.purge(clear_at + timedelta(minutes=10))
+        title_rows = connection.execute(
+            "SELECT COUNT(*) FROM title_cache WHERE tmdb_id = ?", (LIGHTHOUSE_ID,)
+        ).fetchone()[0]
+        marker_rows = connection.execute("SELECT COUNT(*) FROM hidden_titles").fetchone()[0]
+    finally:
+        connection.close()
+
+    assert cached_before == title
+    assert title_rows == 0
+    assert marker_rows == 0
+    assert b"Zebra Moonlight" not in path.read_bytes()
+
+
 def test_a_title_removed_during_a_long_film_does_not_come_back_when_it_ends(
     tmp_path: Path,
 ) -> None:
