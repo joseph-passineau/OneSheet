@@ -1,6 +1,6 @@
 # OneSheet
 
-Raspberry Pi app that shows the poster of what is playing on a vertical screen. The service, the display, the companion, the simulator, idle posters, history and settings exist. Burn-in protection and setup are next.
+Raspberry Pi app that shows the poster of what is playing on a vertical screen. The service, the display, the companion, the simulator, idle posters, history, settings and burn-in protection exist, and posters are kept on the device. Setup is next.
 
 ## Read first
 

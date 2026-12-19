@@ -1,44 +1,24 @@
-/* The settings menu and the "When nothing is playing" screen. */
+/* The settings menu and the change controller. */
 
 import { responseError, sentence } from "./elements.js";
 
 export const SAVE_ERROR = "Could not save the setting. Try again.";
 export const LOAD_ERROR = "Could not load the settings. Try again.";
-const IDLE_CHANGE_SELECTOR = ".idle-kind, .idle-rating, .idle-time";
 
-async function requestSettings() {
+export async function requestSettings() {
   const response = await fetch("/api/settings");
   if (!response.ok) throw new Error(await responseError(response, LOAD_ERROR));
   return response.json();
 }
 
-async function saveIdleSettings(values) {
-  const response = await fetch("/api/settings/idle", {
+export async function putSettings(page, values) {
+  const response = await fetch(`/api/settings/${page}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(values),
   });
   if (!response.ok) throw new Error(await responseError(response, SAVE_ERROR));
   return response;
-}
-
-export function readIdleSettings(root) {
-  const kinds = [...root.querySelectorAll(".idle-kind")]
-    .filter((input) => input.checked)
-    .map((input) => input.value);
-  return {
-    kinds,
-    rating_limit: root.querySelector(".idle-rating").value,
-    time_per_poster_seconds: Number(root.querySelector(".idle-time").value),
-  };
-}
-
-export function writeIdleSettings(root, values) {
-  for (const input of root.querySelectorAll(".idle-kind")) {
-    input.checked = values.kinds.includes(input.value);
-  }
-  root.querySelector(".idle-rating").value = values.rating_limit;
-  root.querySelector(".idle-time").value = String(values.time_per_poster_seconds);
 }
 
 async function saveResult(save, value) {
@@ -99,6 +79,57 @@ export function createChangeController({ initial, save, apply, onError }) {
   };
 }
 
+async function loadSettingsPage(holder, companion, errorElement, page, write) {
+  errorElement.hidden = true;
+  holder.controller = null;
+  try {
+    const body = await requestSettings();
+    const values = body.values[page];
+    write(companion, values);
+    holder.controller = createChangeController({
+      initial: values,
+      save: (next) => putSettings(page, next),
+      apply: (next) => write(companion, next),
+      onError: (error) => {
+        errorElement.textContent = sentence(error, SAVE_ERROR);
+        errorElement.hidden = false;
+      },
+    });
+  } catch (error) {
+    errorElement.textContent = sentence(error, LOAD_ERROR);
+    errorElement.hidden = false;
+  }
+}
+
+export function createSettingsPage({
+  companion,
+  errorElement,
+  page,
+  selector,
+  read,
+  write,
+  refuse = () => null,
+}) {
+  const holder = { controller: null };
+  function handleChange(event) {
+    if (holder.controller === null || !event.target.matches?.(selector)) return;
+    const next = read(companion);
+    const refusal = refuse(next);
+    if (refusal !== null && refusal !== undefined) {
+      write(companion, holder.controller.values);
+      errorElement.textContent = refusal;
+      errorElement.hidden = false;
+      return;
+    }
+    errorElement.hidden = true;
+    holder.controller.change(next);
+  }
+  companion.addEventListener("change", handleChange);
+  return {
+    load: () => loadSettingsPage(holder, companion, errorElement, page, write),
+  };
+}
+
 function showError(errorElement, error) {
   errorElement.textContent = sentence(error, LOAD_ERROR);
   errorElement.hidden = false;
@@ -118,41 +149,5 @@ export function createSettingsMenu({ companion, errorElement }) {
     }
   }
 
-  return { load };
-}
-
-export function createIdleSettingsScreen({ companion, errorElement }) {
-  let controller = null;
-
-  function showSaveError(error) {
-    errorElement.textContent = sentence(error, SAVE_ERROR);
-    errorElement.hidden = false;
-  }
-
-  async function load() {
-    errorElement.hidden = true;
-    controller = null;
-    try {
-      const body = await requestSettings();
-      const values = body.values.idle;
-      writeIdleSettings(companion, values);
-      controller = createChangeController({
-        initial: values,
-        save: saveIdleSettings,
-        apply: (next) => writeIdleSettings(companion, next),
-        onError: showSaveError,
-      });
-    } catch (error) {
-      showError(errorElement, error);
-    }
-  }
-
-  function handleChange(event) {
-    if (controller === null || !event.target.matches?.(IDLE_CHANGE_SELECTOR)) return;
-    errorElement.hidden = true;
-    controller.change(readIdleSettings(companion));
-  }
-
-  companion.addEventListener("change", handleChange);
   return { load };
 }

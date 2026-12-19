@@ -129,3 +129,25 @@ def test_command_prints_catalog_error_message() -> None:
     output = stdout.getvalue()
     assert "No match: catalog_error" in output
     assert "TMDB returned status 401" in output
+
+
+def test_command_prints_how_many_posters_the_matched_title_has() -> None:
+    title = Title(
+        kind=TitleKind.MOVIE,
+        tmdb_id=10,
+        name="The Last Lighthouse",
+        poster_path="/main.jpg",
+        other_poster_paths=("/a.jpg", "/b.jpg"),
+    )
+
+    class ManyPostersCatalog:
+        def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
+            return [CANDIDATE]
+
+        def details(self, kind: TitleKind, tmdb_id: int) -> Title:
+            return title
+
+    args = match_command.build_parser().parse_args(["The Last Lighthouse"])
+    stdout = io.StringIO()
+    match_command._run(args, ManyPostersCatalog(), stdout)
+    assert "Posters: 3" in stdout.getvalue()

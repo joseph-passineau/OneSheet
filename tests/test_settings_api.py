@@ -31,15 +31,37 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
     assert response.status_code == HTTP_OK
     body = response.json()
     pages = _pages(body)
-    assert [page["page"] for page in body["pages"]] == ["idle", "history", "about"]
+    assert [page["page"] for page in body["pages"]] == [
+        "playing",
+        "idle",
+        "history",
+        "protection",
+        "about",
+    ]
+    assert pages["playing"]["title"] == "When something is playing"
+    assert pages["playing"]["line"] == "Change posters every 10 minutes"
     assert pages["idle"]["title"] == "When nothing is playing"
     assert pages["idle"]["line"] == IDLE_DEFAULT_LINE
     assert pages["history"]["line"] == "Nothing yet"
+    assert pages["protection"]["title"] == "Burn-in protection"
+    assert pages["protection"]["line"] == "Image shift on \u00b7 dark from 11 PM to 7 AM"
     assert pages["about"]["line"] == "Version and credits"
     assert body["values"]["idle"] == {
         "kinds": ["previously-shown", "coming-soon"],
         "rating_limit": "PG",
         "time_per_poster_seconds": 60,
+    }
+    assert body["values"]["playing"] == {
+        "other_posters": True,
+        "minutes_per_poster": 10,
+    }
+    assert body["values"]["protection"] == {
+        "shift": True,
+        "dim": "playing",
+        "dark_after_minutes": 120,
+        "night": True,
+        "night_from": "23:00",
+        "night_to": "07:00",
     }
 
 

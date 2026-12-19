@@ -5,15 +5,20 @@ import { setAllButtonsDisabled } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
 import { createPicker } from "./pick.js";
-import { createIdleSettingsScreen, createSettingsMenu } from "./settings.js";
+import { createSettingsMenu } from "./settings.js";
+import { createIdleSettingsScreen } from "./settings_idle.js";
+import { createPlayingSettingsScreen } from "./settings_playing.js";
+import { createProtectionSettingsScreen } from "./settings_protection.js";
 
 const SCREEN_NAMES = new Set([
   "now",
   "search",
   "settings",
+  "settings-playing",
   "settings-idle",
   "settings-history",
   "settings-history-clear",
+  "settings-protection",
   "about",
 ]);
 const DISPLAY_SCREENS = new Set(["now", "search"]);
@@ -61,6 +66,14 @@ const idleSettings = createIdleSettingsScreen({
   companion,
   errorElement: companion.querySelector(".idle-error"),
 });
+const playingSettings = createPlayingSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".playing-error"),
+});
+const protectionSettings = createProtectionSettingsScreen({
+  companion,
+  errorElement: companion.querySelector(".protection-error"),
+});
 const historyScreen = createHistoryScreen({
   elements: {
     list: companion.querySelector(".history"),
@@ -88,10 +101,11 @@ function showCurrentTab(id) {
 
 function loadScreenValues(id) {
   if (id === "settings") void settingsMenu.load();
+  else if (id === "settings-playing") void playingSettings.load();
   else if (id === "settings-idle") void idleSettings.load();
   else if (id === "settings-history" || id === "settings-history-clear") {
     void historyScreen.load();
-  }
+  } else if (id === "settings-protection") void protectionSettings.load();
 }
 
 function showScreen() {

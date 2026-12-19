@@ -116,7 +116,8 @@ def test_search_keeps_both_names_when_translations_differ() -> None:
 def test_movie_details_parse_runtime_zero_and_theatrical_certification() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == f"{API}/movie/77"
-        assert request.url.params["append_to_response"] == "release_dates"
+        assert request.url.params["append_to_response"] == "release_dates,images"
+        assert request.url.params["include_image_language"] == "fr,null"
         assert request.url.params["language"] == "fr-CA"
         payload = {
             "title": "Le Dernier Phare",
@@ -204,7 +205,8 @@ def test_tv_details_certification_and_no_runtime(
 ) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == f"{API}/tv/55"
-        assert request.url.params["append_to_response"] == "content_ratings"
+        assert request.url.params["append_to_response"] == "content_ratings,images"
+        assert request.url.params["include_image_language"] == "en,null"
         payload: dict[str, Any] = {
             "name": "Hollow Orbit",
             "first_air_date": "2022-02-02",

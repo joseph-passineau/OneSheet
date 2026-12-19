@@ -8,7 +8,8 @@ from random import Random
 import pytest
 from idle_helpers import START, make_poster, make_title
 
-from onesheet.idle import IdlePoster, IdleRotation
+from onesheet.idle import IdlePoster
+from onesheet.idle_rotation import IdleRotation
 from onesheet.settings import IdleKind
 from onesheet.titles import TitleKind
 

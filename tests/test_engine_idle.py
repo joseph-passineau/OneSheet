@@ -5,36 +5,24 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from random import Random
 
-from engine_helpers import media_entry, player_entry, receiver_entry
+from engine_helpers import media_entry, start_unknown
 from idle_helpers import START, make_history, make_poster, make_title, release
 
 from onesheet.display_content import DisplayState, Timing
 from onesheet.engine import Engine
 from onesheet.idle import IdleLists, IdlePoster, idle_posters
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
-from onesheet.settings import IdleKind, IdleSettings
+from onesheet.settings import IdleKind, IdleSettings, Settings
 from onesheet.titles import Title
 
 PREVIOUSLY_SHOWN = IdleKind.PREVIOUSLY_SHOWN
 COMING_SOON = IdleKind.COMING_SOON
 
 
-def _unknown_entries(engine: Engine, at: datetime) -> None:
-    engine.handle(player_entry(at, "Living room TV"))
-    engine.handle(receiver_entry(at, "app-netflix", "Netflix"))
-    engine.handle(
-        media_entry(
-            at,
-            media={"contentId": "netflix-1", "duration": 3600.0},
-            current=10.0,
-        )
-    )
-
-
 def test_unknown_title_without_idle_posters_shows_the_notice() -> None:
     engine = Engine(random_source=Random(1))
-    engine.set_idle({}, IdleSettings(kinds=()))
-    _unknown_entries(engine, START)
+    engine.set_idle({}, Settings(idle=IdleSettings(kinds=())))
+    start_unknown(engine, START)
     engine.state(START)
     state = engine.state(START + timedelta(seconds=10))
 
@@ -53,8 +41,8 @@ def test_unknown_title_with_an_idle_poster_asks_the_question() -> None:
     poster = make_poster(poster_title, PREVIOUSLY_SHOWN)
     engine = Engine(random_source=Random(1))
     settings = IdleSettings.model_validate({"kinds": (PREVIOUSLY_SHOWN,), "rating_limit": "PG"})
-    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, settings)
-    _unknown_entries(engine, START)
+    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, Settings(idle=settings))
+    start_unknown(engine, START)
     engine.state(START)
     state = engine.state(START + timedelta(seconds=10))
 
@@ -134,7 +122,7 @@ def test_after_a_film_the_display_starts_with_a_new_poster() -> None:
         timing=Timing(first_minute=timedelta(0)),
         random_source=Random(1),
     )
-    engine.set_idle(posters, settings)
+    engine.set_idle(posters, Settings(idle=settings))
     before = engine.state(START)
     assert before.content.poster is not None
     picked_at = START + timedelta(seconds=5)
@@ -160,7 +148,7 @@ def test_an_evening_of_idle_posters_question_a_pick_and_back() -> None:
     night = make_title(11, "Night Express", certification="R", poster="/night-express.svg")
     posters, _paper = _evening(settings, night)
     engine = Engine(random_source=Random(7))
-    engine.set_idle(posters, settings)
+    engine.set_idle(posters, Settings(idle=settings))
     assert engine.state(START).content.state is DisplayState.NOTICE
     idle = engine.state(START + timedelta(seconds=60))
     assert idle.content.state is DisplayState.IDLE
@@ -169,7 +157,7 @@ def test_an_evening_of_idle_posters_question_a_pick_and_back() -> None:
     assert idle.content.poster.title == "The Last Lighthouse"
 
     unknown_at = START + timedelta(minutes=2)
-    _unknown_entries(engine, unknown_at)
+    start_unknown(engine, unknown_at)
     engine.state(unknown_at)
     unknown = engine.state(unknown_at + timedelta(seconds=10))
     assert unknown.content.state is DisplayState.IDLE

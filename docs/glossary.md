@@ -10,11 +10,13 @@ Use these words in the docs and the code.
 | **Companion** | The web page opened on a phone to pick titles and change settings. |
 | **Dark screen** | The display showing nothing, to protect the screen or because no idle posters are chosen. |
 | **Diagnostics** | Logs and recent raw device data, kept on the Pi and downloadable from the companion. |
+| **Dimming** | Lowering the brightness of the lit parts around the poster during a film or always. |
 | **Display** | The full-screen page shown on the vertical screen. |
 | **Footer** | The band under the poster: times, rating, runtime, episode. |
 | **History** | Every title that was Now Playing long enough to count, whatever its rating. |
 | **Idle** | The state when no known title is playing. |
 | **Idle poster** | A poster shown while idle: Previously Shown, Coming Soon or Just Released. |
+| **Image shift** | Moving the whole display slowly by a few pixels, so no edge stays on the same pixels. |
 | **Intermission** | The state when the playing title is paused. |
 | **Manual pick** | A title chosen as playing from the companion. |
 | **Marquee** | The lit band above the poster. |
@@ -22,8 +24,10 @@ Use these words in the docs and the code.
 | **Near match** | A TMDB title close to what a player reported, offered in the companion. A person has to choose it. |
 | **Now Playing** | The state when a known title is playing, and that title. |
 | **One sheet** | The film industry's name for a standard theater poster. |
+| **Other posters** | The extra TMDB posters of a playing title, up to five in all, shown in turn during the film. |
 | **Play** | One time a title was Now Playing for at least 10 minutes. Several episodes in a row are one play. |
 | **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |
+| **Poster folder** | The service's copies of the posters the display may show now, in `.onesheet/posters`; anything from TMDB is deleted after 150 days. |
 | **Probe** | The test tool that records what players report. |
 | **Rating level** | The common scale (G, PG, PG-13, R) that certifications are mapped to. |
 | **Rating limit** | The highest rating level allowed for idle posters. |

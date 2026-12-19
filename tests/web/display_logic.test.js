@@ -4,9 +4,6 @@ import { test } from "node:test";
 import {
   allowsPosterFailureNotice,
   createPosterLoader,
-  createPosterState,
-  decidePoster,
-  posterFailureState,
   qrCodeUrl,
   shouldPlayPowerOn,
 } from "../../src/onesheet/web/static/display_logic.js";
@@ -14,7 +11,11 @@ import {
 function view(overrides = {}) {
   return {
     marquee: "Now playing",
-    poster: { url: "https://images.test/original/a.svg", title: "The Last Lighthouse" },
+    poster: {
+      id: "movie:10",
+      url: "https://images.test/original/a.svg",
+      title: "The Last Lighthouse",
+    },
     facts: [["Time left", "47 min"]],
     progress: 64,
     ...overrides,
@@ -44,7 +45,11 @@ test("power-on plays for the first view and when the title or marquee changes", 
 
 test("power-on does not play when only a time or poster address changes", () => {
   const changed = view({
-    poster: { url: "https://images.test/original/b.svg", title: "The Last Lighthouse" },
+    poster: {
+      id: "movie:10",
+      url: "https://images.test/original/b.svg",
+      title: "The Last Lighthouse",
+    },
     facts: [["Time left", "46 min"]],
     progress: 65,
   });
@@ -90,19 +95,6 @@ test("the poster failure notice is only for a playing title", () => {
   assert.equal(allowsPosterFailureNotice({ state: "idle" }), false);
   assert.equal(allowsPosterFailureNotice({ state: "notice" }), false);
   assert.equal(allowsPosterFailureNotice({ state: "dark" }), false);
-});
-
-test("a failed poster keeps the previous poster address and retries later", () => {
-  const a = { url: "https://images.test/original/a.svg", title: "A" };
-  const b = { url: "https://images.test/original/b.svg", title: "B" };
-  const shown = { ...createPosterState(), shownUrl: a.url, pendingUrl: b.url };
-  const failed = posterFailureState(shown, b, 1000);
-  assert.equal(failed.shownUrl, a.url);
-  assert.equal(failed.pendingUrl, null);
-  assert.equal(failed.failedUrl, b.url);
-  assert.equal(failed.failedAt, 1000);
-  assert.equal(decidePoster(failed, b, 1050).action, "failure");
-  assert.equal(decidePoster(failed, b, 61000).action, "load");
 });
 
 test("the QR image address changes whenever the companion address changes", () => {
@@ -151,48 +143,6 @@ test("only the latest poster counts while an older one is still loading", () => 
   assert.deepEqual(loadedTitles, []);
   fakes.images[1].onload();
   assert.deepEqual(loadedTitles, ["second"]);
-});
-
-test("poster decisions keep, wait, load, fail and cancel an old pending load", () => {
-  const a = { url: "https://images.test/original/a.svg", title: "A" };
-  const b = { url: "https://images.test/original/b.svg", title: "B" };
-  const initial = createPosterState();
-  const loadA = decidePoster(initial, a);
-  assert.equal(loadA.action, "load");
-  assert.equal(loadA.state.pendingUrl, a.url);
-
-  const shownA = { ...loadA.state, shownUrl: a.url, pendingUrl: null };
-  const waitA = decidePoster(shownA, a);
-  assert.equal(waitA.action, "keep");
-
-  const loadB = decidePoster(shownA, b);
-  assert.equal(loadB.action, "load");
-  assert.equal(loadB.state.pendingUrl, b.url);
-  assert.equal(decidePoster(loadB.state, b).action, "wait");
-
-  const backToA = decidePoster(loadB.state, a);
-  assert.equal(backToA.action, "keep");
-  assert.equal(backToA.state.shownUrl, a.url);
-  assert.equal(backToA.state.pendingUrl, null);
-
-  const failedB = { ...loadB.state, shownUrl: null, pendingUrl: null, failedUrl: b.url };
-  assert.equal(decidePoster(failedB, b).action, "failure");
-});
-
-test("a failed poster is tried again after sixty seconds while still wanted", () => {
-  const b = { url: "https://images.test/original/b.svg", title: "B" };
-  const failed = {
-    shownUrl: null,
-    pendingUrl: null,
-    failedUrl: b.url,
-    failedAt: 1000,
-  };
-  assert.equal(decidePoster(failed, b, 1000 + 59999).action, "failure");
-  const retry = decidePoster(failed, b, 1000 + 60000);
-  assert.equal(retry.action, "load");
-  assert.equal(retry.state.pendingUrl, b.url);
-  assert.equal(retry.state.failedUrl, null);
-  assert.equal(retry.state.failedAt, null);
 });
 
 test("a poster that cannot load reports failure and stale failures are ignored", () => {

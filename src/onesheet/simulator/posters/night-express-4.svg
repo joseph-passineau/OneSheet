@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#140c18"/>
+  <path d="M0 0h1000v1500H0Z" fill="#1f1226"/>
+  <g stroke="#ffd98a" stroke-width="6" opacity=".75"><path d="M0 520h1000M0 980h1000"/></g>
+  <path d="M130 820h740l-100 230H230Z" fill="#b8402c"/>
+  <path d="M170 780h660l-60 70H230Z" fill="#f5e3c8"/>
+  <g fill="#ffd98a"><rect x="250" y="860" width="90" height="70" rx="10"/><rect x="370" y="860" width="90" height="70" rx="10"/><rect x="490" y="860" width="90" height="70" rx="10"/><rect x="610" y="860" width="90" height="70" rx="10"/></g>
+  <circle cx="300" cy="1090" r="52" fill="#0a050c"/><circle cx="300" cy="1090" r="22" fill="#f5e3c8"/>
+  <circle cx="700" cy="1090" r="52" fill="#0a050c"/><circle cx="700" cy="1090" r="22" fill="#f5e3c8"/>
+  <path d="M500 220c90 90 90 220 0 310-90-90-90-220 0-310Z" fill="#ffd98a" opacity=".9"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#f5e3c8" text-anchor="middle"><text x="500" y="1300" font-size="72" letter-spacing="26">NIGHT</text><text x="500" y="1435" font-size="150" font-weight="700" textLength="840" lengthAdjust="spacingAndGlyphs">EXPRESS</text></g>
+</svg>

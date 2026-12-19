@@ -8,11 +8,10 @@ from enum import StrEnum
 from uuid import uuid4
 
 from onesheet.display_content import Timing
+from onesheet.elapsed import added_time
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback
 from onesheet.playback import PlaybackState
 from onesheet.titles import TitleKind
-
-MAX_ADDED_PER_UPDATE = timedelta(seconds=5)
 
 
 class PlaySource(StrEnum):
@@ -125,13 +124,12 @@ class PlayCounter:
         return (self._active.play.kind, self._active.play.tmdb_id)
 
     def _accumulate(self, active: _ActivePlay, now: datetime) -> None:
-        if active.playing:
-            elapsed = now - active.last_update
-            if elapsed > timedelta(0):
-                active.play = replace(
-                    active.play,
-                    counted=active.play.counted + min(elapsed, MAX_ADDED_PER_UPDATE),
-                )
+        elapsed = added_time(active.last_update, now)
+        if active.playing and elapsed > timedelta(0):
+            active.play = replace(
+                active.play,
+                counted=active.play.counted + elapsed,
+            )
         active.last_update = now
 
     def _threshold_play(self, active: _ActivePlay) -> Play | None:

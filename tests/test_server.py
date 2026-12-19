@@ -83,7 +83,7 @@ async def _stream_change_and_stop(server: Any, base: str, serve_task: asyncio.Ta
         assert pick.status_code == HTTP_NO_CONTENT
         name, data = await _read_event(display_lines)
         assert name == "content"
-        assert data["poster"]["url"] == "https://images.test/original/night-express.svg"
+        assert data["poster"]["url"] == "/posters/night-express.svg"
         companion_name, companion_data = await _read_event(companion_lines)
         assert companion_name == "content"
         assert companion_data["kind"] == "manual"

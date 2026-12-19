@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#101b2c"/>
+  <g fill="#e4d3ac"><circle cx="160" cy="190" r="4"/><circle cx="320" cy="360" r="3"/><circle cx="820" cy="240" r="4"/><circle cx="760" cy="500" r="3"/><circle cx="450" cy="170" r="3"/></g>
+  <g transform="rotate(18 500 610)">
+    <ellipse cx="500" cy="610" rx="520" ry="150" fill="none" stroke="#c8371f" stroke-width="44"/>
+    <circle cx="500" cy="610" r="330" fill="#1b1a1d"/>
+    <circle cx="500" cy="610" r="190" fill="#101b2c"/>
+    <path d="M-20 610a520 150 0 0 0 1040 0" fill="none" stroke="#e4d3ac" stroke-width="28"/>
+  </g>
+  <circle cx="500" cy="610" r="62" fill="#c8371f"/>
+  <circle cx="500" cy="610" r="24" fill="#e4d3ac"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#e4d3ac"><text x="90" y="1230" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">HOLLOW</text><text x="90" y="1390" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">ORBIT</text></g>
+</svg>

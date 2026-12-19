@@ -8,6 +8,7 @@ An epic is a group of ordered tasks that deliver one roadmap milestone. A coding
 | [02: now playing engine](02-now-playing-engine.md) | 2 | Done |
 | [03: screens](03-screens.md) (service, display, companion, simulator, live players) | 2 | Done |
 | [04: idle posters](04-idle-posters.md) (history, rating limit, settings) | 3 | Done |
+| [05: burn-in and posters](05-burn-in-and-posters.md) (dark screen, other posters, posters without internet) | 3 | Done |
 
 ## How an epic runs
 

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback
 from onesheet.playback import Playback
 from onesheet.playing_content import detected_content, manual_content
+from onesheet.settings import Dimming, ProtectionSettings
 from onesheet.titles import Title
 
 NOW_PLAYING_MARQUEE = "Now playing"
@@ -45,6 +46,7 @@ class Timing:
     first_minute: timedelta = timedelta(minutes=1)
     play_minimum: timedelta = timedelta(minutes=10)
     absence_limit: timedelta = timedelta(minutes=30)
+    minute: timedelta = timedelta(minutes=1)
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,25 @@ class DisplayContent:
     message: str | None
     notice: Notice | None
     ask: Ask | None = None
+    shift: bool = True
+    dimmed: bool = False
+    poster_id: str | None = None
+
+
+def title_identifier(title: Title) -> str:
+    """Return the display's stable identifier for a title."""
+    return f"{title.kind.value}:{title.tmdb_id}"
+
+
+KNOWN_PLAYING_STATES = frozenset({DisplayState.NOW_PLAYING, DisplayState.INTERMISSION})
+
+
+def apply_protection(content: DisplayContent, protection: ProtectionSettings) -> DisplayContent:
+    """Set the shift and dimming of a screen from the protection settings."""
+    dimmed = protection.dim is Dimming.ALWAYS or (
+        protection.dim is Dimming.PLAYING and content.state in KNOWN_PLAYING_STATES
+    )
+    return replace(content, shift=protection.shift, dimmed=dimmed)
 
 
 def _poster_and_notice(title: Title) -> tuple[Poster | None, Notice | None]:
@@ -108,6 +129,7 @@ def _known_content(
         progress=progress,
         message=message,
         notice=notice,
+        poster_id=title_identifier(title) if poster is not None else None,
     )
 
 
@@ -149,12 +171,27 @@ def _nothing_content() -> DisplayContent:
     )
 
 
-def build_content(choice: Choice, now: datetime) -> DisplayContent:
+def build_content(
+    choice: Choice,
+    now: datetime,
+    poster_path: str | None = None,
+) -> DisplayContent:
     """Build the screen content for the current choice."""
+
+    def make_content(
+        state: str,
+        title: Title,
+        facts: list[tuple[str, str]],
+        progress: int | None,
+        message: str | None,
+    ) -> DisplayContent:
+        chosen = title if poster_path is None else replace(title, poster_path=poster_path)
+        return _make_playing_content(state, chosen, facts, progress, message)
+
     if isinstance(choice, ManualPick):
-        return manual_content(choice, now, _make_playing_content)
+        return manual_content(choice, now, make_content)
     if isinstance(choice, MatchedPlayback):
         if choice.title is None:
             return _unknown_content(choice.playback)
-        return detected_content(choice, now, _make_playing_content)
+        return detected_content(choice, now, make_content)
     return _nothing_content()

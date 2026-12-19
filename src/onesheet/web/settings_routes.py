@@ -3,23 +3,27 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import time
 from http import HTTPStatus
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
-from onesheet.engine import Engine, EngineState
 from onesheet.history import History
-from onesheet.idle import IdleLists, idle_posters
 from onesheet.idle_updater import IdleUpdater
-from onesheet.play_counter import Play, PlayCounter
-from onesheet.runner import Clock, Runner
-from onesheet.settings import IdleKind, IdleSettings, RatingLimit, SettingsStore
+from onesheet.runner import Clock
+from onesheet.settings import (
+    Dimming,
+    IdleKind,
+    IdleSettings,
+    PlayingSettings,
+    ProtectionSettings,
+    RatingLimit,
+    SettingsStore,
+)
 from onesheet.title_cache import TitleCache
 from onesheet.titles import TitleKind
 from onesheet.web.settings_view import (
@@ -37,74 +41,24 @@ MAX_TMDB_ID = 2_147_483_647
 _LOGGER = logging.getLogger(__name__)
 
 
-class IdleService:
-    """Connect the idle updater, history hook and engine's idle posters."""
-
-    def __init__(
-        self,
-        engine: Engine,
-        history: History,
-        settings_store: SettingsStore,
-        clock: Clock,
-    ) -> None:
-        self.engine = engine
-        self.history = history
-        self.settings_store = settings_store
-        self.clock = clock
-        self.play_counter: PlayCounter | None = None
-        self.runner: Runner | None = None
-        self.updater: IdleUpdater | None = None
-        self._applied_date: date | None = None
-        self._pending_plays: list[Play] = []
-
-    def apply(self, lists: IdleLists) -> None:
-        now = self.clock()
-        idle_settings = self.settings_store.settings.idle
-        posters = idle_posters(idle_settings, self.history.titles(), lists, now)
-        self.engine.set_idle(posters, idle_settings)
-        self._applied_date = now.date()
-        if self.runner is not None:
-            self.runner.notify_change()
-
-    def refresh(self) -> None:
-        if self.updater is None:
-            return
-        try:
-            self.apply(self.updater.current_lists())
-        except sqlite3.OperationalError as error:
-            _LOGGER.warning("Could not refresh idle posters from the database: %s", error)
-
-    def _save_pending_plays(self) -> bool:
-        while self._pending_plays:
-            play = self._pending_plays[0]
-            try:
-                self.history.save(play)
-            except sqlite3.OperationalError as error:
-                _LOGGER.warning("Could not save a play; will try again later: %s", error)
-                return False
-            _LOGGER.info("Saved play %r", play)
-            self._pending_plays.pop(0)
-        return True
-
-    def on_state(self, state: EngineState, now: datetime) -> None:
-        if self.updater is not None and self._applied_date != now.date():
-            self.refresh()
-        if self.play_counter is None:
-            return
-        play = self.play_counter.update(state.choice, now, player_name=state.player_name)
-        if play is not None:
-            self._pending_plays.append(play)
-        if not self._pending_plays or not self._save_pending_plays():
-            return
-        self.refresh()
-        if self.updater is not None:
-            self.updater.notify_change()
-
-
 class IdleSettingsRequest(IdleSettings):
     kinds: tuple[IdleKind, ...] = Field(...)
     rating_limit: RatingLimit = Field(...)
     time_per_poster_seconds: Literal[30, 60, 300, 900] = Field(...)
+
+
+class PlayingSettingsRequest(PlayingSettings):
+    other_posters: StrictBool = Field(...)
+    minutes_per_poster: Literal[5, 10, 20, 30] = Field(...)
+
+
+class ProtectionSettingsRequest(ProtectionSettings):
+    shift: StrictBool = Field(...)
+    dim: Dimming = Field(...)
+    dark_after_minutes: Literal[30, 120, 360] | None = Field(...)
+    night: StrictBool = Field(...)
+    night_from: time = Field(...)
+    night_to: time = Field(...)
 
 
 class HistoryTitleRequest(BaseModel):
@@ -129,16 +83,7 @@ def _history_changed(context: SettingsContext) -> None:
     context.updater.notify_change()
 
 
-def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
-    """Register the settings and history API routes."""
-    app.state.settings_store = context.settings_store
-    app.state.history = context.history
-
-    @app.get("/api/settings")
-    async def api_settings() -> SettingsView:
-        settings = context.settings_store.settings
-        return build_settings_view(settings, context.history.titles())
-
+def _register_settings_write_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.put("/api/settings/idle", status_code=HTTPStatus.NO_CONTENT)
     async def api_put_idle(body: IdleSettingsRequest) -> Response:
         idle = IdleSettings.model_validate(body.model_dump())
@@ -148,6 +93,24 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
         context.updater.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+    @app.put("/api/settings/playing", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_playing(body: PlayingSettingsRequest) -> Response:
+        playing = PlayingSettings.model_validate(body.model_dump())
+        context.settings_store.save_playing(playing)
+        _LOGGER.info("Settings changed: playing=%r", playing)
+        context.refresh_idle()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.put("/api/settings/protection", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_protection(body: ProtectionSettingsRequest) -> Response:
+        protection = ProtectionSettings.model_validate(body.model_dump())
+        context.settings_store.save_protection(protection)
+        _LOGGER.info("Settings changed: protection=%r", protection)
+        context.refresh_idle()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def _register_history_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.get("/api/history")
     async def api_history() -> HistoryView:
         settings = context.settings_store.settings
@@ -178,3 +141,17 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
         context.history.clear(context.clock())
         _history_changed(context)
         return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
+    """Register the settings and history API routes."""
+    app.state.settings_store = context.settings_store
+    app.state.history = context.history
+
+    @app.get("/api/settings")
+    async def api_settings() -> SettingsView:
+        settings = context.settings_store.settings
+        return build_settings_view(settings, context.history.titles())
+
+    _register_settings_write_routes(app, context)
+    _register_history_routes(app, context)

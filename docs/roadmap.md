@@ -24,7 +24,7 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 [Epic 04](epics/04-idle-posters.md): history, Coming Soon, Just Released, the question under them when the playing title is unknown, and the rating limit, with their settings pages.
 
-Epic 05, not written yet: burn-in protection, the other posters of a playing title, and posters kept for when the internet is down, with their settings pages.
+[Epic 05](epics/05-burn-in-and-posters.md): burn-in protection, the other posters of a playing title, and posters kept for when the internet is down, with their settings pages.
 
 **Done when** no idle poster exceeds the limit, history survives a reboot, and a removed title stays removed unless it is played again.
 

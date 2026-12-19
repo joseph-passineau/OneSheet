@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from onesheet.display_content import DisplayState
+from onesheet.display_content import DisplayContent, DisplayState
 from onesheet.display_content import Notice as ContentNotice
 from onesheet.engine import EngineState
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
@@ -21,6 +21,7 @@ NO_NETWORK_MESSAGE = "Trying again every few seconds"
 
 
 class DisplayPoster(BaseModel):
+    id: str
     url: str
     title: str
 
@@ -51,6 +52,8 @@ class DisplayView(BaseModel):
     ask: DisplayAsk | None = None
     companion_address: str | None
     show_code: bool
+    shift: bool = True
+    dimmed: bool = False
 
 
 def _notice_from_content(notice: ContentNotice, companion_address: str | None) -> DisplayNotice:
@@ -65,7 +68,7 @@ def _notice_from_content(notice: ContentNotice, companion_address: str | None) -
     return DisplayNotice(heading=notice.heading, lines=lines)
 
 
-def _no_network_view() -> DisplayView:
+def _no_network_view(content: DisplayContent) -> DisplayView:
     return DisplayView(
         state=DisplayState.NOTICE,
         marquee=NO_NETWORK_MARQUEE,
@@ -79,6 +82,8 @@ def _no_network_view() -> DisplayView:
         ),
         companion_address=None,
         show_code=False,
+        shift=content.shift,
+        dimmed=content.dimmed,
     )
 
 
@@ -90,10 +95,11 @@ def build_display_view(
     """Build the display view, replacing a code notice when there is no address."""
     content = state.content
     if content.notice is not None and content.notice.show_code and companion_address is None:
-        return _no_network_view()
+        return _no_network_view(content)
     poster = None
     if content.poster is not None:
         poster = DisplayPoster(
+            id=content.poster_id or "",
             url=poster_url(content.poster.path, DISPLAY_POSTER_SIZE),
             title=content.poster.title,
         )
@@ -121,4 +127,6 @@ def build_display_view(
         ask=ask,
         companion_address=companion_address,
         show_code=show_code,
+        shift=content.shift,
+        dimmed=content.dimmed,
     )

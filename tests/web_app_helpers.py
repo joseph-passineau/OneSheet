@@ -35,7 +35,10 @@ def seed_cached_history(tmp_path: Path) -> Title:
     """Write one cached, allowed history title to the test database."""
     path = tmp_path / "onesheet.db"
     connection = open_database(path)
-    title = make_title(10, "The Last Lighthouse", certification="PG")
+    title = make_title(10, "The Last Lighthouse", certification="PG", poster="/lighthouse.jpg")
+    poster_folder = tmp_path / "posters"
+    poster_folder.mkdir()
+    (poster_folder / "lighthouse.jpg").write_bytes(b"lighthouse")
     TitleCache(connection).save_title(title, "en-CA", START)
     History(connection).save(make_play("play", tmdb_id=10, last_shown_at=START))
     connection.close()

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#e4d3ac"/>
+  <circle cx="500" cy="560" r="360" fill="#c8371f" opacity=".16"/>
+  <g transform="rotate(-16 500 560)">
+    <circle cx="500" cy="560" r="280" fill="#1b1a1d"/>
+    <circle cx="500" cy="560" r="160" fill="#e4d3ac"/>
+    <circle cx="500" cy="560" r="64" fill="#c8371f"/>
+    <ellipse cx="500" cy="560" rx="470" ry="96" fill="none" stroke="#1b1a1d" stroke-width="34"/>
+    <circle cx="940" cy="560" r="34" fill="#c8371f"/>
+  </g>
+  <path d="M0 1120q125-60 250 0t250 0 250 0 250 0V1500H0Z" fill="#c8371f" opacity=".2"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#1b1a1d"><text x="90" y="1260" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">HOLLOW</text><text x="90" y="1410" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">ORBIT</text></g>
+</svg>

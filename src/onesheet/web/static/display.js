@@ -2,12 +2,10 @@
 
 import { openContentStream } from "./connection.js";
 import {
-  allowsPosterFailureNotice,
+  createDisplayController,
   createPosterLoader,
-  createPosterState,
-  decidePoster,
-  POSTER_RETRY_MS,
-  posterFailureState,
+  displayFlags,
+  POSTER_FADE_MS,
   qrCodeUrl,
   shouldPlayPowerOn,
 } from "./display_logic.js";
@@ -20,7 +18,9 @@ const display = document.querySelector(".display");
 const screenArea = document.querySelector(".screen");
 const marqueeLine = display.querySelector(".marquee__line");
 const marqueeText = display.querySelector(".marquee__text");
-const posterElement = display.querySelector(".poster");
+const posterStack = display.querySelector(".poster-stack");
+const posterFront = display.querySelector(".poster--front");
+const posterBack = display.querySelector(".poster--back");
 const noticeElement = display.querySelector(".notice");
 const noticeHeading = display.querySelector(".notice__heading");
 const noticeQr = display.querySelector(".notice__qr");
@@ -35,9 +35,9 @@ const askQuestion = display.querySelector(".ask__question");
 const askDetail = display.querySelector(".ask__detail");
 
 let previousView = null;
-let currentView = null;
-let posterState = createPosterState();
-let retryTimerId = null;
+let activePoster = posterFront;
+let inactivePoster = posterBack;
+let fadeTimerId = null;
 const posterLoader = createPosterLoader(() => new Image());
 
 function createElement(tag, text) {
@@ -86,7 +86,7 @@ function createNoticeLine(line) {
 
 function renderNotice(view) {
   const notice = view.notice;
-  if (notice === null) {
+  if (notice === null || notice === undefined) {
     noticeElement.hidden = true;
     return;
   }
@@ -97,114 +97,69 @@ function renderNotice(view) {
   noticeElement.hidden = false;
 }
 
+function clearFadeTimer() {
+  if (fadeTimerId !== null) {
+    window.clearTimeout(fadeTimerId);
+    fadeTimerId = null;
+  }
+}
+
+function hidePoster() {
+  clearFadeTimer();
+  posterStack.classList.remove("is-fading");
+  posterStack.hidden = true;
+  activePoster.hidden = true;
+  inactivePoster.hidden = true;
+}
+
 function showPoster(poster) {
-  posterElement.src = poster.url;
-  posterElement.alt = poster.title;
-  posterElement.hidden = false;
+  clearFadeTimer();
+  posterStack.classList.remove("is-fading");
+  activePoster.src = poster.url;
+  activePoster.alt = poster.title;
+  activePoster.style.opacity = "1";
+  activePoster.style.zIndex = "1";
+  activePoster.hidden = false;
+  inactivePoster.hidden = true;
+  inactivePoster.style.opacity = "0";
+  posterStack.hidden = false;
   noticeElement.hidden = true;
 }
 
-function showAsk(view) {
-  if (view.ask === null || view.ask === undefined) {
-    askElement.hidden = true;
-    return;
-  }
-  askQuestion.textContent = view.ask.question;
-  askDetail.textContent = view.ask.detail;
-  askQr.src = qrCodeUrl(view.companion_address);
-  askElement.hidden = false;
+function fadeToPoster(poster) {
+  clearFadeTimer();
+  const outgoing = activePoster;
+  const incoming = inactivePoster;
+  posterStack.classList.remove("is-fading");
+  incoming.src = poster.url;
+  incoming.alt = poster.title;
+  incoming.style.opacity = "0";
+  incoming.style.zIndex = "2";
+  outgoing.style.zIndex = "1";
+  incoming.hidden = false;
+  outgoing.hidden = false;
+  posterStack.hidden = false;
+  noticeElement.hidden = true;
+  void incoming.offsetWidth;
+  posterStack.classList.add("is-fading");
+  incoming.style.opacity = "1";
+  activePoster = incoming;
+  inactivePoster = outgoing;
+  fadeTimerId = window.setTimeout(() => {
+    fadeTimerId = null;
+    posterStack.classList.remove("is-fading");
+    activePoster.style.opacity = "1";
+    inactivePoster.hidden = true;
+    inactivePoster.style.opacity = "0";
+  }, POSTER_FADE_MS);
 }
 
 function showPosterFailure(title) {
-  posterElement.hidden = true;
+  hidePoster();
   noticeHeading.textContent = title;
   noticeQr.hidden = true;
   noticeLines.replaceChildren();
   noticeElement.hidden = false;
-}
-
-function clearPosterRetry() {
-  if (retryTimerId !== null) {
-    window.clearTimeout(retryTimerId);
-    retryTimerId = null;
-  }
-}
-
-function retryPoster(url) {
-  const view = currentView;
-  if (view === null || view.poster === null || view.poster.url !== url) return;
-  const decision = decidePoster(posterState, view.poster, Date.now());
-  if (decision.action === "load") {
-    posterState = decision.state;
-    startPosterLoad(view.poster);
-  } else if (decision.action === "failure") {
-    schedulePosterRetry(url);
-  }
-}
-
-function schedulePosterRetry(url) {
-  clearPosterRetry();
-  retryTimerId = window.setTimeout(() => {
-    retryTimerId = null;
-    retryPoster(url);
-  }, POSTER_RETRY_MS);
-}
-
-function startPosterLoad(poster) {
-  posterLoader.load(poster, {
-    onLoaded() {
-      clearPosterRetry();
-      posterState = {
-        ...posterState,
-        shownUrl: poster.url,
-        pendingUrl: null,
-        failedUrl: null,
-        failedAt: null,
-      };
-      showPoster(poster);
-    },
-    onFailed() {
-      posterState = posterFailureState(posterState, poster);
-      if (allowsPosterFailureNotice(currentView)) {
-        showPosterFailure(poster.title);
-      }
-      schedulePosterRetry(poster.url);
-    },
-  });
-}
-
-function handlePosterFailure(poster) {
-  if (allowsPosterFailureNotice(currentView)) showPosterFailure(poster.title);
-  if (retryTimerId === null) schedulePosterRetry(poster.url);
-}
-
-function renderPoster(view) {
-  if (view.poster === null) {
-    clearPosterRetry();
-    posterLoader.invalidate();
-    posterState = createPosterState();
-    posterElement.hidden = true;
-    renderNotice(view);
-    return;
-  }
-  const poster = view.poster;
-  const decision = decidePoster(posterState, poster);
-  if (decision.action === "keep") {
-    clearPosterRetry();
-    if (posterState.pendingUrl !== null) posterLoader.invalidate();
-    posterState = decision.state;
-    posterElement.hidden = false;
-    noticeElement.hidden = true;
-    return;
-  }
-  if (decision.action === "wait") return;
-  if (decision.action === "failure") {
-    handlePosterFailure(poster);
-    return;
-  }
-  clearPosterRetry();
-  posterState = decision.state;
-  startPosterLoad(poster);
 }
 
 function renderFooter(view) {
@@ -219,25 +174,70 @@ function renderFooter(view) {
   showAsk(view);
 }
 
+function showAsk(view) {
+  if (view.ask === null || view.ask === undefined) {
+    askElement.hidden = true;
+    return;
+  }
+  askQuestion.textContent = view.ask.question;
+  askDetail.textContent = view.ask.detail;
+  askQr.src = qrCodeUrl(view.companion_address);
+  askElement.hidden = false;
+}
+
 function replayPowerOn() {
   display.classList.remove("is-powering-on");
   void display.offsetWidth;
   display.classList.add("is-powering-on");
 }
 
-function applyView(view) {
-  currentView = view;
+function updateDisplayState(view) {
   display.dataset.state = view.state;
+  const flags = displayFlags(view);
+  display.classList.toggle("is-dimmed", flags.dimmed);
+  display.classList.toggle("is-shift-off", !flags.shift);
   renderMarquee(view.marquee);
-  renderPoster(view);
   renderFooter(view);
+}
+
+function finishApply(view, previous) {
   if (view.state === "dark") {
     display.classList.remove("is-powering-on");
-  } else if (shouldPlayPowerOn(previousView, view)) {
+  } else if (shouldPlayPowerOn(previous, view)) {
     replayPowerOn();
   }
   previousView = view;
 }
+
+function applyView(view, { keepPoster }) {
+  const previous = previousView;
+  updateDisplayState(view);
+  if (!keepPoster) {
+    if (view.poster !== null && view.poster !== undefined) {
+      showPoster(view.poster);
+    } else {
+      hidePoster();
+      renderNotice(view);
+    }
+  }
+  finishApply(view, previous);
+}
+
+function applyFailure(view) {
+  const previous = previousView;
+  updateDisplayState(view);
+  showPosterFailure(view.poster.title);
+  finishApply(view, previous);
+}
+
+const controller = createDisplayController({
+  loader: posterLoader,
+  schedule: (callback, delay) => window.setTimeout(callback, delay),
+  cancel: (id) => window.clearTimeout(id),
+  onApply: applyView,
+  onFade: (view) => fadeToPoster(view.poster),
+  onFailure: applyFailure,
+});
 
 function fitWhenFontLoads() {
   if (typeof document.fonts === "undefined") return;
@@ -250,6 +250,6 @@ fitWhenFontLoads();
 fitDisplay();
 openContentStream({
   createSource: () => new EventSource("/events/display"),
-  onView: applyView,
+  onView: (view) => controller.accept(view),
   schedule: (callback, delay) => window.setTimeout(callback, delay),
 });

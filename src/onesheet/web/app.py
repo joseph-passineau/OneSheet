@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import sqlite3
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
-from contextlib import asynccontextmanager
+import tempfile
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from functools import partial
 from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
+import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -25,14 +24,18 @@ from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
 from onesheet.play_counter import PlayCounter
+from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
+from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
-from onesheet.settings import SettingsStore
+from onesheet.settings import Settings, SettingsStore
 from onesheet.title_cache import TitleCache
-from onesheet.tmdb import POSTER_LANGUAGE, Catalog
+from onesheet.tmdb import POSTER_LANGUAGE, Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker
 from onesheet.web.companion_view import CompanionView, build_companion_view
 from onesheet.web.display_view import DisplayView, build_display_view
+from onesheet.web.idle_service import IdleService
+from onesheet.web.lifespan import lifespan
 from onesheet.web.routes import (
     HTTP_PORT,
     TEMPLATES_FOLDER,
@@ -40,12 +43,11 @@ from onesheet.web.routes import (
     companion_address,
     register_routes,
 )
-from onesheet.web.settings_routes import IdleService, SettingsContext
+from onesheet.web.settings_routes import SettingsContext
 from onesheet.web.view_parts import PosterUrl
 
 STATIC_FOLDER = Path(__file__).parent / "static"
 SAFE_METHODS = frozenset({"GET", "HEAD"})
-HISTORY_PURGE_INTERVAL_SECONDS = 60.0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,6 +63,23 @@ class WebOptions:
     database_path: Path | None = None
     timing: Timing = Timing()
     poster_language: str = POSTER_LANGUAGE
+    poster_folder: Path | None = None
+    poster_store: PosterStore | None = None
+    image_client: httpx.Client | None = None
+    display_poster_url: PosterUrl | None = None
+
+
+def service_poster_url(path: str, _size: str) -> str:
+    """Serve display posters from this service's poster folder."""
+    return f"/posters{path}" if path.startswith("/") else f"/posters/{path}"
+
+
+def _safe_settings(store: SettingsStore) -> Settings:
+    try:
+        return store.settings
+    except sqlite3.OperationalError as error:
+        _LOGGER.warning("Could not read the settings for a view: %s", error)
+        return Settings()
 
 
 def _package_version() -> str:
@@ -95,83 +114,22 @@ def _same_host_and_port(origin: str, host: str | None) -> bool:
     return origin_port == host_port
 
 
-def _report_runner_done(app: FastAPI, task: asyncio.Task[None]) -> None:
-    if task.cancelled():
-        return
-    error = task.exception()
-    if error is None:
-        return
-    app.state.runner_failure = error
-    callback: Callable[[BaseException], None] | None = getattr(app.state, "on_runner_failure", None)
-    if callback is not None:
-        callback(error)
-
-
-async def _run_updater(updater: IdleUpdater) -> None:
-    try:
-        await updater.run()
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        _LOGGER.exception("The idle updater failed")
-        raise
-
-
-async def _purge_history_loop(history: History, clock: Clock, play_counter: PlayCounter) -> None:
-    while True:
-        await asyncio.sleep(HISTORY_PURGE_INTERVAL_SECONDS)
-        try:
-            history.purge(clock(), play_counter.current_title)
-        except sqlite3.OperationalError as error:
-            _LOGGER.warning("Could not purge the history: %s", error)
-
-
-async def _run_purge(history: History, clock: Clock, play_counter: PlayCounter) -> None:
-    try:
-        await _purge_history_loop(history, clock, play_counter)
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        _LOGGER.exception("The history purge failed")
-        raise
-
-
-@asynccontextmanager
-async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    tracker: AddressTracker = app.state.address_tracker
-    runner: Runner = app.state.runner
-    updater: IdleUpdater = app.state.updater
-    history: History = app.state.history
-    clock: Clock = app.state.clock
-    play_counter: PlayCounter = app.state.play_counter
-    connection: sqlite3.Connection = app.state.database
-    tracker.refresh()
-    history.purge(clock(), play_counter.current_title)
-    tracker_task = asyncio.create_task(tracker.run())
-    runner_task = asyncio.create_task(runner.run())
-    updater_task = asyncio.create_task(_run_updater(updater))
-    purge_task = asyncio.create_task(_run_purge(history, clock, play_counter))
-    for task in (runner_task, updater_task, purge_task):
-        task.add_done_callback(partial(_report_runner_done, app))
-    try:
-        yield
-    finally:
-        await _stop_tasks((runner_task, updater_task, tracker_task, purge_task))
-        runner.close_feeds()
-        try:
-            play = play_counter.finish(clock())
-            if play is not None:
-                history.save(play)
-                _LOGGER.info("Saved play %r", play)
-            history.purge(clock(), play_counter.current_title)
-        finally:
-            connection.close()
-
-
-async def _stop_tasks(tasks: Sequence[asyncio.Task[None]]) -> None:
-    for task in tasks:
-        task.cancel()
-    await asyncio.gather(*tasks, return_exceptions=True)
+def _make_poster_store(
+    settings: WebOptions,
+) -> tuple[PosterStore, httpx.Client, bool, PosterUrl]:
+    if settings.poster_store is not None:
+        store = settings.poster_store
+    else:
+        if settings.poster_folder is not None:
+            poster_folder = settings.poster_folder
+        elif settings.database_path is not None:
+            poster_folder = settings.database_path.parent / "posters"
+        else:
+            poster_folder = Path(tempfile.mkdtemp(prefix="onesheet-posters-"))
+        store = PosterStore(poster_folder)
+    client = settings.image_client if settings.image_client is not None else create_image_client()
+    display_url = settings.display_poster_url or service_poster_url
+    return store, client, settings.image_client is None, display_url
 
 
 def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
@@ -179,12 +137,18 @@ def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
         setattr(app.state, name, value)
 
 
-def _make_view_builder(poster_url: PosterUrl, tracker: AddressTracker, port: int) -> Any:
+def _make_view_builder(
+    display_poster_url: PosterUrl,
+    companion_poster_url: PosterUrl,
+    tracker: AddressTracker,
+    port: int,
+    settings_store: SettingsStore,
+) -> Any:
     def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
         address = companion_address(tracker, port)
         return (
-            build_display_view(state, poster_url, address),
-            build_companion_view(state, poster_url),
+            build_display_view(state, display_poster_url, address),
+            build_companion_view(state, companion_poster_url, _safe_settings(settings_store)),
         )
 
     return build_views
@@ -222,8 +186,10 @@ def create_app(
     history = History(connection)
     cache = TitleCache(connection)
     play_counter = PlayCounter(settings.timing)
+    poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
     idle.play_counter = play_counter
+    idle.poster_store = poster_store
     updater = IdleUpdater(
         catalog,
         cache,
@@ -236,12 +202,29 @@ def create_app(
         ),
     )
     idle.updater = updater
+    keeper = PosterKeeper(
+        poster_store,
+        image_client,
+        clock,
+        PosterKeeperConfig(
+            playing=lambda: idle.playing_title,
+            idle=lambda: idle.posters,
+            on_poster=idle.poster_arrived,
+        ),
+    )
+    idle.poster_keeper = keeper
     runner = Runner(
         engine,
         catalog,
         clock,
         RunnerOptions(
-            view_builder=_make_view_builder(poster_url, tracker, settings.port),
+            view_builder=_make_view_builder(
+                display_poster_url,
+                poster_url,
+                tracker,
+                settings.port,
+                settings_store,
+            ),
             on_state=idle.on_state,
         ),
     )
@@ -249,7 +232,7 @@ def create_app(
     idle.refresh()
     app = FastAPI(
         title="OneSheet",
-        lifespan=_lifespan,
+        lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -268,6 +251,10 @@ def create_app(
             "history": history,
             "cache": cache,
             "play_counter": play_counter,
+            "poster_store": poster_store,
+            "poster_keeper": keeper,
+            "image_client": image_client,
+            "owns_image_client": owns_image_client,
             "runner_failure": None,
         },
     )
@@ -294,6 +281,8 @@ def create_app(
         port=settings.port,
         package_version=_package_version(),
         settings=settings_context,
+        poster_store=poster_store,
+        image_client=image_client,
     )
     register_routes(app, context)
     return app

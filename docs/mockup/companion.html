@@ -98,6 +98,13 @@
           </div>
         </article>
 
+        <article class="current" data-when="dark">
+          <div>
+            <p>Nothing is playing</p>
+            <p>The screen is dark until 7 AM.</p>
+          </div>
+        </article>
+
         <article class="question" data-when="unknown">
           <h2>What are you watching?</h2>
           <p>Netflix is playing on Living room TV, but it doesn't say what.</p>
@@ -114,6 +121,8 @@
         </div>
 
         <a class="button button--primary" data-when="unknown idle" href="#search">Pick a title</a>
+        <a class="button button--primary" data-when="dark" href="#now-idle">Light up for 30 minutes</a>
+        <a class="button" data-when="dark" href="#search">Pick a title</a>
         <a class="button" data-when="near" href="#search">None of these, search</a>
         <a class="button button--primary" data-when="manual" href="#now-paused">Pause</a>
         <a class="button button--primary" data-when="paused" href="#now-manual">Resume</a>

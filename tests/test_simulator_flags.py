@@ -24,6 +24,7 @@ FAST_TIMING = Timing(
     first_minute=timedelta(seconds=5),
     play_minimum=timedelta(seconds=10),
     absence_limit=timedelta(seconds=30),
+    minute=timedelta(seconds=1),
 )
 HTTP_OK = 200
 EXPECTED_LISTS = 2

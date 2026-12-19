@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from datetime import time
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, field_validator, model_validator
 
 IDLE_PAGE = "idle"
+PLAYING_PAGE = "playing"
+PROTECTION_PAGE = "protection"
 
 _LOGGER = logging.getLogger(__name__)
+
+PageT = TypeVar("PageT", bound=BaseModel)
 
 
 class IdleKind(StrEnum):
@@ -32,6 +37,14 @@ class RatingLimit(StrEnum):
     ANY = "any"
 
 
+class Dimming(StrEnum):
+    """When the lit parts around the poster are dimmed."""
+
+    NEVER = "never"
+    PLAYING = "playing"
+    ALWAYS = "always"
+
+
 class IdleSettings(BaseModel):
     """The settings page for when nothing is playing."""
 
@@ -49,12 +62,58 @@ class IdleSettings(BaseModel):
         return value
 
 
+class PlayingSettings(BaseModel):
+    """The settings page for when something is playing."""
+
+    model_config = ConfigDict(frozen=True)
+
+    other_posters: StrictBool = True
+    minutes_per_poster: Literal[5, 10, 20, 30] = 10
+
+
+class ProtectionSettings(BaseModel):
+    """The settings page for burn-in protection."""
+
+    model_config = ConfigDict(frozen=True)
+
+    shift: StrictBool = True
+    dim: Dimming = Dimming.PLAYING
+    dark_after_minutes: Literal[30, 120, 360] | None = 120
+    night: StrictBool = True
+    night_from: time = time(23, 0)
+    night_to: time = time(7, 0)
+
+    @field_validator("night_from", "night_to", mode="before")
+    @classmethod
+    def _not_a_number(cls, value: object) -> object:
+        if isinstance(value, int | float):
+            raise ValueError("Night hours must be a time, not a number.")
+        return value
+
+    @field_validator("night_from", "night_to")
+    @classmethod
+    def _whole_minutes(cls, value: time) -> time:
+        if value.tzinfo is not None:
+            raise ValueError("Night hours must not have a time zone.")
+        if value.second != 0 or value.microsecond != 0:
+            raise ValueError("Night hours only use hours and minutes.")
+        return value
+
+    @model_validator(mode="after")
+    def _different_night_hours(self) -> ProtectionSettings:
+        if self.night_from == self.night_to:
+            raise ValueError("Night hours must start and end at different times.")
+        return self
+
+
 class Settings(BaseModel):
     """Every page of settings."""
 
     model_config = ConfigDict(frozen=True)
 
     idle: IdleSettings = IdleSettings()
+    playing: PlayingSettings = PlayingSettings()
+    protection: ProtectionSettings = ProtectionSettings()
 
 
 class SettingsStore:
@@ -66,24 +125,39 @@ class SettingsStore:
     @property
     def settings(self) -> Settings:
         """Return every page, using defaults for missing or unreadable pages."""
-        return Settings(idle=self._load_idle())
+        return Settings(
+            idle=self._load_page(IDLE_PAGE, IdleSettings),
+            playing=self._load_page(PLAYING_PAGE, PlayingSettings),
+            protection=self._load_page(PROTECTION_PAGE, ProtectionSettings),
+        )
 
-    def _load_idle(self) -> IdleSettings:
+    def _load_page(self, page: str, model: type[PageT]) -> PageT:
         row = self._connection.execute(
-            "SELECT value FROM settings WHERE page = ?", (IDLE_PAGE,)
+            "SELECT value FROM settings WHERE page = ?", (page,)
         ).fetchone()
         if row is None:
-            return IdleSettings()
+            return model()
         try:
-            return IdleSettings.model_validate_json(row[0])
+            return model.model_validate_json(row[0])
         except (TypeError, ValueError) as error:
-            _LOGGER.warning("The saved idle settings could not be read: %s", error)
-            return IdleSettings()
+            _LOGGER.warning("The saved %s settings could not be read: %s", page, error)
+            return model()
 
-    def save_idle(self, idle: IdleSettings) -> None:
-        """Save the whole idle page."""
+    def _save_page(self, page: str, value: BaseModel) -> None:
         self._connection.execute(
             "INSERT INTO settings (page, value) VALUES (?, ?) "
             "ON CONFLICT(page) DO UPDATE SET value = excluded.value",
-            (IDLE_PAGE, idle.model_dump_json()),
+            (page, value.model_dump_json()),
         )
+
+    def save_idle(self, idle: IdleSettings) -> None:
+        """Save the whole idle page."""
+        self._save_page(IDLE_PAGE, idle)
+
+    def save_playing(self, playing: PlayingSettings) -> None:
+        """Save the whole playing page."""
+        self._save_page(PLAYING_PAGE, playing)
+
+    def save_protection(self, protection: ProtectionSettings) -> None:
+        """Save the whole protection page."""
+        self._save_page(PROTECTION_PAGE, protection)

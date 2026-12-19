@@ -21,7 +21,7 @@ from onesheet.idle_content import (
     idle_facts,
     unknown_idle_content,
 )
-from onesheet.settings import IdleKind, IdleSettings
+from onesheet.settings import IdleKind, IdleSettings, Settings
 from onesheet.web.display_view import build_display_view
 
 PREVIOUSLY_SHOWN = IdleKind.PREVIOUSLY_SHOWN
@@ -169,7 +169,7 @@ def test_engine_first_minute_then_idle_poster() -> None:
     poster = make_poster(make_title(release=release(10)))
     settings = _idle_settings()
     engine = Engine(random_source=Random(1))
-    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, settings)
+    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, Settings(idle=settings))
     start = NOW
 
     first = engine.state(start)
@@ -187,14 +187,14 @@ def test_engine_first_minute_then_idle_poster() -> None:
 def test_engine_uses_the_shortened_first_minute_timing() -> None:
     poster = make_poster(make_title())
     engine = Engine(timing=Timing(first_minute=timedelta(seconds=5)), random_source=Random(1))
-    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, _idle_settings())
+    engine.set_idle({PREVIOUSLY_SHOWN: [poster]}, Settings(idle=_idle_settings()))
     assert engine.state(START).content.state is DisplayState.NOTICE
     assert engine.state(START + timedelta(seconds=5)).content.state is DisplayState.IDLE
 
 
 def test_engine_nothing_playing_can_be_dark_or_waiting_without_posters() -> None:
     dark_engine = Engine(random_source=Random(1))
-    dark_engine.set_idle({}, IdleSettings(kinds=()))
+    dark_engine.set_idle({}, Settings(idle=IdleSettings(kinds=())))
     assert dark_engine.state(START).content.state is DisplayState.NOTICE
     dark = dark_engine.state(START + timedelta(minutes=1))
     assert dark.content.state is DisplayState.DARK
@@ -204,7 +204,7 @@ def test_engine_nothing_playing_can_be_dark_or_waiting_without_posters() -> None
     assert dark.content.notice is None
 
     waiting_engine = Engine(random_source=Random(1))
-    waiting_engine.set_idle({}, IdleSettings(kinds=(COMING_SOON,)))
+    waiting_engine.set_idle({}, Settings(idle=IdleSettings(kinds=(COMING_SOON,))))
     assert waiting_engine.state(START).content.state is DisplayState.NOTICE
     waiting = waiting_engine.state(START + timedelta(minutes=1))
     assert waiting.content.state is DisplayState.NOTICE
@@ -220,7 +220,9 @@ def test_engine_known_title_plays_as_today_whatever_its_rating() -> None:
     )
     engine.set_idle(
         {PREVIOUSLY_SHOWN: [poster]},
-        IdleSettings.model_validate({"kinds": (PREVIOUSLY_SHOWN,), "rating_limit": "G"}),
+        Settings(
+            idle=IdleSettings.model_validate({"kinds": (PREVIOUSLY_SHOWN,), "rating_limit": "G"})
+        ),
     )
     title = make_title(20, "Night Express", certification="R", poster="/night-express.svg")
     engine.pick(title, START)

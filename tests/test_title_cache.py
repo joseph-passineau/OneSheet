@@ -27,7 +27,9 @@ _BASE_TITLE = Title(
     certification="PG-13",
     poster_path="/copper-tide.svg",
 )
-TITLE = replace(_BASE_TITLE, release_date=date(2023, 7, 14))
+TITLE = replace(
+    _BASE_TITLE, release_date=date(2023, 7, 14), other_poster_paths=("/a.jpg", "/b.png")
+)
 OTHER_TITLE = Title(
     kind=TitleKind.TV,
     tmdb_id=52,
@@ -185,6 +187,7 @@ def test_entries_are_never_returned_at_one_hundred_fifty_days_and_purge_deletes_
                 "certification": None,
                 "poster_path": None,
                 "release_date": None,
+                "other_poster_paths": [],
             }
         ),
         json.dumps(
@@ -197,6 +200,20 @@ def test_entries_are_never_returned_at_one_hundred_fifty_days_and_purge_deletes_
                 "certification": None,
                 "poster_path": None,
                 "release_date": "not-a-date",
+                "other_poster_paths": [],
+            }
+        ),
+        json.dumps(
+            {
+                "kind": "movie",
+                "tmdb_id": 1,
+                "name": "Bad posters",
+                "year": 2024,
+                "runtime_seconds": None,
+                "certification": None,
+                "poster_path": None,
+                "release_date": None,
+                "other_poster_paths": "/one.jpg",
             }
         ),
     ],
@@ -252,6 +269,7 @@ def test_the_cached_title_holds_only_tmdb_fields(tmp_path: Path) -> None:
         "certification",
         "kind",
         "name",
+        "other_poster_paths",
         "poster_path",
         "release_date",
         "runtime_seconds",

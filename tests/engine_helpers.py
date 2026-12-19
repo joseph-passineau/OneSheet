@@ -128,3 +128,15 @@ def resolve_film(engine: Engine, at: datetime = T0) -> None:
     requests = engine.match_requests(at)
     assert len(requests) == 1
     engine.match_finished(requests[0], matched(LIGHTHOUSE), at)
+
+
+def start_unknown(engine: Engine, at: datetime) -> None:
+    engine.handle(player_entry(at, "Living room TV"))
+    engine.handle(receiver_entry(at, "app-netflix", "Netflix"))
+    engine.handle(
+        media_entry(
+            at,
+            media={"contentId": "netflix-1", "duration": 3600.0},
+            current=10.0,
+        )
+    )

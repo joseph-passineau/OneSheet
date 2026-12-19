@@ -47,7 +47,9 @@ def _candidate_line(name: str, kind: str, tmdb_id: int, year: int | None) -> str
 def _print_result(result: MatchResult, stdout: TextIO) -> None:
     if result.title is not None:
         title = result.title
+        count = len(title.other_poster_paths) + (1 if title.poster_path else 0)
         write_line(stdout, f"Matched: {title.name} ({title.kind.value} {title.tmdb_id})")
+        write_line(stdout, f"Posters: {count}")
     else:
         write_line(stdout, f"No match: {result.reason.value}")
         if result.error is not None:

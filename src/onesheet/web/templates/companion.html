@@ -29,11 +29,33 @@
       <section data-screen="settings" hidden>
         <h1>Settings</h1>
         <ul class="menu">
+          <li><a href="#settings-playing"><b>When something is playing</b><span data-page-line="playing"></span></a></li>
           <li><a href="#settings-idle"><b>When nothing is playing</b><span data-page-line="idle"></span></a></li>
           <li><a href="#settings-history"><b>History</b><span data-page-line="history"></span></a></li>
+          <li><a href="#settings-protection"><b>Burn-in protection</b><span data-page-line="protection"></span></a></li>
           <li><a href="#about"><b>About</b><span data-page-line="about"></span></a></li>
         </ul>
         <p class="error settings-menu-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-playing" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>When something is playing</h1>
+        <p>Many titles have several posters on TMDB. The display can take turns between them during the film.</p>
+        <fieldset class="choices">
+          <legend>Posters</legend>
+          <label><input class="playing-other" type="checkbox" checked> <span><b>Show the title's other posters</b>Up to 5, best rated first</span></label>
+        </fieldset>
+        <label class="field">Change poster every
+          <select class="playing-minutes">
+            <option value="5">5 minutes</option>
+            <option value="10" selected>10 minutes</option>
+            <option value="20">20 minutes</option>
+            <option value="30">30 minutes</option>
+          </select>
+        </label>
+        <p class="hint">A title with a single poster keeps it until it ends. Changing posters also helps against burn-in.</p>
+        <p class="error playing-error" role="status" hidden></p>
       </section>
 
       <section data-screen="settings-idle" hidden>
@@ -70,7 +92,7 @@
             <option value="900">15 minutes</option>
           </select>
         </label>
-        <p class="hint">Only while nothing is playing. A playing title has its own setting.</p>
+        <p class="hint">Only while nothing is playing. A playing title has <a href="#settings-playing">its own setting</a>.</p>
         <p class="error idle-error" role="status" hidden></p>
       </section>
 
@@ -92,6 +114,46 @@
         <p>This can't be undone. Previously shown stays empty until something new is played. Your settings don't change.</p>
         <button type="button" class="button button--danger clear-history-confirm">Remove all titles</button>
         <a class="button" href="#settings-history">Keep my history</a>
+      </section>
+
+      <section data-screen="settings-protection" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>Burn-in protection</h1>
+        <p>An image that stays in place for a long time can leave a permanent mark, mostly on OLED screens. These options lower the risk but don't remove it.</p>
+
+        <h2>While the display is on</h2>
+        <fieldset class="choices">
+          <legend>Movement</legend>
+          <label><input class="protection-shift" type="checkbox" checked> <span><b>Shift the image</b>A few pixels, too slowly to notice</span></label>
+        </fieldset>
+        <label class="field">Dim the lit parts around the poster
+          <select class="protection-dim">
+            <option value="never">Never</option>
+            <option value="playing" selected>While a title is playing</option>
+            <option value="always">Always</option>
+          </select>
+        </label>
+
+        <h2>Dark screen</h2>
+        <p>This protects the screen best.</p>
+        <label class="field">When nothing has played for
+          <select class="protection-dark">
+            <option value="">Never go dark</option>
+            <option value="30">30 minutes</option>
+            <option value="120" selected>2 hours</option>
+            <option value="360">6 hours</option>
+          </select>
+        </label>
+        <fieldset class="choices">
+          <legend>Every night</legend>
+          <label><input class="protection-night" type="checkbox" checked> Go dark at set hours</label>
+        </fieldset>
+        <div class="hours">
+          <label class="field">From <input class="protection-from" type="time" value="23:00"></label>
+          <label class="field">To <input class="protection-to" type="time" value="07:00"></label>
+        </div>
+        <p class="hint">The screen always lights up when a title starts playing, and stays lit until it ends.</p>
+        <p class="error protection-error" role="status" hidden></p>
       </section>
 
       <section data-screen="about" hidden>

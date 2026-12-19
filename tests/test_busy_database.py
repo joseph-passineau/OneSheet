@@ -16,7 +16,7 @@ from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.play_counter import Play, PlayCounter
 from onesheet.settings import SettingsStore
-from onesheet.web.settings_routes import IdleService
+from onesheet.web.idle_service import IdleService
 
 PLAY_MINIMUM = timedelta(seconds=1)
 
