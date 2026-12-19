@@ -8,7 +8,7 @@ from enum import StrEnum
 from onesheet.settings import ProtectionSettings
 
 MAX_ADDED_PER_UPDATE = timedelta(seconds=5)
-LIGHT_UP_DURATION = timedelta(minutes=30)
+LIGHT_UP_MINUTES = 30
 
 
 class DarkReason(StrEnum):
@@ -32,7 +32,8 @@ def _in_night_hours(settings: ProtectionSettings, now: datetime) -> bool:
 class Darkness:
     """Follow playing time and return why the screen should be dark."""
 
-    def __init__(self) -> None:
+    def __init__(self, minute: timedelta = timedelta(minutes=1)) -> None:
+        self._minute = minute
         self._last_update: datetime | None = None
         self._playing = False
         self._quiet_for = timedelta(0)
@@ -61,7 +62,7 @@ class Darkness:
 
     def light_up(self) -> None:
         """Light the screen for thirty minutes, starting the wait over."""
-        self._light_up_remaining = LIGHT_UP_DURATION
+        self._light_up_remaining = self._minute * LIGHT_UP_MINUTES
 
     def reason(self, settings: ProtectionSettings, now: datetime) -> DarkReason | None:
         """Return why the screen is dark right now, or None when it is lit."""
@@ -70,7 +71,7 @@ class Darkness:
         if _in_night_hours(settings, now):
             return DarkReason.NIGHT
         if settings.dark_after_minutes is not None:
-            quiet_limit = timedelta(minutes=settings.dark_after_minutes)
+            quiet_limit = self._minute * settings.dark_after_minutes
             if self._quiet_for >= quiet_limit:
                 return DarkReason.QUIET
         return None

@@ -27,6 +27,7 @@ class PosterTurns:
         title: Title,
         settings: PlayingSettings,
         now: datetime,
+        minute: timedelta = timedelta(minutes=1),
     ) -> str | None:
         """Return the poster path for now, keeping its turn across pauses."""
         key = (title.kind, title.tmdb_id)
@@ -41,5 +42,5 @@ class PosterTurns:
         elapsed = now - self._started_at
         if elapsed <= timedelta(0):
             return paths[0]
-        interval = timedelta(minutes=settings.minutes_per_poster)
+        interval = minute * settings.minutes_per_poster
         return paths[int(elapsed // interval) % len(paths)]
