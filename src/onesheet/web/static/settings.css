@@ -138,3 +138,9 @@
   margin: 0;
   accent-color: var(--lamp);
 }
+
+.hours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}

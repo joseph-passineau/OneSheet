@@ -1,19 +1,15 @@
 /* The "When nothing is playing" settings screen. */
 
-import { responseError, sentence } from "./elements.js";
-import { createChangeController, LOAD_ERROR, requestSettings, SAVE_ERROR } from "./settings.js";
+import { sentence } from "./elements.js";
+import {
+  createChangeController,
+  LOAD_ERROR,
+  putSettings,
+  requestSettings,
+  SAVE_ERROR,
+} from "./settings.js";
 
 const IDLE_CHANGE_SELECTOR = ".idle-kind, .idle-rating, .idle-time";
-
-async function saveIdleSettings(values) {
-  const response = await fetch("/api/settings/idle", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(values),
-  });
-  if (!response.ok) throw new Error(await responseError(response, SAVE_ERROR));
-  return response;
-}
 
 export function readIdleSettings(root) {
   const kinds = [...root.querySelectorAll(".idle-kind")]
@@ -51,7 +47,7 @@ export function createIdleSettingsScreen({ companion, errorElement }) {
       writeIdleSettings(companion, values);
       controller = createChangeController({
         initial: values,
-        save: saveIdleSettings,
+        save: (next) => putSettings("idle", next),
         apply: (next) => writeIdleSettings(companion, next),
         onError: showSaveError,
       });

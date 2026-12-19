@@ -11,6 +11,7 @@ const SCREENS = [
   { id: "now-manual", label: "Playing, picked by hand", section: "now", state: "manual", tab: "now" },
   { id: "now-paused", label: "Paused by hand", section: "now", state: "paused", tab: "now" },
   { id: "now-idle", label: "Nothing playing", section: "now", state: "idle", tab: "now" },
+  { id: "now-dark", label: "Nothing playing, dark screen", section: "now", state: "dark", tab: "now" },
   { id: "search", label: "Search", section: "search", tab: "now" },
   { id: "pin", label: "Settings: PIN", section: "pin", tab: "settings" },
   { id: "settings", label: "Settings: menu", section: "settings", tab: "settings" },

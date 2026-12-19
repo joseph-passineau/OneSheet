@@ -11,6 +11,16 @@ export async function requestSettings() {
   return response.json();
 }
 
+export async function putSettings(page, values) {
+  const response = await fetch(`/api/settings/${page}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(values),
+  });
+  if (!response.ok) throw new Error(await responseError(response, SAVE_ERROR));
+  return response;
+}
+
 async function saveResult(save, value) {
   try {
     await save(value);

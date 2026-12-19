@@ -14,6 +14,7 @@ const ACTION_URLS = {
   pause: "/api/pick/pause",
   resume: "/api/pick/resume",
   end: "/api/pick/end",
+  light_up: "/api/light-up",
 };
 const NOW_BUTTONS = {
   detected: [{ label: "Pick another title", href: "#search" }],
@@ -108,11 +109,24 @@ function buildButton(context, spec) {
   return button;
 }
 
+function buttonsFor(view) {
+  const specs = (NOW_BUTTONS[view.kind] ?? []).map((spec) => ({ ...spec }));
+  if (view.kind === "nothing" && view.can_light_up) {
+    for (const spec of specs) spec.primary = false;
+    specs.unshift({
+      label: "Light up for 30 minutes",
+      action: "light_up",
+      primary: true,
+    });
+  }
+  return specs;
+}
+
 function renderNow(context, view) {
   context.nowContent.replaceChildren();
   context.nowError.hidden = true;
   context.nowContent.append(viewBlock(context, view));
-  for (const spec of NOW_BUTTONS[view.kind] ?? []) {
+  for (const spec of buttonsFor(view)) {
     context.nowContent.append(buildButton(context, spec));
   }
   if (view.hint) context.nowContent.append(createElement("p", "hint", view.hint));
