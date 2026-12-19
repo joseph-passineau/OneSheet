@@ -111,5 +111,6 @@ export function createPlayersPanel(options) {
     stop: () => stopPanel(panel),
     refresh: () => refreshPlayers(panel),
     selectedIds: () => selectedIds(panel),
+    hasPlayers: () => panel.boxes.size > 0,
   };
 }

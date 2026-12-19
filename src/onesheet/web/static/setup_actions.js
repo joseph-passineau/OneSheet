@@ -119,7 +119,9 @@ async function savePlayersAndFinish(ctx) {
     ctx.refs.playersError,
     PLAYERS_SAVE_ERROR,
     async () => {
-      await putSettings("players", { followed: ctx.players.selectedIds() });
+      if (ctx.players.hasPlayers()) {
+        await putSettings("players", { followed: ctx.players.selectedIds() });
+      }
       await postDone();
       completeStep(ctx, "players");
       finishSetup(ctx);

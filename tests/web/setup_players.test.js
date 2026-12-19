@@ -52,7 +52,7 @@ test("players refresh every three seconds without changing a touched box", async
   assert.equal(boxes[1][0].checked, true);
 });
 
-test("no player found says so and setup can still be finished", async () => {
+test("no player found says so and setup keeps the default player choice", async () => {
   const dom = setupDom();
   const calls = [];
   const fetch = async (url, options = {}) => {
@@ -70,15 +70,67 @@ test("no player found says so and setup can still be finished", async () => {
   assert.equal(dom.playersEmpty.textContent, NO_PLAYERS_TEXT);
   dom.playersNext.fire("click");
   await flush();
+  assert.equal(
+    calls.some((call) => call.url === "/api/settings/players" && call.method === "PUT"),
+    false,
+  );
+  assert.ok(calls.some((call) => call.url === "/api/setup/done" && call.method === "POST"));
+  assert.deepEqual(done, [true]);
+});
+
+test("when players are listed and all are unticked an empty list is saved", async () => {
+  const dom = setupDom();
+  const calls = [];
+  const fetch = async (url, options = {}) => {
+    calls.push({ url, method: options.method ?? "GET", body: options.body });
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/players") {
+      return jsonResponse([
+        { id: "one", name: "Living room TV", followed: true },
+        { id: "two", name: "Kitchen speaker", followed: false },
+      ]);
+    }
+    return jsonResponse({});
+  };
+  const { controller } = makeController(dom, fetch);
+  await controller.load();
+  controller.begin();
+  controller.onShown("players");
+  await flush();
+  dom.playersList.children[0].children[0].checked = false;
+  dom.playersNext.fire("click");
+  await flush();
   assert.ok(
     calls.some(
       (call) =>
         call.url === "/api/settings/players" &&
-        call.body === JSON.stringify({ followed: [] }) &&
-        call.method === "PUT",
+        call.method === "PUT" &&
+        call.body === JSON.stringify({ followed: [] }),
     ),
   );
-  assert.ok(calls.some((call) => call.url === "/api/setup/done" && call.method === "POST"));
+});
+
+test("when the player list fails to load setup keeps the default player choice", async () => {
+  const dom = setupDom();
+  const calls = [];
+  const fetch = async (url, options = {}) => {
+    calls.push({ url, method: options.method ?? "GET", body: options.body });
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/players") return { ok: false, json: async () => ({}) };
+    return jsonResponse({});
+  };
+  const { controller, done } = makeController(dom, fetch);
+  await controller.load();
+  controller.begin();
+  controller.onShown("players");
+  await flush();
+  assert.equal(dom.playersError.hidden, false);
+  dom.playersNext.fire("click");
+  await flush();
+  assert.equal(
+    calls.some((call) => call.url === "/api/settings/players" && call.method === "PUT"),
+    false,
+  );
   assert.deepEqual(done, [true]);
 });
 
