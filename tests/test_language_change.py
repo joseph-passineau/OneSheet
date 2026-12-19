@@ -58,6 +58,23 @@ def test_replacing_the_manual_pick_title_keeps_when_it_started() -> None:
     assert state.content.poster.title == "New Name"
 
 
+def test_replacing_the_manual_pick_title_ignores_a_different_title() -> None:
+    engine = Engine()
+    original = _title("Original", tmdb_id=10)
+    engine.pick(original, T0)
+    engine.replace_pick_title(_title("Other", tmdb_id=11))
+    assert engine.manual_pick_title() == original
+    same_id_other_kind = Title(
+        kind=TitleKind.TV,
+        tmdb_id=10,
+        name="A show",
+        year=2024,
+        runtime=timedelta(minutes=30),
+    )
+    engine.replace_pick_title(same_id_other_kind)
+    assert engine.manual_pick_title() == original
+
+
 def test_title_cache_can_fallback_to_an_older_language_until_the_new_one_arrives(
     tmp_path: Path,
 ) -> None:

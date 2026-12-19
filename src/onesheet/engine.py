@@ -186,9 +186,13 @@ class Engine:
         return self._pick.title if self._pick is not None else None
 
     def replace_pick_title(self, title: Title) -> None:
-        """Replace the manual pick's title, keeping when it started."""
-        if self._pick is not None:
-            self._pick = replace(self._pick, title=title)
+        """Replace the manual pick's title if it is still the same title."""
+        if self._pick is None:
+            return
+        current = self._pick.title
+        if current.kind is not title.kind or current.tmdb_id != title.tmdb_id:
+            return
+        self._pick = replace(self._pick, title=title)
 
     def _player_name(self, player: str) -> str:
         name = self._players.name_of(player)
