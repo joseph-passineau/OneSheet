@@ -296,11 +296,15 @@ The reviewer then compares the new screens with the mockup in a browser, at both
   - No real TMDB token or network request was used; the release date rules, list fetching, cache and `--real-titles` paths were tested with fakes. G4 (how many upcoming titles remain under each rating limit) is still open for the owner to check with `--real-titles`.
   - No real Cast player, Raspberry Pi, phone QR scan or real terminal `Ctrl+C` was tried; the live command and server were tested with fakes and temporary home folders.
   - `--fast` was checked through the resulting `Timing` values and the scenario page, not through a full 10/30-second history run.
-  - `uv run --isolated --python 3.11 pytest` passed: 571 tests passed, 1 Starlette/httpx deprecation warning.
+  - `uv run --isolated --python 3.11 pytest` passed: 576 tests passed, 1 Starlette/httpx deprecation warning.
 - **Review fixes done:** Every must fix and suggestion from the review is checked off above, one commit each:
   - Must fixes 1–11: the history clear link and danger style, cleared-title markers and cached-title/marker cleanup, local-time dates, a missing TMDB title error that lets the updater continue, random insertion of posters, title-only repeat avoidance across kinds, midnight and both-list date selection, friendly live database errors, serialized settings saves with rollback to the last saved value, and tests for rotation pause and immediate settings refresh.
   - Suggestions 1–4: progressive `on_lists` updates after the first title of each kind, required settings fields and bounded TMDB identifiers, single definitions for shared constants, and retry-with-log for a busy database in the updater and play saving.
   - Existing tests were updated only where behaviour changed on purpose (progress callbacks, serialized saves, and distinct film IDs for alternation checks).
+- **Second review fixes done:** Must fixes 12–14 are checked off above, one commit each:
+  - Must fix 12: the simulator and live command share `serve_until_stopped`, so `Ctrl+C` returns the server's exit code without a traceback.
+  - Must fix 13: the history purge loop logs `sqlite3.OperationalError` and tries again a minute later, passes the play in progress to `purge`, and lets any other error log and stop the service through the same task callback as the runner and updater.
+  - Must fix 14: every purge deletes cached titles that are in neither `history` nor a cached list, so a late TMDB save after a clear is removed.
 - **Questions for the owner:** None.
 
 ## Review
