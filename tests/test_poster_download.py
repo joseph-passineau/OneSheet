@@ -29,6 +29,18 @@ def test_a_separate_image_client_has_no_tmdb_token() -> None:
         assert image.timeout == httpx.Timeout(10.0)
 
 
+def test_create_image_client_accepts_a_transport() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(OK, headers={"content-type": "image/jpeg"}, content=b"x")
+
+    with create_image_client(transport=httpx.MockTransport(handler)) as client:
+        assert download_poster(client, "/poster.jpg") == b"x"
+    assert len(calls) == 1
+
+
 def test_download_poster_fetches_the_original_size_and_returns_bytes() -> None:
     seen: list[httpx.Request] = []
 

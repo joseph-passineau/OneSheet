@@ -60,9 +60,9 @@ def create_client(
     )
 
 
-def create_image_client() -> httpx.Client:
+def create_image_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
     """Create the HTTP client for TMDB images, without the TMDB token."""
-    return httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
+    return httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS, transport=transport)
 
 
 def poster_url(path: str, size: str) -> str:

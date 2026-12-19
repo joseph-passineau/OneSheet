@@ -11,7 +11,7 @@ from functools import partial
 
 import httpx
 
-from onesheet.background import run_in_daemon, wait_for_wake
+from onesheet.background import notify_wakeup, run_in_daemon, wait_for_wake
 from onesheet.idle import IdlePoster
 from onesheet.idle_rotation import PosterSource
 from onesheet.poster_store import PosterStore, download_poster, poster_filename
@@ -117,14 +117,7 @@ class PosterKeeper:
 
     def notify_change(self) -> None:
         """Ask the keeper to start again at once, safely from any thread."""
-        loop = self._loop
-        wake = self._wake
-        if loop is None or wake is None or loop.is_closed():
-            return
-        try:
-            loop.call_soon_threadsafe(wake.set)
-        except RuntimeError:
-            return
+        notify_wakeup(self._loop, self._wake)
 
     def _wake_is_set(self) -> bool:
         return self._wake is not None and self._wake.is_set()

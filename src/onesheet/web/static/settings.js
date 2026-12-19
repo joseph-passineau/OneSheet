@@ -79,6 +79,57 @@ export function createChangeController({ initial, save, apply, onError }) {
   };
 }
 
+async function loadSettingsPage(holder, companion, errorElement, page, write) {
+  errorElement.hidden = true;
+  holder.controller = null;
+  try {
+    const body = await requestSettings();
+    const values = body.values[page];
+    write(companion, values);
+    holder.controller = createChangeController({
+      initial: values,
+      save: (next) => putSettings(page, next),
+      apply: (next) => write(companion, next),
+      onError: (error) => {
+        errorElement.textContent = sentence(error, SAVE_ERROR);
+        errorElement.hidden = false;
+      },
+    });
+  } catch (error) {
+    errorElement.textContent = sentence(error, LOAD_ERROR);
+    errorElement.hidden = false;
+  }
+}
+
+export function createSettingsPage({
+  companion,
+  errorElement,
+  page,
+  selector,
+  read,
+  write,
+  refuse = () => null,
+}) {
+  const holder = { controller: null };
+  function handleChange(event) {
+    if (holder.controller === null || !event.target.matches?.(selector)) return;
+    const next = read(companion);
+    const refusal = refuse(next);
+    if (refusal !== null && refusal !== undefined) {
+      write(companion, holder.controller.values);
+      errorElement.textContent = refusal;
+      errorElement.hidden = false;
+      return;
+    }
+    errorElement.hidden = true;
+    holder.controller.change(next);
+  }
+  companion.addEventListener("change", handleChange);
+  return {
+    load: () => loadSettingsPage(holder, companion, errorElement, page, write),
+  };
+}
+
 function showError(errorElement, error) {
   errorElement.textContent = sentence(error, LOAD_ERROR);
   errorElement.hidden = false;

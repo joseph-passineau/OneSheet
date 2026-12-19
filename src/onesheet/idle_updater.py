@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Protocol
 
-from onesheet.background import run_in_daemon, wait_for_wake
+from onesheet.background import notify_wakeup, run_in_daemon, wait_for_wake
 from onesheet.history import HistoryTitle
 from onesheet.idle import (
     COMING_SOON,
@@ -83,12 +83,7 @@ class IdleUpdater:
             if loop is None or wake is None:
                 self._pending = True
                 return
-        if loop.is_closed():
-            return
-        try:
-            loop.call_soon_threadsafe(wake.set)
-        except RuntimeError:
-            return
+        notify_wakeup(loop, wake)
 
     def _list_range(self, kind: IdleKind, today: date) -> tuple[date, date]:
         if kind is COMING_SOON:

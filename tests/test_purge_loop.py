@@ -23,7 +23,7 @@ from onesheet.play_counter import Play, PlayCounter
 from onesheet.titles import TitleKind
 from onesheet.web import lifespan as web_lifespan
 from onesheet.web.app import WebOptions, create_app
-from onesheet.web.lifespan import _purge_history_loop
+from onesheet.web.lifespan import _purge_history_loop, _run_checked
 from onesheet.web.server import create_server
 
 FIVE_SECONDS = 5.0
@@ -155,3 +155,17 @@ def test_another_purge_error_is_logged_and_stops_the_service(
     assert calls >= TWO_ATTEMPTS
     assert "The history purge failed" in caplog.text
     assert "purge blew up" in caplog.text
+
+
+def test_run_checked_logs_its_message_and_reraises(caplog: pytest.LogCaptureFixture) -> None:
+    async def failing() -> None:
+        raise RuntimeError("task blew up")
+
+    async def scenario() -> None:
+        with pytest.raises(RuntimeError, match="task blew up"):
+            await _run_checked("The custom task failed", failing())
+
+    with caplog.at_level(logging.ERROR):
+        asyncio.run(scenario())
+    assert "The custom task failed" in caplog.text
+    assert "task blew up" in caplog.text

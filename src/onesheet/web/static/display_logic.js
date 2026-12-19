@@ -34,50 +34,9 @@ export function allowsPosterFailureNotice(view) {
   return view.state === "now-playing" || view.state === "intermission";
 }
 
-export function posterFailureState(state, poster, now = Date.now()) {
-  return {
-    ...state,
-    pendingUrl: null,
-    failedUrl: poster.url,
-    failedAt: now,
-  };
-}
-
 export function qrCodeUrl(address) {
   if (address === null || address === undefined || address === "") return "/code.svg";
   return `/code.svg?address=${encodeURIComponent(address)}`;
-}
-
-export function createPosterState() {
-  return { shownUrl: null, pendingUrl: null, failedUrl: null, failedAt: null };
-}
-
-function loadState(state, poster) {
-  return {
-    ...state,
-    pendingUrl: poster.url,
-    failedUrl: null,
-    failedAt: null,
-  };
-}
-
-export function decidePoster(state, poster, now = Date.now()) {
-  if (poster.url === state.shownUrl) {
-    return {
-      action: "keep",
-      state: { ...state, pendingUrl: null, failedUrl: null, failedAt: null },
-    };
-  }
-  if (poster.url === state.pendingUrl) {
-    return { action: "wait", state };
-  }
-  if (poster.url === state.failedUrl) {
-    if (typeof state.failedAt === "number" && now - state.failedAt >= POSTER_RETRY_MS) {
-      return { action: "load", state: loadState(state, poster) };
-    }
-    return { action: "failure", state };
-  }
-  return { action: "load", state: loadState(state, poster) };
 }
 
 export function createPosterLoader(createImage) {
@@ -162,8 +121,8 @@ class DisplayController {
     if (token !== this.generation) return;
     this.clearPending();
     this.loader.invalidate();
-    const keepPrevious = view.state === "idle" && this.previousWasIdlePoster();
-    if (!keepPrevious) {
+    const showNotice = allowsPosterFailureNotice(view) || !this.previousWasIdlePoster();
+    if (showNotice) {
       this.shownView = view;
       this.shownPosterUrl = null;
       this.onFailure(view);

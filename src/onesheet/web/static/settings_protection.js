@@ -1,13 +1,6 @@
 /* The "Burn-in protection" settings screen. */
 
-import { sentence } from "./elements.js";
-import {
-  createChangeController,
-  LOAD_ERROR,
-  putSettings,
-  requestSettings,
-  SAVE_ERROR,
-} from "./settings.js";
+import { createSettingsPage } from "./settings.js";
 
 const PROTECTION_CHANGE_SELECTOR = [
   ".protection-shift",
@@ -58,52 +51,14 @@ function refusedTime(values) {
   return null;
 }
 
-function showError(errorElement, text) {
-  errorElement.textContent = text;
-  errorElement.hidden = false;
-}
-
-async function loadProtection(companion, errorElement, setController) {
-  errorElement.hidden = true;
-  setController(null);
-  try {
-    const body = await requestSettings();
-    const values = body.values.protection;
-    writeProtectionSettings(companion, values);
-    setController(
-      createChangeController({
-        initial: values,
-        save: (next) => putSettings("protection", next),
-        apply: (next) => writeProtectionSettings(companion, next),
-        onError: (error) => showError(errorElement, sentence(error, SAVE_ERROR)),
-      }),
-    );
-  } catch (error) {
-    showError(errorElement, sentence(error, LOAD_ERROR));
-  }
-}
-
 export function createProtectionSettingsScreen({ companion, errorElement }) {
-  let controller = null;
-
-  function handleChange(event) {
-    if (controller === null || !event.target.matches?.(PROTECTION_CHANGE_SELECTOR)) return;
-    const next = readProtectionSettings(companion);
-    const refusal = refusedTime(next);
-    if (refusal !== null) {
-      writeProtectionSettings(companion, controller.values);
-      showError(errorElement, refusal);
-      return;
-    }
-    errorElement.hidden = true;
-    controller.change(next);
-  }
-
-  companion.addEventListener("change", handleChange);
-  return {
-    load: () =>
-      loadProtection(companion, errorElement, (next) => {
-        controller = next;
-      }),
-  };
+  return createSettingsPage({
+    companion,
+    errorElement,
+    page: "protection",
+    selector: PROTECTION_CHANGE_SELECTOR,
+    read: readProtectionSettings,
+    write: writeProtectionSettings,
+    refuse: refusedTime,
+  });
 }

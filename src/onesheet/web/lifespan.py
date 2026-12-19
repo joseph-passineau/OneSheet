@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sqlite3
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from functools import partial
 
@@ -35,23 +35,13 @@ def _report_runner_done(app: FastAPI, task: asyncio.Task[None]) -> None:
         callback(error)
 
 
-async def _run_updater(updater: IdleUpdater) -> None:
+async def _run_checked(message: str, coroutine: Awaitable[None]) -> None:
     try:
-        await updater.run()
+        await coroutine
     except asyncio.CancelledError:
         raise
     except Exception:
-        _LOGGER.exception("The idle updater failed")
-        raise
-
-
-async def _run_keeper(keeper: PosterKeeper) -> None:
-    try:
-        await keeper.run()
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        _LOGGER.exception("The poster keeper failed")
+        _LOGGER.exception("%s", message)
         raise
 
 
@@ -62,16 +52,6 @@ async def _purge_history_loop(history: History, clock: Clock, play_counter: Play
             history.purge(clock(), play_counter.current_title)
         except sqlite3.OperationalError as error:
             _LOGGER.warning("Could not purge the history: %s", error)
-
-
-async def _run_purge(history: History, clock: Clock, play_counter: PlayCounter) -> None:
-    try:
-        await _purge_history_loop(history, clock, play_counter)
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        _LOGGER.exception("The history purge failed")
-        raise
 
 
 async def _shutdown(app: FastAPI) -> None:
@@ -102,9 +82,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     history.purge(clock(), play_counter.current_title)
     tracker_task = asyncio.create_task(tracker.run())
     runner_task = asyncio.create_task(runner.run())
-    updater_task = asyncio.create_task(_run_updater(updater))
-    keeper_task = asyncio.create_task(_run_keeper(keeper))
-    purge_task = asyncio.create_task(_run_purge(history, clock, play_counter))
+    updater_task = asyncio.create_task(_run_checked("The idle updater failed", updater.run()))
+    keeper_task = asyncio.create_task(_run_checked("The poster keeper failed", keeper.run()))
+    purge_task = asyncio.create_task(
+        _run_checked(
+            "The history purge failed",
+            _purge_history_loop(history, clock, play_counter),
+        )
+    )
     for task in (runner_task, updater_task, keeper_task, purge_task):
         task.add_done_callback(partial(_report_runner_done, app))
     try:

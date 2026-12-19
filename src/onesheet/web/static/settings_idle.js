@@ -1,13 +1,6 @@
 /* The "When nothing is playing" settings screen. */
 
-import { sentence } from "./elements.js";
-import {
-  createChangeController,
-  LOAD_ERROR,
-  putSettings,
-  requestSettings,
-  SAVE_ERROR,
-} from "./settings.js";
+import { createSettingsPage } from "./settings.js";
 
 const IDLE_CHANGE_SELECTOR = ".idle-kind, .idle-rating, .idle-time";
 
@@ -31,38 +24,12 @@ export function writeIdleSettings(root, values) {
 }
 
 export function createIdleSettingsScreen({ companion, errorElement }) {
-  let controller = null;
-
-  function showSaveError(error) {
-    errorElement.textContent = sentence(error, SAVE_ERROR);
-    errorElement.hidden = false;
-  }
-
-  async function load() {
-    errorElement.hidden = true;
-    controller = null;
-    try {
-      const body = await requestSettings();
-      const values = body.values.idle;
-      writeIdleSettings(companion, values);
-      controller = createChangeController({
-        initial: values,
-        save: (next) => putSettings("idle", next),
-        apply: (next) => writeIdleSettings(companion, next),
-        onError: showSaveError,
-      });
-    } catch (error) {
-      errorElement.textContent = sentence(error, LOAD_ERROR);
-      errorElement.hidden = false;
-    }
-  }
-
-  function handleChange(event) {
-    if (controller === null || !event.target.matches?.(IDLE_CHANGE_SELECTOR)) return;
-    errorElement.hidden = true;
-    controller.change(readIdleSettings(companion));
-  }
-
-  companion.addEventListener("change", handleChange);
-  return { load };
+  return createSettingsPage({
+    companion,
+    errorElement,
+    page: "idle",
+    selector: IDLE_CHANGE_SELECTOR,
+    read: readIdleSettings,
+    write: writeIdleSettings,
+  });
 }

@@ -7,7 +7,7 @@ import threading
 
 import pytest
 
-from onesheet.background import run_in_daemon
+from onesheet.background import notify_wakeup, run_in_daemon
 
 
 def test_daemon_call_returns_a_result_and_passes_errors() -> None:
@@ -58,3 +58,16 @@ def test_daemon_call_does_nothing_bad_when_the_loop_closed() -> None:
     finally:
         threading.excepthook = previous_hook
     assert errors == []
+
+
+def test_notify_wakeup_sets_an_event_and_ignores_missing_ones() -> None:
+    async def scenario() -> None:
+        event = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        notify_wakeup(loop, event)
+        await asyncio.sleep(0)
+        assert event.is_set() is True
+        notify_wakeup(None, event)
+        notify_wakeup(loop, None)
+
+    asyncio.run(scenario())

@@ -64,6 +64,19 @@ async def wait_for_wake(event: asyncio.Event, seconds: float) -> None:
         pass
 
 
+def notify_wakeup(
+    loop: asyncio.AbstractEventLoop | None,
+    wake: asyncio.Event | None,
+) -> None:
+    """Set a waiting event safely, doing nothing when the loop is not ready."""
+    if loop is None or wake is None or loop.is_closed():
+        return
+    try:
+        loop.call_soon_threadsafe(wake.set)
+    except RuntimeError:
+        return
+
+
 def run_in_daemon(function: Callable[[], T]) -> asyncio.Future[T]:
     """Start function in a daemon thread and resolve with its result or error."""
     loop = asyncio.get_running_loop()

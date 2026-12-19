@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
+import { createSettingsPage } from "../../src/onesheet/web/static/settings.js";
 import { createPlayingSettingsScreen } from "../../src/onesheet/web/static/settings_playing.js";
 import {
   createProtectionSettingsScreen,
@@ -190,4 +190,43 @@ test("equal or emptied night times are not sent and the field goes back", async 
   assert.equal(fields[".protection-from"].value, "23:00");
   assert.equal(error.hidden, false);
   assert.equal(error.textContent, MISSING_TIME_ERROR);
+});
+
+test("a settings page loads, saves changes and refuses values with one helper", async () => {
+  const customField = field(".custom", "one");
+  const companion = new FakeRoot({ ".custom": customField });
+  const error = new FakeField();
+  error.hidden = true;
+  const puts = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method !== "PUT") {
+      return { ok: true, json: async () => ({ values: { custom: { value: "one" } } }) };
+    }
+    puts.push({ url, body: JSON.parse(options.body) });
+    return { ok: true, json: async () => ({}) };
+  };
+  const page = createSettingsPage({
+    companion,
+    errorElement: error,
+    page: "custom",
+    selector: ".custom",
+    read: (root) => ({ value: root.querySelector(".custom").value }),
+    write: (root, values) => {
+      root.querySelector(".custom").value = values.value;
+    },
+    refuse: (values) => (values.value === "no" ? "That value is refused." : null),
+  });
+  await page.load();
+
+  customField.value = "two";
+  companion.fireChange(customField);
+  await flush();
+  assert.deepEqual(puts, [{ url: "/api/settings/custom", body: { value: "two" } }]);
+
+  customField.value = "no";
+  companion.fireChange(customField);
+  await flush();
+  assert.equal(puts.length, 1);
+  assert.equal(customField.value, "two");
+  assert.equal(error.textContent, "That value is refused.");
 });
