@@ -127,6 +127,30 @@ def _set_session_cookie(response: Response, token: str) -> None:
     )
 
 
+async def _put_pin(request: Request, pin: PinService) -> Response:
+    body = await _json_body(request)
+    found, value = _pin_from_body(body)
+    if not found:
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail=PIN_FORMAT_MESSAGE,
+        )
+    if value is None:
+        pin.remove_pin()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    if not isinstance(value, str) or not is_valid_pin(value):
+        raise HTTPException(
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            detail=PIN_FORMAT_MESSAGE,
+        )
+    token = request.cookies.get(COOKIE_NAME)
+    new_token = pin.set_pin(value, token, pin.now())
+    response = Response(status_code=HTTPStatus.NO_CONTENT)
+    if new_token is not None:
+        _set_session_cookie(response, new_token)
+    return response
+
+
 def _register_pin_routes(app: FastAPI, pin: PinService) -> None:
     @app.post("/api/pin/open", status_code=HTTPStatus.NO_CONTENT)
     async def api_pin_open(request: Request) -> Response:
@@ -149,24 +173,7 @@ def _register_pin_routes(app: FastAPI, pin: PinService) -> None:
 
     @app.put("/api/pin", status_code=HTTPStatus.NO_CONTENT)
     async def api_put_pin(request: Request) -> Response:
-        body = await _json_body(request)
-        found, value = _pin_from_body(body)
-        if not found:
-            raise HTTPException(
-                status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-                detail=PIN_FORMAT_MESSAGE,
-            )
-        if value is None:
-            pin.remove_pin()
-            return Response(status_code=HTTPStatus.NO_CONTENT)
-        if not isinstance(value, str) or not is_valid_pin(value):
-            raise HTTPException(
-                status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
-                detail=PIN_FORMAT_MESSAGE,
-            )
-        token = request.cookies.get(COOKIE_NAME)
-        pin.set_pin(value, token, pin.now())
-        return Response(status_code=HTTPStatus.NO_CONTENT)
+        return await _put_pin(request, pin)
 
 
 def register_pin_routes(

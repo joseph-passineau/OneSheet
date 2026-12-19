@@ -172,12 +172,18 @@ class PinService:
                 kept.append(session)
         self._sessions = kept
 
-    def set_pin(self, pin: str, current_token: str | None, now: datetime) -> None:
-        """Hash and save a new PIN, closing every other session."""
+    def set_pin(self, pin: str, current_token: str | None, now: datetime) -> str | None:
+        """Hash and save a new PIN, closing every other session.
+
+        Return a new session token when this phone has no session to keep.
+        """
         self._settings_store.save_pin(hash_pin(pin))
         self._wrong = 0
         self._blocked_at = None
         self._close_other_sessions(current_token, now)
+        if self._sessions:
+            return None
+        return self._new_session(now)
 
     def remove_pin(self) -> None:
         """Remove the saved PIN and close every session."""

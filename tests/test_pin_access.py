@@ -126,6 +126,7 @@ def test_remove_pin_works_while_the_service_is_running(tmp_path: Path) -> None:
     app = _live_folder_app(tmp_path)
     with TestClient(app) as client:
         assert client.put("/api/pin", json={"pin": MADE_UP_PIN}).status_code == HTTP_NO_CONTENT
+        client.cookies.clear()
         assert client.get("/api/settings").status_code == HTTP_UNAUTHORIZED
         output = io.StringIO()
         code = live.main(["--remove-pin"], stdout=output, home=tmp_path)

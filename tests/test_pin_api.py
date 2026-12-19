@@ -213,11 +213,27 @@ def test_without_a_session_a_protected_request_answers_401_without_the_pin(
     client, _clock = _configured(tmp_path)
     with caplog.at_level(logging.DEBUG), client:
         client.put("/api/pin", json={"pin": MADE_UP_PIN})
+        client.cookies.clear()
         response = client.get("/api/settings")
     assert response.status_code == HTTP_UNAUTHORIZED
     assert response.json()["detail"] == PIN_REQUIRED_MESSAGE
     assert MADE_UP_PIN not in response.text
     assert MADE_UP_PIN not in caplog.text
+
+
+def test_setting_the_first_pin_opens_a_session_for_this_phone(tmp_path: Path) -> None:
+    client, _clock = _configured(tmp_path)
+    with client:
+        response = client.put("/api/pin", json={"pin": MADE_UP_PIN})
+        cookie = response.cookies.get(COOKIE_NAME)
+        settings = client.get("/api/settings")
+    assert response.status_code == HTTP_NO_CONTENT
+    assert cookie is not None
+    assert len(bytes.fromhex(cookie)) == TOKEN_BYTES
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert "samesite=strict" in response.headers["set-cookie"].lower()
+    assert settings.status_code == HTTP_OK
+    assert MADE_UP_PIN not in response.text
 
 
 def test_changing_the_pin_closes_every_other_session(tmp_path: Path) -> None:
