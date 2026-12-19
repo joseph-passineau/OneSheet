@@ -290,4 +290,42 @@ Then the owner tries two things:
 
 ## Review
 
-*Filled in by the reviewer.*
+**Changes needed**, 2026-12-19. The whole branch was read, every check passed, and all 880 tests passed on Python 3.11 and 3.13. Each problem below was reproduced, unless it says otherwise.
+
+What works well: setup from the first screen to the last, the wording and layout of the mockup, the turned image in the four directions and both window shapes, a language change during a film, and the PIN's 30 minutes and five tries.
+
+Fix them in order, one commit each, with a test that fails without the fix.
+
+- [ ] **Must fix 1: checking a key freezes the whole service.** `web/setup_routes.py`, `api_put_key`. `checker(raw)` asks TMDB on the event loop. With an answer that takes 2 seconds, another request waited 2 seconds. Without internet it can be 10 seconds or more, and the display stops too. Use `run_in_daemon`, as `api_search` does. Test that another request is answered while a key is being checked.
+- [ ] **Must fix 2: a key with an unusual character gives error 500.** `tmdb.py`, `check_token`. Copying on a phone often adds one. "…", an accent and an invisible space (U+200B) all raise `UnicodeEncodeError`. Accept only visible ASCII characters (`!` to `~`), otherwise answer `BAD_KEY_MESSAGE` without asking TMDB. Test an accent, "…", U+200B, a NUL character and a lone surrogate (`"\ud800"` in the JSON).
+- [ ] **Must fix 3: a short wrong key ruins the log.** `web/setup_routes.py`, `api_put_key`. Every typed text is hidden from the log, even when it can't be a key. After typing `e`, "The player Television is here" is logged as `Th[hidden] play[hidden]r T[hidden]l[hidden]vision…` until a restart. Hide a key only when its format is accepted, just before the request to TMDB. A key with a refused format must still never be logged.
+- [ ] **Must fix 4: finishing setup before a player is found means none is ever followed.** `setup_actions.js`, `savePlayersAndFinish`. With no box on the screen, it saves an empty list, which means "follow nobody". A TV turned on later is never shown, and nothing says why. When no player is listed, including when the list couldn't be loaded, don't save the players: `followed` stays null. An empty list is saved only when players are listed and the person has unticked them all.
+- [ ] **Must fix 5: changing the language can bring back the wrong title.** `web/settings_routes.py`, `_apply_language`. The picked title is fetched again. If someone picks another title before the answer, the answer replaces the new pick with the old one: a wrong poster. Replace it only if the current pick is still the same kind and TMDB identifier. Make `replace_pick_title` check it.
+- [ ] **Must fix 6: a busy database shows the setup screen and opens the settings.**
+  - `web/view_builder.py`, `_safe_settings`: when the database can't be read, it returns the defaults, where setup isn't done and the image isn't turned. The display then shows "Set up your display", upright, during a film. Keep the last settings that were read.
+  - `web/pin_routes.py`, `_protection_active`: the same error answers "not protected", so `/api/diagnostics/players` was given without the PIN. When in doubt, refuse: answer 503 with "Try again in a moment."
+- [ ] **Must fix 7: setting the first PIN locks out the phone that set it.** `web/pin_routes.py`, `api_put_pin`. No session exists yet, so the next page asks for the PIN just chosen. Task 9 closes every *other* session. Open a session for this phone and send the cookie when it has none.
+- [ ] **Must fix 8: "Download the file" can leave the companion.** `diagnostics.js`. It opens `/api/diagnostics` as a page. After 30 minutes the person sees `{"detail":"Enter the PIN."}` on a white page, and "The report could not be made safely." appears the same way. Ask for it with `fetch`, use `ensureOk`, then save the answer as a file. Disable the button and say "Preparing the file…" meanwhile. An error is shown under the button.
+- [ ] **Must fix 9: a second phone can stay stuck in setup.** `setup_context.js`, `readDone`. If a PIN was set before this phone looks again, `/api/setup` answers 401 and the phone waits forever. A 401 means that setup is done, since there is no PIN during setup: leave setup.
+- [ ] **Must fix 10: the search for players can stop forever, or pile up.** `player_source.py`.
+  - Only an `OSError` is tried again. Any other error ends the thread without a line in the log, and no player is found until a restart. Log every `Exception` with its trace and try again after 30 seconds. The same goes for stopping.
+  - When `PlayerRecorder.__enter__` fails after opening `Zeroconf`, nothing closes it: after 6 failed starts, 6 were still open. Close what was opened before raising the error.
+- [ ] **Must fix 11: a damaged key file prevents the start.** `token_store.py`, `token`. After a power cut the file can contain anything, and `UnicodeDecodeError` stops the service. Treat an unreadable file as no key, with a warning that doesn't show its content.
+- [ ] **Must fix 12: remove the duplicates.**
+  - `CONNECTED_STATUSES` is in `engine.py` and `players.py`; `UNKNOWN_PLAYER_NAME` is in `engine.py` and `diagnostics.py`. Keep one of each.
+  - `showError` and `clearError` are written again in `settings_access.js`, `setup_context.js`, `diagnostics.js` and `pin_screen.js`. Put one pair in `elements.js`.
+  - The player's box is written in `settings_players.js` and `setup_players.js`. Share it.
+  - `setup.js` exports again the texts of `setup_context.js`, only for tests. Import them from their own file.
+  - `ReportContext.token` and `ReportContext.pin` are never used. Remove them: a report builder shouldn't receive secrets.
+- [ ] **Must fix 13: these behaviours aren't protected by a test.** The tests still pass after each of these changes:
+  - `web/idle_service.py`, `on_state`: without its check of `setup_done`, a film is counted in history before setup is done.
+  - `web/setup_routes.py`: without `restart_first_minute`, and without `forget_lookups` when a key is replaced.
+  - `web/settings_routes.py`, `_apply_language`: without `forget_lookups`, and without `set_language`.
+  - `web/routes.py`: without `presence.closed()`, so the code never comes back after the phone leaves; and with `names = {}`, so a followed player that is off loses its name.
+  - `player_source.py`, `_try_start`: without stopping a recorder that started during the stop.
+  - `token_store.py`, `save`: writing straight into the file instead of renaming.
+  - `web/diagnostics_routes.py`: with `carry = b""`, so a key split between two blocks of a log isn't found; and without `_cleanup_future`, so the file stays when the phone leaves early.
+- [ ] **Suggestion 1: say that the PIN or the key was saved.** `settings_access.js`. The field is emptied and nothing else changes, so it looks like nothing happened. Show "PIN saved." or "Key saved." under the button.
+- [ ] **Suggestion 2: let "The text is upright" try again.** `setup.js`, `onScreenNext`. If saving the direction failed, the button does nothing until another direction is chosen. Save the chosen direction again instead.
+
+**Not verified:** a real phone, Raspberry Pi, Chromium in full screen, Cast player, TMDB key or network cut. Must fix 9 was reproduced with the page's own code, not with two phones.
