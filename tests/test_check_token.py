@@ -54,7 +54,18 @@ def test_a_shorter_code_is_recognized_without_asking_tmdb(token: str) -> None:
 
 @pytest.mark.parametrize(
     "token",
-    ["", "   \n", "made-up key", "made-up\nkey", "a" * (MAX_KEY_LENGTH + 1)],
+    [
+        "",
+        "   \n",
+        "made-up key",
+        "made-up\nkey",
+        "caf\u00e9",
+        "\u2026",
+        "made-up\u200bkey",
+        "made-up\x00key",
+        "\ud800",
+        "a" * (MAX_KEY_LENGTH + 1),
+    ],
 )
 def test_empty_too_long_or_damaged_keys_are_refused_without_asking_tmdb(
     token: str,

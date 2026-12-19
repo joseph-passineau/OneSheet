@@ -37,6 +37,8 @@ DISCOVER_RELEASE_TYPES = "3|2"
 DISCOVER_SORT = "popularity.desc"
 SHORT_KEY_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
+FIRST_VISIBLE_ASCII = "!"
+LAST_VISIBLE_ASCII = "~"
 MAX_KEY_LENGTH = 1000
 AUTHENTICATION_PATH = "/authentication"
 KEY_REFUSED_MESSAGE = "TMDB refused this key. Copy it again."
@@ -75,12 +77,20 @@ def create_image_client(transport: httpx.BaseTransport | None = None) -> httpx.C
     return httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS, transport=transport)
 
 
+def _valid_key_format(value: str) -> bool:
+    return (
+        bool(value)
+        and len(value) <= MAX_KEY_LENGTH
+        and all(FIRST_VISIBLE_ASCII <= ch <= LAST_VISIBLE_ASCII for ch in value)
+    )
+
+
 def check_token(token: str, transport: httpx.BaseTransport | None = None) -> str | None:
     """Ask TMDB whether a key is valid; return a sentence when it is not."""
     value = token.strip()
     if len(value) == SHORT_KEY_LENGTH and all(ch.lower() in HEX_DIGITS for ch in value):
         return SHORT_KEY_MESSAGE
-    if not value or len(value) > MAX_KEY_LENGTH or any(ch.isspace() for ch in value):
+    if not _valid_key_format(value):
         return BAD_KEY_MESSAGE
     try:
         with create_client(value, transport=transport) as client:

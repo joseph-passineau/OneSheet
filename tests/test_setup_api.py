@@ -3,32 +3,34 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import threading
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from setup_api_helpers import (
+    MADE_UP_ENV_KEY,
+    MADE_UP_KEY,
+    MutableClock,
+    make_setup_app,
+)
 from web_app_helpers import free_port
-from web_helpers import FakeCatalog, make_tracker
 
 from onesheet.database import open_database
 from onesheet.display_content import Timing
 from onesheet.engine import Engine
-from onesheet.runner import Clock
 from onesheet.settings import IdleSettings, Settings, SettingsStore
 from onesheet.tmdb import BAD_KEY_MESSAGE, KEY_REFUSED_MESSAGE, UNREACHABLE_MESSAGE
-from onesheet.token_store import KEY_FROM_ENVIRONMENT_MESSAGE, TOKEN_ENV, TokenStore
+from onesheet.token_store import KEY_FROM_ENVIRONMENT_MESSAGE, TOKEN_ENV
 from onesheet.web import setup_routes
-from onesheet.web.app import WebOptions, create_app
 from onesheet.web.server import create_server
 
-MADE_UP_KEY = "made-up-key-for-setup"
-MADE_UP_ENV_KEY = "made-up-environment-key"
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 HTTP_FORBIDDEN = 403
@@ -39,42 +41,8 @@ FAST_ANSWER_SECONDS = 0.5
 EVIL = {"Origin": "http://evil.example"}
 
 
-class _MutableClock:
-    def __init__(self) -> None:
-        self.now = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
-
-    def __call__(self) -> datetime:
-        return self.now
-
-
-def _make_setup_app(
-    tmp_path: Path,
-    *,
-    environment: dict[str, str] | None = None,
-    clock: Clock | None = None,
-    engine: Engine | None = None,
-) -> tuple[FastAPI, TokenStore]:
-    store = TokenStore(tmp_path / ".onesheet", environment or {})
-    tracker, _finder = make_tracker()
-    chosen_clock: Clock = (
-        (lambda: datetime(2026, 12, 20, 19, 30, tzinfo=UTC)) if clock is None else clock
-    )
-    app = create_app(
-        Engine() if engine is None else engine,
-        FakeCatalog(title=None),
-        chosen_clock,
-        options=WebOptions(
-            port=8080,
-            address_tracker=tracker,
-            database_path=tmp_path / ".onesheet" / "onesheet.db",
-            token_store=store,
-        ),
-    )
-    return app, store
-
-
 def test_get_setup_returns_flags_and_each_step_value(tmp_path: Path) -> None:
-    app, _store = _make_setup_app(tmp_path)
+    app, _store = make_setup_app(tmp_path)
     with TestClient(app) as client:
         initial = client.get("/api/setup").json()
         screen = client.put("/api/settings/screen", json={"rotation": "half"})
@@ -111,7 +79,7 @@ def test_get_setup_returns_flags_and_each_step_value(tmp_path: Path) -> None:
 def test_get_setup_reports_a_key_from_the_environment_without_showing_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    app, store = _make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
+    app, store = make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
         response = client.get("/api/setup")
         refused = client.put("/api/key", json={"key": MADE_UP_KEY})
@@ -129,7 +97,7 @@ def test_put_key_saves_a_good_key_without_showing_it_in_the_answer_or_log(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(setup_routes, "check_token", lambda _token: None)
-    app, store = _make_setup_app(tmp_path)
+    app, store = make_setup_app(tmp_path)
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
         response = client.put("/api/key", json={"key": f"  {MADE_UP_KEY}\n"})
         setup = client.get("/api/setup")
@@ -177,7 +145,7 @@ def test_another_request_is_answered_while_the_key_is_checked(
         return None
 
     monkeypatch.setattr(setup_routes, "check_token", slow_check)
-    app, _store = _make_setup_app(tmp_path)
+    app, _store = make_setup_app(tmp_path)
     other_status, key_status, elapsed = asyncio.run(
         _ask_while_key_is_checked(app, started, release)
     )
@@ -189,7 +157,7 @@ def test_another_request_is_answered_while_the_key_is_checked(
 def test_put_key_answers_422_with_each_refused_sentence_and_never_repeats_the_key(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    app, store = _make_setup_app(tmp_path)
+    app, store = make_setup_app(tmp_path)
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
         for sentence in (KEY_REFUSED_MESSAGE, BAD_KEY_MESSAGE):
             monkeypatch.setattr(setup_routes, "check_token", lambda _token, s=sentence: s)
@@ -208,11 +176,30 @@ def test_put_key_answers_422_with_each_refused_sentence_and_never_repeats_the_ke
     assert store.token is None
 
 
+@pytest.mark.parametrize(
+    "token", ["caf\u00e9", "\u2026", "made-up\u200bkey", "made-up\x00key", "\ud800"]
+)
+def test_put_key_refuses_unusual_characters_without_a_server_error(
+    tmp_path: Path, token: str
+) -> None:
+    app, store = make_setup_app(tmp_path)
+    payload = json.dumps({"key": token})
+    with TestClient(app) as client:
+        response = client.put(
+            "/api/key",
+            content=payload,
+            headers={"Content-Type": "application/json"},
+        )
+    assert response.status_code == HTTP_UNPROCESSABLE
+    assert response.json()["detail"] == BAD_KEY_MESSAGE
+    assert store.token is None
+
+
 def test_put_key_answers_502_when_tmdb_cannot_be_reached(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(setup_routes, "check_token", lambda _token: UNREACHABLE_MESSAGE)
-    app, _store = _make_setup_app(tmp_path)
+    app, _store = make_setup_app(tmp_path)
     with TestClient(app) as client:
         response = client.put("/api/key", json={"key": MADE_UP_KEY})
     assert response.status_code == HTTP_BAD_GATEWAY
@@ -221,7 +208,7 @@ def test_put_key_answers_502_when_tmdb_cannot_be_reached(
 
 
 def test_setup_done_needs_a_key_and_never_goes_back(tmp_path: Path) -> None:
-    app, store = _make_setup_app(tmp_path)
+    app, store = make_setup_app(tmp_path)
     with TestClient(app) as client:
         refused = client.post("/api/setup/done")
         assert refused.status_code == HTTP_CONFLICT
@@ -238,9 +225,9 @@ def test_setup_done_needs_a_key_and_never_goes_back(tmp_path: Path) -> None:
 
 
 def test_setup_done_restarts_the_usual_first_minute(tmp_path: Path) -> None:
-    clock = _MutableClock()
+    clock = MutableClock()
     engine = Engine(timing=Timing(first_minute=timedelta(minutes=1)))
-    app, store = _make_setup_app(tmp_path, clock=clock, engine=engine)
+    app, store = make_setup_app(tmp_path, clock=clock, engine=engine)
     engine.set_idle([], Settings(idle=IdleSettings(kinds=())))
     with TestClient(app) as client:
         clock.now += timedelta(minutes=10)
@@ -263,7 +250,7 @@ def test_setup_done_restarts_the_usual_first_minute(tmp_path: Path) -> None:
 def test_other_sites_are_refused_on_each_new_request(
     tmp_path: Path, method: str, path: str, body: dict[str, str] | None
 ) -> None:
-    app, store = _make_setup_app(tmp_path)
+    app, store = make_setup_app(tmp_path)
     store.save(MADE_UP_KEY)
     with TestClient(app) as client:
         response = client.request(method, path, json=body, headers=EVIL)
@@ -275,7 +262,7 @@ def test_other_sites_are_refused_on_each_new_request(
 
 
 def test_environment_key_is_not_saved_or_replaced(tmp_path: Path) -> None:
-    app, store = _make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
+    app, store = make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
     with TestClient(app) as client:
         assert client.post("/api/setup/done").status_code == HTTP_NO_CONTENT
     assert store.token == MADE_UP_ENV_KEY
@@ -283,7 +270,7 @@ def test_environment_key_is_not_saved_or_replaced(tmp_path: Path) -> None:
 
 
 def test_done_saved_in_the_database_stays_done_after_a_restart(tmp_path: Path) -> None:
-    app, store = _make_setup_app(tmp_path)
+    app, store = make_setup_app(tmp_path)
     store.save(MADE_UP_KEY)
     with TestClient(app) as client:
         assert client.post("/api/setup/done").status_code == HTTP_NO_CONTENT
@@ -292,5 +279,5 @@ def test_done_saved_in_the_database_stays_done_after_a_restart(tmp_path: Path) -
         assert SettingsStore(connection).settings.setup.done is True
     finally:
         connection.close()
-    with TestClient(_make_setup_app(tmp_path)[0]) as client:
+    with TestClient(make_setup_app(tmp_path)[0]) as client:
         assert client.get("/api/setup").json()["done"] is True
