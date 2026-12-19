@@ -2,6 +2,13 @@
 
 Each milestone ends with something the friend can run or see.
 
+| Milestone | Status on 2026-12-19 |
+|---|---|
+| [1: probe](#milestone-1-probe) | Built. Not yet tried with the friend's players, and nothing waits for it. |
+| [2: now playing](#milestone-2-now-playing) | Done |
+| [3: idle posters](#milestone-3-idle-posters) | Done |
+| [4: install](#milestone-4-install) | Epic 06 is being built. Epic 07 is approved, and comes after it. |
+
 ## Milestone 1: probe
 
 [Epic 01](epics/01-probe.md)
@@ -12,7 +19,7 @@ The friend plays something in each app they use, from the phone and with the rem
 
 **Done when** [G1](gaps.md#g1-what-do-the-players-report) is answered for their players and apps, and sanitized recordings can be replayed as test data.
 
-The tool is done. Since 2026-12-19, nothing waits for its results: a title that isn't detected can always be picked in the companion.
+Since 2026-12-19, nothing waits for this: a title that isn't detected can always be picked in the companion.
 
 ## Milestone 2: now playing
 
