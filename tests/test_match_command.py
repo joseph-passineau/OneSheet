@@ -10,6 +10,7 @@ import pytest
 from onesheet import match_command
 from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.tmdb_parsing import CatalogError
+from onesheet.token_store import TOKEN_ENV
 
 TOKEN = "fake-read-access-token"
 MATCHED = Title(
@@ -93,7 +94,7 @@ def test_command_prints_match_and_candidates(monkeypatch: pytest.MonkeyPatch) ->
     code = match_command.main(
         ["The Last Lighthouse", "--kind", "movie", "--year", "2024", "--minutes", "132"],
         stdout=stdout,
-        env={match_command.TOKEN_ENV: TOKEN},
+        env={TOKEN_ENV: TOKEN},
     )
     assert code == 0
     assert captured == [TOKEN]
@@ -113,7 +114,7 @@ def test_command_prints_reason_and_near_matches(monkeypatch: pytest.MonkeyPatch)
     code = match_command.main(
         ["Slightly wrong", "--kind", "tv"],
         stdout=stdout,
-        env={match_command.TOKEN_ENV: TOKEN},
+        env={TOKEN_ENV: TOKEN},
     )
     assert code == 0
     output = stdout.getvalue()

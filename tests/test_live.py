@@ -17,7 +17,8 @@ from web_helpers import FakeCatalog
 
 from onesheet import __main__ as live
 from onesheet.cast.entries import Entry, Kind
-from onesheet.match_command import MISSING_TOKEN_MESSAGE, TOKEN_ENV
+from onesheet.match_command import MISSING_TOKEN_MESSAGE
+from onesheet.token_store import TOKEN_ENV
 from onesheet.web.server import PORT_IN_USE_MESSAGE
 
 SECRET = "secret-token-value"

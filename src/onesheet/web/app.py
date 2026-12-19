@@ -26,8 +26,9 @@ from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
 from onesheet.settings import Settings, SettingsStore
 from onesheet.title_cache import TitleCache
-from onesheet.tmdb import POSTER_LANGUAGE, Catalog, create_image_client
+from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
+from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker
 from onesheet.web.companion_view import CompanionView, build_companion_view
 from onesheet.web.display_view import DisplayView, build_display_view
@@ -59,11 +60,12 @@ class WebOptions:
     address_tracker: AddressTracker | None = None
     database_path: Path | None = None
     timing: Timing = Timing()
-    poster_language: str = POSTER_LANGUAGE
+    poster_language: str | None = None
     poster_folder: Path | None = None
     poster_store: PosterStore | None = None
     image_client: httpx.Client | None = None
     display_poster_url: PosterUrl | None = None
+    token_store: TokenStore | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
@@ -144,6 +146,11 @@ def create_app(
     settings_store = SettingsStore(connection)
     history = History(connection)
     cache = TitleCache(connection)
+    language = (
+        settings.poster_language
+        if settings.poster_language is not None
+        else settings_store.settings.language.posters.value
+    )
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -156,7 +163,7 @@ def create_app(
         IdleConfig(
             settings=lambda: settings_store.settings.idle,
             history=history.titles,
-            language=settings.poster_language,
+            language=language,
             on_lists=idle.apply,
         ),
     )
@@ -227,7 +234,10 @@ def create_app(
         refresh_idle=idle.refresh,
         clock=clock,
         poster_url=poster_url,
-        language=settings.poster_language,
+        engine=engine,
+        catalog=catalog,
+        runner=runner,
+        token_store=settings.token_store,
     )
     context = Context(
         engine=engine,

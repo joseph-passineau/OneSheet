@@ -15,11 +15,11 @@ from web_app_helpers import free_port
 from web_helpers import FakeCatalog
 
 from onesheet.display_content import Timing
-from onesheet.match_command import TOKEN_ENV
 from onesheet.settings import IdleKind
 from onesheet.simulator import command as simulator_command
 from onesheet.simulator import offline as simulator_offline
 from onesheet.simulator.routes import add_simulator_routes
+from onesheet.token_store import TOKEN_ENV
 
 FAST_TIMING = Timing(
     first_minute=timedelta(seconds=5),

@@ -9,7 +9,14 @@ from pydantic import BaseModel
 
 from onesheet.display_format import format_duration_words, format_time_of_day
 from onesheet.history import HistoryTitle
-from onesheet.settings import Dimming, IdleKind, ProtectionSettings, RatingLimit, Settings
+from onesheet.settings import (
+    Dimming,
+    IdleKind,
+    PosterLanguage,
+    ProtectionSettings,
+    RatingLimit,
+    Settings,
+)
 from onesheet.web.history_view import history_count_text
 from onesheet.web.view_parts import SEPARATOR
 
@@ -70,10 +77,15 @@ class ProtectionSettingsView(BaseModel):
     night_to: str
 
 
+class LanguageSettingsView(BaseModel):
+    posters: PosterLanguage
+
+
 class SettingsValuesView(BaseModel):
     idle: IdleSettingsView
     playing: PlayingSettingsView
     protection: ProtectionSettingsView
+    language: LanguageSettingsView
 
 
 class SettingsView(BaseModel):
@@ -168,5 +180,6 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
             night_from=_clock_text(protection.night_from),
             night_to=_clock_text(protection.night_to),
         ),
+        language=LanguageSettingsView(posters=settings.language.posters),
     )
     return SettingsView(pages=pages, values=values)

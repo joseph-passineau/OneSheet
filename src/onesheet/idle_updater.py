@@ -69,11 +69,16 @@ class IdleUpdater:
         self._cache = cache
         self._clock = clock
         self._config = config
+        self._language = config.language
         self._retry_at: datetime | None = None
         self._lock = threading.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._wake: asyncio.Event | None = None
         self._pending = False
+
+    def set_language(self, language: str) -> None:
+        """Use a new poster language for the next refresh."""
+        self._language = language
 
     def notify_change(self) -> None:
         """Ask the updater to look again at once, safely from any thread."""
@@ -113,22 +118,23 @@ class IdleUpdater:
         _LOGGER.info("Fetched %s list with %d identifiers", name, len(identifiers))
         return identifiers
 
-    def _title_is_fresh(self, kind: TitleKind, tmdb_id: int, now: datetime) -> bool:
-        title = self._cache.get_title(kind, tmdb_id, self._config.language, now)
-        fetched = self._cache.title_fetched_at(kind, tmdb_id, self._config.language)
+    def _title_is_fresh(self, kind: TitleKind, tmdb_id: int, language: str, now: datetime) -> bool:
+        title = self._cache.get_title(kind, tmdb_id, language, now)
+        fetched = self._cache.title_fetched_at(kind, tmdb_id, language)
         if title is None or fetched is None:
             return False
         return now - fetched < TITLE_MAX_AGE
 
     async def _ensure_title(self, kind: TitleKind, tmdb_id: int, now: datetime) -> None:
-        if self._title_is_fresh(kind, tmdb_id, now):
+        language = self._language
+        if self._title_is_fresh(kind, tmdb_id, language, now):
             return
         try:
             title = await run_in_daemon(partial(self._catalog.details, kind, tmdb_id))
         except CatalogNotFoundError as error:
             _LOGGER.warning("Skipping missing TMDB title %s %d: %s", kind.value, tmdb_id, error)
             return
-        self._cache.save_title(title, self._config.language, now)
+        self._cache.save_title(title, language, now)
 
     def _notify_lists(self) -> None:
         if self._config.on_lists is None:
@@ -155,15 +161,24 @@ class IdleUpdater:
                 if index == 0:
                     self._notify_lists()
 
+    def _cached_title(
+        self, kind: TitleKind, tmdb_id: int, language: str, now: datetime
+    ) -> Title | None:
+        title = self._cache.get_title(kind, tmdb_id, language, now)
+        if title is not None:
+            return title
+        return self._cache.get_title_in_any_language(kind, tmdb_id, now)
+
     def _cached_movie_titles(
         self,
         tmdb_ids: Sequence[int],
         now: datetime,
         details: dict[tuple[TitleKind, int], Title],
     ) -> list[Title]:
+        language = self._language
         titles: list[Title] = []
         for tmdb_id in tmdb_ids:
-            title = self._cache.get_title(TitleKind.MOVIE, tmdb_id, self._config.language, now)
+            title = self._cached_title(TitleKind.MOVIE, tmdb_id, language, now)
             if title is not None:
                 details[(title.kind, title.tmdb_id)] = title
                 titles.append(title)
@@ -173,10 +188,11 @@ class IdleUpdater:
         """Build the available title lists from the cache and current settings."""
         settings = self._config.settings()
         now = self._clock()
+        language = self._language
         details: dict[tuple[TitleKind, int], Title] = {}
         if PREVIOUSLY_SHOWN in settings.kinds:
             for item in self._config.history():
-                title = self._cache.get_title(item.kind, item.tmdb_id, self._config.language, now)
+                title = self._cached_title(item.kind, item.tmdb_id, language, now)
                 if title is not None:
                     details[(title.kind, title.tmdb_id)] = title
         coming: list[Title] = []

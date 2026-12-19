@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from random import Random
 from typing import Any
@@ -163,6 +163,19 @@ class Engine:
     def end_pick(self) -> None:
         """End the manual pick, if there is one."""
         self._pick = None
+
+    def forget_matches(self) -> None:
+        """Forget cached match results, as after a language change."""
+        self._results.clear()
+
+    def manual_pick_title(self) -> Title | None:
+        """Return the title picked by hand, if there is one."""
+        return self._pick.title if self._pick is not None else None
+
+    def replace_pick_title(self, title: Title) -> None:
+        """Replace the manual pick's title, keeping when it started."""
+        if self._pick is not None:
+            self._pick = replace(self._pick, title=title)
 
     def _player_name(self, player: str) -> str:
         name = self._names.get(player)

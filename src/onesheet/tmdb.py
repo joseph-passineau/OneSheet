@@ -30,9 +30,19 @@ FIRST_PAGE = 1
 DISCOVER_PAGE_COUNT = 3
 TOO_MANY_REQUESTS = 429
 NOT_FOUND = 404
+OK_STATUS = 200
+UNAUTHORIZED = 401
 DISCOVER_REGION = "CA"
 DISCOVER_RELEASE_TYPES = "3|2"
 DISCOVER_SORT = "popularity.desc"
+SHORT_KEY_LENGTH = 32
+HEX_DIGITS = frozenset("0123456789abcdef")
+MAX_KEY_LENGTH = 1000
+AUTHENTICATION_PATH = "/authentication"
+KEY_REFUSED_MESSAGE = "TMDB refused this key. Copy it again."
+SHORT_KEY_MESSAGE = "This is the shorter code. Copy the API Read Access Token, the longer one."
+BAD_KEY_MESSAGE = "This doesn't look like a TMDB key. Copy it again."
+UNREACHABLE_MESSAGE = "TMDB could not be reached. Try again."
 
 
 class Catalog(Protocol):
@@ -63,6 +73,25 @@ def create_client(
 def create_image_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
     """Create the HTTP client for TMDB images, without the TMDB token."""
     return httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS, transport=transport)
+
+
+def check_token(token: str, transport: httpx.BaseTransport | None = None) -> str | None:
+    """Ask TMDB whether a key is valid; return a sentence when it is not."""
+    value = token.strip()
+    if len(value) == SHORT_KEY_LENGTH and all(ch.lower() in HEX_DIGITS for ch in value):
+        return SHORT_KEY_MESSAGE
+    if not value or len(value) > MAX_KEY_LENGTH or any(ch.isspace() for ch in value):
+        return BAD_KEY_MESSAGE
+    try:
+        with create_client(value, transport=transport) as client:
+            response = client.get(AUTHENTICATION_PATH)
+    except httpx.HTTPError:
+        return UNREACHABLE_MESSAGE
+    if response.status_code == OK_STATUS:
+        return None
+    if response.status_code == UNAUTHORIZED:
+        return KEY_REFUSED_MESSAGE
+    return UNREACHABLE_MESSAGE
 
 
 def poster_url(path: str, size: str) -> str:

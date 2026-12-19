@@ -118,6 +118,12 @@ class Runner:
         if display_changed:
             _LOGGER.info("Display changed: %r", display_view)
 
+    def forget_lookups(self) -> None:
+        """Drop pending lookups and cancel running ones, as after a language change."""
+        self._pending.clear()
+        for task in list(self._active):
+            task.cancel()
+
     def _lookup_done(self, request: MatchRequest, task: asyncio.Task[MatchResult]) -> None:
         self._active.discard(task)
         if task.cancelled():

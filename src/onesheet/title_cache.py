@@ -178,6 +178,23 @@ class TitleCache:
             return None
         return _title_from_json(row[0])
 
+    def get_title_in_any_language(
+        self, kind: TitleKind, tmdb_id: int, now: datetime
+    ) -> Title | None:
+        """Return a fresh title in any language, newest first, or None."""
+        rows = self._connection.execute(
+            "SELECT value, fetched_at FROM title_cache "
+            "WHERE kind = ? AND tmdb_id = ? ORDER BY fetched_at DESC",
+            (kind.value, tmdb_id),
+        ).fetchall()
+        for value, fetched in rows:
+            if not isinstance(value, str) or not _fresh(fetched, now):
+                continue
+            title = _title_from_json(value)
+            if title is not None:
+                return title
+        return None
+
     def title_fetched_at(self, kind: TitleKind, tmdb_id: int, language: str) -> datetime | None:
         """Return when a title was fetched, or None when that cannot be read."""
         row = self._connection.execute(

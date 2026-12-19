@@ -79,3 +79,8 @@ class MatchResults:
     def result_for(self, request: MatchRequest) -> MatchResult | None:
         cached = self._results.get(request)
         return cached.result if cached is not None else None
+
+    def clear(self) -> None:
+        """Forget every cached result and pending lookup."""
+        self._results.clear()
+        self._pending.clear()

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from onesheet import __main__ as live
-from onesheet.match_command import TOKEN_ENV
+from onesheet.token_store import TOKEN_ENV
 
 SECRET = "secret-token-value"
 
