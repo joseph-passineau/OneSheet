@@ -19,8 +19,12 @@ function addErrors(companion) {
   const languageError = addNode(companion, "error access-language-error", "p");
   const pinError = addNode(companion, "error access-pin-error", "p");
   const keyError = addNode(companion, "error access-key-error", "p");
-  for (const elementNode of [error, languageError, pinError, keyError]) elementNode.hidden = true;
-  return { error, languageError, pinError, keyError };
+  const pinSaved = addNode(companion, "hint access-pin-saved", "p");
+  const keySaved = addNode(companion, "hint access-key-saved", "p");
+  for (const elementNode of [error, languageError, pinError, keyError, pinSaved, keySaved]) {
+    elementNode.hidden = true;
+  }
+  return { error, languageError, pinError, keyError, pinSaved, keySaved };
 }
 
 function accessDom() {
@@ -182,6 +186,30 @@ test("saving a PIN checks four to six digits and clears the field", async () => 
   assert.deepEqual(calls, [{ url: "/api/pin", body: { pin: "7391" } }]);
   assert.equal(dom.pinInput.value, "");
   assert.equal(dom.pinError.hidden, true);
+});
+
+test("saving the PIN or key says so under its button", async () => {
+  installDocument();
+  const dom = accessDom();
+  globalThis.fetch = async (_url, options = {}) => {
+    if ((options.method ?? "GET") === "GET") return jsonResponse(settingsBody());
+    return jsonResponse({});
+  };
+  const screen = createAccessSettingsScreen({
+    companion: dom.companion,
+    errorElement: dom.error,
+  });
+  await screen.load();
+  dom.pinInput.value = "7391";
+  dom.pinSave.fire("click");
+  await flush();
+  assert.equal(dom.pinSaved.hidden, false);
+  assert.equal(dom.pinSaved.textContent, "PIN saved.");
+  dom.keyInput.value = "made-up-key";
+  dom.keySave.fire("click");
+  await flush();
+  assert.equal(dom.keySaved.hidden, false);
+  assert.equal(dom.keySaved.textContent, "Key saved.");
 });
 
 test("saving a new key sends it once and shows the refusal sentence", async () => {

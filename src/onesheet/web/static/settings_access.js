@@ -7,7 +7,15 @@ export const KEY_SAVE_ERROR = "Could not save the key. Try again.";
 export const PIN_SAVE_ERROR = "Could not save the PIN. Try again.";
 export const PIN_FORMAT_ERROR = "The PIN must have 4 to 6 digits.";
 export const KEY_ENVIRONMENT_TEXT = "This key comes from the computer's environment.";
+export const PIN_SAVED_TEXT = "PIN saved.";
+export const KEY_SAVED_TEXT = "Key saved.";
 const PIN_PATTERN = /^[0-9]{4,6}$/;
+
+function showSaved(element, text) {
+  if (!element) return;
+  element.textContent = text;
+  element.hidden = false;
+}
 
 function query(root, selector) {
   return root.querySelector(selector);
@@ -48,9 +56,11 @@ function makePanel(companion, errorElement) {
     pinInput: find(".access-pin"),
     pinSave: find(".access-pin-save"),
     pinError: find(".access-pin-error"),
+    pinSaved: find(".access-pin-saved"),
     keyInput: find(".access-key"),
     keySave: find(".access-key-save"),
     keyError: find(".access-key-error"),
+    keySaved: find(".access-key-saved"),
     languageController: null,
     hasPin: false,
     access: { has_pin: false, has_key: false, key_from_environment: false },
@@ -69,6 +79,7 @@ async function sendPin(pin) {
 
 async function removePin(panel) {
   clearError(panel.pinError);
+  clearError(panel.pinSaved);
   try {
     await sendPin(null);
     panel.hasPin = false;
@@ -83,6 +94,7 @@ async function removePin(panel) {
 
 async function savePin(panel) {
   clearError(panel.pinError);
+  clearError(panel.pinSaved);
   const value = panel.pinInput ? panel.pinInput.value : "";
   if (!PIN_PATTERN.test(value)) {
     showError(panel.pinError, new Error(PIN_FORMAT_ERROR), PIN_FORMAT_ERROR);
@@ -93,6 +105,7 @@ async function savePin(panel) {
     await sendPin(value);
     panel.hasPin = true;
     if (panel.pinInput) panel.pinInput.value = "";
+    showSaved(panel.pinSaved, PIN_SAVED_TEXT);
   } catch (error) {
     showError(panel.pinError, error, PIN_SAVE_ERROR);
   } finally {
@@ -102,6 +115,7 @@ async function savePin(panel) {
 
 async function saveKey(panel) {
   clearError(panel.keyError);
+  clearError(panel.keySaved);
   const value = panel.keyInput ? panel.keyInput.value : "";
   if (panel.keySave) {
     panel.keySave.disabled = true;
@@ -119,6 +133,7 @@ async function saveKey(panel) {
       panel.keyInput.value = "";
       panel.keyInput.placeholder = "A key is saved";
     }
+    showSaved(panel.keySaved, KEY_SAVED_TEXT);
   } catch (error) {
     showError(panel.keyError, error, KEY_SAVE_ERROR);
   } finally {
@@ -130,9 +145,15 @@ async function saveKey(panel) {
 }
 
 function clearErrors(panel) {
-  for (const element of [panel.errorElement, panel.languageError, panel.pinError, panel.keyError]) {
-    clearError(element);
-  }
+  const elements = [
+    panel.errorElement,
+    panel.languageError,
+    panel.pinError,
+    panel.keyError,
+    panel.pinSaved,
+    panel.keySaved,
+  ];
+  for (const element of elements) clearError(element);
 }
 
 function languageControllerFor(panel) {
