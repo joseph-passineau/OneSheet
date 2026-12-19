@@ -120,7 +120,20 @@ async def _run_updater(updater: IdleUpdater) -> None:
 async def _purge_history_loop(history: History, clock: Clock, play_counter: PlayCounter) -> None:
     while True:
         await asyncio.sleep(HISTORY_PURGE_INTERVAL_SECONDS)
-        history.purge(clock(), play_counter.current_title)
+        try:
+            history.purge(clock(), play_counter.current_title)
+        except sqlite3.OperationalError as error:
+            _LOGGER.warning("Could not purge the history: %s", error)
+
+
+async def _run_purge(history: History, clock: Clock, play_counter: PlayCounter) -> None:
+    try:
+        await _purge_history_loop(history, clock, play_counter)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        _LOGGER.exception("The history purge failed")
+        raise
 
 
 @asynccontextmanager
@@ -137,9 +150,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     tracker_task = asyncio.create_task(tracker.run())
     runner_task = asyncio.create_task(runner.run())
     updater_task = asyncio.create_task(_run_updater(updater))
-    purge_task = asyncio.create_task(_purge_history_loop(history, clock, play_counter))
-    runner_task.add_done_callback(partial(_report_runner_done, app))
-    updater_task.add_done_callback(partial(_report_runner_done, app))
+    purge_task = asyncio.create_task(_run_purge(history, clock, play_counter))
+    for task in (runner_task, updater_task, purge_task):
+        task.add_done_callback(partial(_report_runner_done, app))
     try:
         yield
     finally:
