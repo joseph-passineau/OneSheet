@@ -311,7 +311,7 @@ Fix them in order, one commit each, with a test that fails without the fix.
   - Only an `OSError` is tried again. Any other error ends the thread without a line in the log, and no player is found until a restart. Log every `Exception` with its trace and try again after 30 seconds. The same goes for stopping.
   - When `PlayerRecorder.__enter__` fails after opening `Zeroconf`, nothing closes it: after 6 failed starts, 6 were still open. Close what was opened before raising the error.
 - [x] **Must fix 11: a damaged key file prevents the start.** `token_store.py`, `token`. After a power cut the file can contain anything, and `UnicodeDecodeError` stops the service. Treat an unreadable file as no key, with a warning that doesn't show its content.
-- [ ] **Must fix 12: remove the duplicates.**
+- [x] **Must fix 12: remove the duplicates.**
   - `CONNECTED_STATUSES` is in `engine.py` and `players.py`; `UNKNOWN_PLAYER_NAME` is in `engine.py` and `diagnostics.py`. Keep one of each.
   - `showError` and `clearError` are written again in `settings_access.js`, `setup_context.js`, `diagnostics.js` and `pin_screen.js`. Put one pair in `elements.js`.
   - The player's box is written in `settings_players.js` and `setup_players.js`. Share it.

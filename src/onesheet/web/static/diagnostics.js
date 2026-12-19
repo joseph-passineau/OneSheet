@@ -1,6 +1,6 @@
 /* The Diagnostics settings page. */
 
-import { createElement, ensureOk, sentence } from "./elements.js";
+import { clearError, createElement, ensureOk, showError } from "./elements.js";
 
 export const DIAGNOSTICS_LOAD_ERROR = "Could not load the diagnostics. Try again.";
 export const DIAGNOSTICS_DOWNLOAD_ERROR = "Could not make the report. Try again.";
@@ -52,14 +52,8 @@ function renderPlayers(container, empty, players) {
   if (empty) empty.hidden = players.length > 0;
 }
 
-function showError(errorElement, error, fallback) {
-  if (!errorElement) return;
-  errorElement.textContent = sentence(error, fallback);
-  errorElement.hidden = false;
-}
-
 async function loadDiagnostics(panel) {
-  if (panel.error) panel.error.hidden = true;
+  clearError(panel.error);
   try {
     const response = await fetch("/api/diagnostics/players");
     await ensureOk(response, DIAGNOSTICS_LOAD_ERROR);
@@ -88,7 +82,7 @@ function saveFile(blob, name) {
 async function downloadReport(panel) {
   if (panel.busy) return;
   panel.busy = true;
-  if (panel.downloadError) panel.downloadError.hidden = true;
+  clearError(panel.downloadError);
   if (panel.download) {
     panel.download.disabled = true;
     panel.download.textContent = PREPARING_TEXT;

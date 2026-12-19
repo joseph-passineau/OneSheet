@@ -12,11 +12,11 @@ from pathlib import Path
 from onesheet.cast.entries import Entry, Kind
 from onesheet.cast.messages import as_dict, media_for_item, text
 from onesheet.history import History
+from onesheet.players import UNKNOWN_PLAYER_NAME
 from onesheet.poster_store import PosterStore, poster_filename
-from onesheet.settings import PinSettings, SettingsStore
+from onesheet.settings import SettingsStore
 
 MAX_MESSAGE_BYTES = 100 * 1024
-UNKNOWN_PLAYER_NAME = "A player"
 UNSAFE_REPORT_MESSAGE = "The report could not be made safely."
 DEVICE_MODEL_PATH = Path("/proc/device-tree/model")
 RECEIVER_STATUS = "RECEIVER_STATUS"
@@ -215,8 +215,6 @@ class ReportContext:
     history: History
     poster_store: PosterStore
     diagnostics: Diagnostics
-    token: str | None
-    pin: PinSettings | None
 
 
 def build_report(context: ReportContext) -> dict[str, object]:

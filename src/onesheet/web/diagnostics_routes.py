@@ -101,7 +101,6 @@ def _secrets(context: DiagnosticsContext) -> list[str]:
 
 
 def _archive_report(context: DiagnosticsContext) -> dict[str, object]:
-    token_store = context.token_store
     return build_report(
         ReportContext(
             app_version=context.app_version,
@@ -111,8 +110,6 @@ def _archive_report(context: DiagnosticsContext) -> dict[str, object]:
             history=context.history,
             poster_store=context.poster_store,
             diagnostics=context.diagnostics,
-            token=token_store.token if token_store is not None else None,
-            pin=context.settings_store.load_pin(),
         )
     )
 

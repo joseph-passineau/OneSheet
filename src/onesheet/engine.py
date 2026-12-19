@@ -18,16 +18,19 @@ from onesheet.match_results import MatchRequest, MatchResults, request_for
 from onesheet.matching import MatchResult
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose, pause, resume
 from onesheet.playback import Playback
-from onesheet.players import PlayerList, follows_player
+from onesheet.players import (
+    CONNECTED_STATUSES,
+    UNKNOWN_PLAYER_NAME,
+    PlayerList,
+    follows_player,
+)
 from onesheet.poster_turns import PosterTurns
 from onesheet.settings import Settings
 from onesheet.settling import Settling
 from onesheet.titles import Title
 from onesheet.tracker import PlayerTracker
 
-UNKNOWN_PLAYER_NAME = "A player"
 CONNECTION_GRACE = timedelta(minutes=2)
-CONNECTED_STATUSES = frozenset({"CONNECTED", "CONNECTING"})
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CHECKING_TEXT, KEY_BUTTON_TEXT } from "../../src/onesheet/web/static/setup.js";
+import { CHECKING_TEXT, KEY_BUTTON_TEXT } from "../../src/onesheet/web/static/setup_context.js";
 import {
   PLAYERS_REFRESH_MS,
   PROGRESS_KEY,

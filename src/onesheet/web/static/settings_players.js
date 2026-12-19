@@ -1,6 +1,7 @@
 /* The "Players" settings page. */
 
 import { ensureOk, sentence } from "./elements.js";
+import { createPlayerBox } from "./player_box.js";
 import { createChangeController, putSettings, SAVE_ERROR } from "./settings.js";
 import { NO_PLAYERS_TEXT } from "./setup_context.js";
 
@@ -13,16 +14,7 @@ async function requestPlayers() {
 }
 
 function playerBox(player) {
-  const label = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.className = "settings-player";
-  input.value = player.id;
-  input.checked = player.followed;
-  const name = document.createElement("span");
-  name.textContent = player.name;
-  label.append(input, name);
-  return label;
+  return createPlayerBox(player, "settings-player").label;
 }
 
 export function renderPlayers(root, players) {

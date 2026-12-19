@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NO_PLAYERS_TEXT } from "../../src/onesheet/web/static/setup.js";
+import { NO_PLAYERS_TEXT } from "../../src/onesheet/web/static/setup_context.js";
 import {
   PLAYERS_REFRESH_MS,
   PROGRESS_KEY,

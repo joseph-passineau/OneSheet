@@ -46,6 +46,17 @@ export function sentence(error, fallback) {
   return fallback;
 }
 
+export function showError(element, error, fallback) {
+  if (!element) return;
+  element.textContent = sentence(error, fallback);
+  element.hidden = false;
+}
+
+export function clearError(element) {
+  if (!element) return;
+  element.hidden = true;
+}
+
 export async function responseError(response, fallback) {
   try {
     const body = await response.json();

@@ -1,40 +1,24 @@
 /* The first setup steps on the companion. */
 
-import { responseError } from "./elements.js";
+import { clearError, responseError, showError } from "./elements.js";
 import { putSettings, SAVE_ERROR } from "./settings.js";
 import { bindActions } from "./setup_actions.js";
 import {
-  CHECKING_TEXT,
-  clearError,
   collectRefs,
   completeStep,
   createState,
   defaultStorage,
   goNextStep,
   initialStepFor,
-  KEY_BUTTON_TEXT,
-  KEY_SAVE_ERROR,
-  NO_PLAYERS_TEXT,
   orderedFor,
   PLAYERS_LOAD_ERROR,
-  PLAYERS_SAVE_ERROR,
   populate,
   resolveScreen,
   schedulePoll,
-  showError,
   updateStepLabels,
 } from "./setup_context.js";
 import { createPlayersPanel } from "./setup_players.js";
 import { clearProgress, readProgress, setCheckedValue } from "./setup_state.js";
-
-export {
-  CHECKING_TEXT,
-  KEY_BUTTON_TEXT,
-  KEY_SAVE_ERROR,
-  NO_PLAYERS_TEXT,
-  PLAYERS_LOAD_ERROR,
-  PLAYERS_SAVE_ERROR,
-};
 
 async function requestJson(url) {
   const response = await fetch(url);

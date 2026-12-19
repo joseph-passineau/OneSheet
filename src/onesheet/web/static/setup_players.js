@@ -1,20 +1,7 @@
 /* The players to follow step's checkboxes and three-second refresh. */
 
+import { createPlayerBox } from "./player_box.js";
 import { PLAYERS_REFRESH_MS } from "./setup_state.js";
-
-function createPlayerBox(player, onTouch) {
-  const label = document.createElement("label");
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.className = "setup-player";
-  input.value = player.id;
-  input.checked = player.followed;
-  input.addEventListener("change", () => onTouch(player.id));
-  const name = document.createElement("span");
-  name.textContent = player.name;
-  label.append(input, name);
-  return { label, input, name };
-}
 
 function updateBox(box, player, touched) {
   box.name.textContent = player.name;
@@ -43,7 +30,7 @@ function makePanel(options) {
 }
 
 function addBox(panel, player) {
-  const box = createPlayerBox(player, (id) => panel.touched.add(id));
+  const box = createPlayerBox(player, "setup-player", (id) => panel.touched.add(id));
   panel.boxes.set(player.id, box);
   panel.list.append(box.label);
   return box;

@@ -1,6 +1,6 @@
 /* The PIN screen shown when the settings are protected. */
 
-import { responseError, sentence } from "./elements.js";
+import { clearError, responseError, showError } from "./elements.js";
 
 export const PIN_OPEN_ERROR = "Wrong PIN.";
 
@@ -16,18 +16,6 @@ function makePanel(options) {
     requestedHash: "#settings",
     busy: false,
   };
-}
-
-function clearError(panel) {
-  if (!panel.error) return;
-  panel.error.textContent = "";
-  panel.error.hidden = true;
-}
-
-function showError(panel, message) {
-  if (!panel.error) return;
-  panel.error.textContent = message;
-  panel.error.hidden = false;
 }
 
 function clearInput(panel) {
@@ -48,20 +36,20 @@ async function openPin(panel) {
   if (panel.busy) return;
   panel.busy = true;
   if (panel.button) panel.button.disabled = true;
-  clearError(panel);
+  clearError(panel.error);
   try {
     const result = await attemptOpen(panel.input ? panel.input.value : "");
     if (!result.ok) {
       clearInput(panel);
-      showError(panel, result.message);
+      showError(panel.error, new Error(result.message), PIN_OPEN_ERROR);
       return;
     }
     clearInput(panel);
-    clearError(panel);
+    clearError(panel.error);
     if (panel.onOpened) panel.onOpened(panel.requestedHash);
   } catch (failure) {
     clearInput(panel);
-    showError(panel, sentence(failure, PIN_OPEN_ERROR));
+    showError(panel.error, failure, PIN_OPEN_ERROR);
   } finally {
     panel.busy = false;
     if (panel.button) panel.button.disabled = false;
@@ -71,7 +59,7 @@ async function openPin(panel) {
 function requestPage(panel, hash) {
   panel.requestedHash = hash || "#settings";
   clearInput(panel);
-  clearError(panel);
+  clearError(panel.error);
   if (panel.onRequest) panel.onRequest();
 }
 

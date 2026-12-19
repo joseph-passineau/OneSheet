@@ -8,6 +8,7 @@ from onesheet.cast.entries import Entry, Kind
 
 UNFOLLOWED_CAST_TYPES = frozenset({"audio", "group"})
 CONNECTED_STATUSES = frozenset({"CONNECTED", "CONNECTING"})
+UNKNOWN_PLAYER_NAME = "A player"
 
 
 @dataclass(frozen=True)

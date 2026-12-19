@@ -1,6 +1,6 @@
 /* The "Language, PIN and TMDB key" settings page. */
 
-import { ensureOk, sentence } from "./elements.js";
+import { clearError, ensureOk, showError } from "./elements.js";
 import { createChangeController, putSettings, requestSettings, SAVE_ERROR } from "./settings.js";
 
 export const KEY_SAVE_ERROR = "Could not save the key. Try again.";
@@ -11,16 +11,6 @@ const PIN_PATTERN = /^[0-9]{4,6}$/;
 
 function query(root, selector) {
   return root.querySelector(selector);
-}
-
-function showError(element, error, fallback) {
-  if (!element) return;
-  element.textContent = sentence(error, fallback);
-  element.hidden = false;
-}
-
-function clearError(element) {
-  if (element) element.hidden = true;
 }
 
 export function showPinFields(root, visible) {

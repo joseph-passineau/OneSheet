@@ -1,16 +1,14 @@
 /* Saves for the first setup steps. */
 
-import { responseError } from "./elements.js";
+import { clearError, responseError, showError } from "./elements.js";
 import { putSettings, requestSettings, SAVE_ERROR } from "./settings.js";
 import {
   CHECKING_TEXT,
-  clearError,
   completeStep,
   finishSetup,
   goNextStep,
   KEY_SAVE_ERROR,
   PLAYERS_SAVE_ERROR,
-  showError,
 } from "./setup_context.js";
 import { checkedValue } from "./setup_state.js";
 

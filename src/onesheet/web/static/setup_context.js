@@ -1,6 +1,5 @@
 /* Shared state, labels and navigation for the first setup. */
 
-import { sentence } from "./elements.js";
 import { SAVE_ERROR } from "./settings.js";
 import {
   clearProgress,
@@ -26,16 +25,6 @@ export function defaultStorage() {
   } catch {
     return null;
   }
-}
-
-export function showError(element, error, fallback) {
-  if (!element) return;
-  element.textContent = sentence(error, fallback);
-  element.hidden = false;
-}
-
-export function clearError(element) {
-  if (element) element.hidden = true;
 }
 
 export function collectRefs(companion) {

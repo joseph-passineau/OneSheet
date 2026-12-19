@@ -18,9 +18,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, StrictStr
 
 from onesheet.background import run_in_daemon
-from onesheet.engine import UNKNOWN_PLAYER_NAME, Engine
+from onesheet.engine import Engine
 from onesheet.matching import merge_same_title
-from onesheet.players import Player, follows_player
+from onesheet.players import UNKNOWN_PLAYER_NAME, Player, follows_player
 from onesheet.poster_store import PosterStore, download_poster, poster_filename
 from onesheet.runner import Clock, Runner
 from onesheet.settings import PlayersSettings
