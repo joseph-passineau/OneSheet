@@ -22,7 +22,12 @@ from onesheet.settings import (
     Rotation,
     SetupSettings,
 )
-from onesheet.tmdb import BAD_KEY_MESSAGE, UNREACHABLE_MESSAGE, check_token
+from onesheet.tmdb import (
+    BAD_KEY_MESSAGE,
+    UNREACHABLE_MESSAGE,
+    check_token,
+    needs_tmdb_check,
+)
 from onesheet.token_store import (
     KEY_FROM_ENVIRONMENT_MESSAGE,
     TokenFromEnvironmentError,
@@ -132,6 +137,38 @@ def _apply_new_key(config: SetupConfig, value: str) -> None:
     settings.runner.notify_change()
 
 
+async def _save_key(config: SetupConfig, raw: str) -> None:
+    store = _token_store(config)
+    if store is None or store.from_environment:
+        raise HTTPException(
+            status_code=HTTPStatus.CONFLICT,
+            detail=KEY_FROM_ENVIRONMENT_MESSAGE,
+        )
+    value = raw.strip()
+    if needs_tmdb_check(value):
+        hide_from_logs(value)
+    checker = check_token if config.check_key is None else config.check_key
+    sentence = await run_in_daemon(partial(checker, raw))
+    if sentence == UNREACHABLE_MESSAGE:
+        raise HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=sentence)
+    if sentence is not None:
+        raise HTTPException(status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail=sentence)
+    try:
+        store.save(value)
+    except TokenFromEnvironmentError:
+        raise HTTPException(
+            status_code=HTTPStatus.CONFLICT,
+            detail=KEY_FROM_ENVIRONMENT_MESSAGE,
+        ) from None
+    except OSError:
+        raise HTTPException(
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+            detail="Could not save the TMDB key.",
+        ) from None
+    _apply_new_key(config, value)
+    _LOGGER.info("TMDB key saved")
+
+
 def _register_setup_value_routes(app: FastAPI, config: SetupConfig) -> None:
     @app.get("/api/setup")
     async def api_setup() -> SetupView:
@@ -139,35 +176,7 @@ def _register_setup_value_routes(app: FastAPI, config: SetupConfig) -> None:
 
     @app.put("/api/key", status_code=HTTPStatus.NO_CONTENT)
     async def api_put_key(request: Request) -> Response:
-        raw = await _read_key(request)
-        store = _token_store(config)
-        if store is None or store.from_environment:
-            raise HTTPException(
-                status_code=HTTPStatus.CONFLICT,
-                detail=KEY_FROM_ENVIRONMENT_MESSAGE,
-            )
-        hide_from_logs(raw.strip())
-        checker = check_token if config.check_key is None else config.check_key
-        sentence = await run_in_daemon(partial(checker, raw))
-        if sentence == UNREACHABLE_MESSAGE:
-            raise HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=sentence)
-        if sentence is not None:
-            raise HTTPException(status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail=sentence)
-        value = raw.strip()
-        try:
-            store.save(value)
-        except TokenFromEnvironmentError:
-            raise HTTPException(
-                status_code=HTTPStatus.CONFLICT,
-                detail=KEY_FROM_ENVIRONMENT_MESSAGE,
-            ) from None
-        except OSError:
-            raise HTTPException(
-                status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
-                detail="Could not save the TMDB key.",
-            ) from None
-        _apply_new_key(config, value)
-        _LOGGER.info("TMDB key saved")
+        await _save_key(config, await _read_key(request))
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
