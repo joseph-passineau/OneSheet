@@ -331,3 +331,9 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
 
 - [x] **Must fix 9: a warning is hidden from the type check.** `tests/test_idle_service_keeper.py`, line 50, has `# type: ignore[assignment]`. It is the only one in the repository, and the rule is to never hide anything from a check. Make `FakeKeeper` a subclass of `PosterKeeper` that counts the calls to `notify_change`, or use a real `PosterKeeper` and replace that method with `monkeypatch`. Remove the comment.
 - [x] **Must fix 10: one unused function is left.** `display_logic.js`, `posterTitle`. Nothing uses it since must fix 4. Remove it.
+
+### Verdict
+
+**Accept** (2026-12-19). All ten must fixes and both suggestions are done. Every check passes, and so do the 734 tests on Python 3.11. The test changed by must fix 9 still fails when the behaviour it protects is broken, and nothing is hidden from a check any more.
+
+**Not verified:** the real TMDB and its images, a real internet cut, a Raspberry Pi, a phone, a Cast player, and how smooth a fade is with large images.
