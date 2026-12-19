@@ -11,6 +11,7 @@ from onesheet.display_content import (
     DisplayContent,
     DisplayState,
     Poster,
+    title_identifier,
 )
 from onesheet.display_format import format_runtime
 from onesheet.idle import IdlePoster
@@ -93,6 +94,7 @@ def idle_content(poster: IdlePoster, today: date, ask: Ask | None = None) -> Dis
         message=None,
         notice=None,
         ask=ask,
+        poster_id=title_identifier(poster.title) if image is not None else None,
     )
 
 

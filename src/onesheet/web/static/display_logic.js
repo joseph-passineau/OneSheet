@@ -8,6 +8,12 @@ export function posterTitle(view) {
   return view?.poster?.title ?? "";
 }
 
+function posterIdentity(poster) {
+  if (poster === null || poster === undefined) return "";
+  if (typeof poster.id === "string" && poster.id.length > 0) return poster.id;
+  return poster.title ?? "";
+}
+
 export function displayFlags(view) {
   return {
     dimmed: view?.dimmed === true,
@@ -18,7 +24,10 @@ export function displayFlags(view) {
 export function shouldPlayPowerOn(previous, next) {
   if (next.state === "dark") return false;
   if (previous === null) return true;
-  return previous.marquee !== next.marquee || posterTitle(previous) !== posterTitle(next);
+  return (
+    previous.marquee !== next.marquee ||
+    posterIdentity(previous.poster) !== posterIdentity(next.poster)
+  );
 }
 
 export function allowsPosterFailureNotice(view) {
@@ -212,7 +221,7 @@ class DisplayController {
   reusePending(view, poster) {
     if (poster === null || this.pending === null) return false;
     if (this.pending.url !== poster.url) return false;
-    if (this.pending.view.poster.title !== poster.title) return false;
+    if (posterIdentity(this.pending.view.poster) !== posterIdentity(poster)) return false;
     this.clearRetry();
     this.pending.view = view;
     return true;
@@ -221,7 +230,7 @@ class DisplayController {
   isSameTitle(poster) {
     if (this.shownPosterUrl === null || this.shownView === null) return false;
     if (this.shownView.poster === null) return false;
-    return this.shownView.poster.title === poster.title;
+    return posterIdentity(this.shownView.poster) === posterIdentity(poster);
   }
 
   showSameTitle(view, poster, token) {

@@ -21,6 +21,7 @@ NO_NETWORK_MESSAGE = "Trying again every few seconds"
 
 
 class DisplayPoster(BaseModel):
+    id: str
     url: str
     title: str
 
@@ -98,6 +99,7 @@ def build_display_view(
     poster = None
     if content.poster is not None:
         poster = DisplayPoster(
+            id=content.poster_id or "",
             url=poster_url(content.poster.path, DISPLAY_POSTER_SIZE),
             title=content.poster.title,
         )

@@ -7,6 +7,7 @@ import {
   displayFlags,
   POSTER_FADE_MS,
   POSTER_LOAD_TIMEOUT_MS,
+  shouldPlayPowerOn,
 } from "../../src/onesheet/web/static/display_logic.js";
 
 function fakeImages() {
@@ -123,11 +124,15 @@ test("another title applies marquee, poster and footer together after loading", 
 
 test("a same-title other poster fades and a failed one leaves the current poster", () => {
   const { fakes, controller, applied, faded, failed } = setup();
-  const first = view();
+  const first = view({
+    poster: { id: "movie:10", url: "/posters/a.jpg", title: "Film A" },
+  });
   controller.accept(first);
   fakes.images[0].onload();
 
-  const second = view({ poster: { url: "/posters/a2.jpg", title: "Film A" } });
+  const second = view({
+    poster: { id: "movie:10", url: "/posters/a2.jpg", title: "Film A" },
+  });
   controller.accept(second);
   assert.equal(applied.length, 2);
   assert.equal(applied[1].view, second);
@@ -137,12 +142,42 @@ test("a same-title other poster fades and a failed one leaves the current poster
   assert.deepEqual(faded, [second]);
   assert.equal(failed.length, 0);
 
-  const broken = view({ poster: { url: "/posters/a3.jpg", title: "Film A" } });
+  const broken = view({
+    poster: { id: "movie:10", url: "/posters/a3.jpg", title: "Film A" },
+  });
   controller.accept(broken);
   fakes.images[2].onerror();
   assert.deepEqual(faded, [second]);
   assert.equal(failed.length, 0);
   assert.equal(applied.length, 3);
+});
+
+test("two films with the same name wait and fail like different titles", () => {
+  const { fakes, controller, applied, failed } = setup();
+  const older = view({
+    poster: { id: "movie:841", url: "/posters/dune.jpg", title: "Dune" },
+  });
+  const remake = view({
+    poster: { id: "movie:438631", url: "/posters/dune-2.jpg", title: "Dune" },
+    facts: [["Runtime", "2 h 35"]],
+  });
+  assert.equal(shouldPlayPowerOn(older, remake), true);
+
+  controller.accept(older);
+  fakes.images[0].onload();
+  controller.accept(remake);
+  assert.equal(applied.length, 1);
+  fakes.images[1].onload();
+  assert.equal(applied.length, 2);
+  assert.equal(applied[1].view, remake);
+  assert.equal(applied[1].keepPoster, false);
+
+  const third = view({
+    poster: { id: "movie:999", url: "/posters/dune-3.jpg", title: "Dune" },
+  });
+  controller.accept(third);
+  fakes.images[2].onerror();
+  assert.deepEqual(failed, [third]);
 });
 
 test("a failed or slow other title shows the failure notice only while playing", () => {

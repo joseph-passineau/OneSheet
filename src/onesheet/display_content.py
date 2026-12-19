@@ -88,6 +88,12 @@ class DisplayContent:
     ask: Ask | None = None
     shift: bool = True
     dimmed: bool = False
+    poster_id: str | None = None
+
+
+def title_identifier(title: Title) -> str:
+    """Return the display's stable identifier for a title."""
+    return f"{title.kind.value}:{title.tmdb_id}"
 
 
 KNOWN_PLAYING_STATES = frozenset({DisplayState.NOW_PLAYING, DisplayState.INTERMISSION})
@@ -123,6 +129,7 @@ def _known_content(
         progress=progress,
         message=message,
         notice=notice,
+        poster_id=title_identifier(title) if poster is not None else None,
     )
 
 
