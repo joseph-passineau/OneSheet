@@ -12,6 +12,8 @@ The friend plays something in each app they use, from the phone and with the rem
 
 **Done when** [G1](gaps.md#g1-what-do-the-players-report) is answered for their players and apps, and sanitized recordings can be replayed as test data.
 
+The tool is done. Since 2026-12-19, nothing waits for its results: a title that isn't detected can always be picked in the companion.
+
 ## Milestone 2: now playing
 
 [Epic 02](epics/02-now-playing-engine.md), then [epic 03](epics/03-screens.md)
@@ -32,12 +34,14 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 [Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Built and tested on a PC.
 
-Epic 07, written after it: installer, start on boot, full screen, updates, turning the screen off when dark, and the user guide on GitHub Pages. The installer is tested in an ARM container first, then on the Pi.
+[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, automatic updates, and the user guide on GitHub Pages. Tested in an ARM container, then on a real Raspberry Pi.
 
-**Done when** the friend goes from a fresh Raspberry Pi OS to a working display without help, through the setup screens in the [mockups](mockup/README.md).
+**Done when** someone follows the guide alone, from an empty card to a working display, and version 1.0.0 is published.
 
 ## Later
 
+- Turning the screen itself off instead of showing black
+- A ready-made SD card image
 - Classic marquee theme
 - Sharing a title from another app to the companion, as a [PWA](adr/0009-web-stack.md#possible-later-step-pwa) or an Android app
 - More title sources: Android TV over ADB, Plex, Jellyfin

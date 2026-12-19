@@ -6,7 +6,7 @@ A hobby project for a friend: a Raspberry Pi and a spare LCD screen, mounted ver
 
 ## Requirements (version 1)
 
-1. Simple install on a Raspberry Pi. Starts on boot, full screen.
+1. One command to install on a Raspberry Pi. Starts on boot, full screen, and updates itself.
 2. Portrait display. Posters are never cropped.
 3. Finds the playing title from Cast devices on the local network, or from a manual pick on a phone.
 4. Fetches the matching poster from TMDB.
@@ -14,6 +14,7 @@ A hobby project for a friend: a Raspberry Pi and a spare LCD screen, mounted ver
 6. Rating limit for idle posters.
 7. Burn-in mitigation.
 8. Local diagnostics that the owner can download and send by hand.
+9. A user guide on the web, written for people who aren't developers.
 
 Out of scope for version 1: an Android app, sources other than Cast and manual pick, remote access from outside the home.
 
@@ -91,6 +92,7 @@ On the first start, it asks for five things: which way to turn the image, the TM
 | Screen | Turn the image: not turned, right, left or upside down |
 | Players | Which players to follow |
 | Language, PIN and TMDB key | Poster language (en-CA or fr-CA), PIN, key |
+| Updates | Version, automatic updates, update now |
 
 A removed title comes back if it is played again. Logs may still mention it until they are deleted.
 

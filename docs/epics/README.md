@@ -10,6 +10,7 @@ An epic is a group of ordered tasks that deliver one roadmap milestone. A coding
 | [04: idle posters](04-idle-posters.md) (history, rating limit, settings) | 3 | Done |
 | [05: burn-in and posters](05-burn-in-and-posters.md) (dark screen, other posters, posters without internet) | 3 | Done |
 | [06: setup from the phone](06-setup.md) (first setup, key, players, PIN, diagnostics) | 4 | Approved |
+| [07: install and guide](07-install-and-guide.md) (one command, full screen, automatic updates, user guide) | 4 | Waiting for approval |
 
 ## How an epic runs
 

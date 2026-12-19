@@ -173,6 +173,7 @@
           <li><a href="#settings-screen"><b>Screen</b>Image not turned</a></li>
           <li><a href="#settings-players"><b>Players</b>Following 2 of 3</a></li>
           <li><a href="#settings-access"><b>Language, PIN and TMDB key</b>English (Canada) · no PIN</a></li>
+          <li><a href="#settings-updates"><b>Updates</b>Version 1.0.0 · automatic</a></li>
           <li><a href="#diagnostics"><b>Diagnostics</b>Raw player data and reports</a></li>
           <li><a href="#about"><b>About</b>Version and credits</a></li>
         </ul>
@@ -341,6 +342,19 @@
         <h2>TMDB key</h2>
         <label class="field">Replace the key <input type="password" autocomplete="off" placeholder="A key is saved"></label>
         <a class="button" href="#settings">Check and save the new key</a>
+      </section>
+
+      <section data-screen="settings-updates">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Updates</h1>
+        <p>OneSheet, version 1.0.0</p>
+        <p class="hint">Last look: today at 4:12 AM. Up to date.</p>
+        <fieldset class="choices">
+          <legend>New versions</legend>
+          <label><input type="checkbox" checked> <span><b>Update automatically</b>At night, never during a film</span></label>
+        </fieldset>
+        <button class="button" type="button">Update now</button>
+        <p class="hint">Your settings and history are kept. If a new version doesn't start, the previous one comes back by itself.</p>
       </section>
 
       <section data-screen="about">

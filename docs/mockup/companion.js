@@ -25,6 +25,7 @@ const SCREENS = [
   { id: "settings-screen", label: "Screen", section: "settings-screen", tab: "settings" },
   { id: "settings-players", label: "Players", section: "settings-players", tab: "settings" },
   { id: "settings-access", label: "Language, PIN and key", section: "settings-access", tab: "settings" },
+  { id: "settings-updates", label: "Updates", section: "settings-updates", tab: "settings" },
   { id: "diagnostics", label: "Diagnostics", section: "diagnostics", tab: "settings" },
   { id: "about", label: "About", section: "about", tab: "settings" },
 ];
