@@ -207,7 +207,13 @@ def test_a_stop_during_a_start_stops_the_recorder_once_the_start_finishes() -> N
     address: list[str | None] = [FIRST_ADDRESS]
     tracker = _tracker(address)
     recorder = FakeRecorder(block_start=True)
-    source = PlayerSource(tracker, lambda: recorder)
+    stopped_before_wait: list[bool] = []
+
+    def wait(event: threading.Event, timeout: float | None) -> bool:
+        stopped_before_wait.append(recorder.stopped.is_set())
+        return event.wait(timeout)
+
+    source = PlayerSource(tracker, lambda: recorder, wait=wait)
     source.start()
     assert recorder.enter_started.wait(WAIT_SECONDS)
     assert recorder.enter_thread is not None
@@ -223,3 +229,4 @@ def test_a_stop_during_a_start_stops_the_recorder_once_the_start_finishes() -> N
     stopper.join(WAIT_SECONDS)
     assert not stopper.is_alive()
     assert recorder.stopped.wait(WAIT_SECONDS)
+    assert stopped_before_wait == [True]

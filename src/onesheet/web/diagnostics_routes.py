@@ -219,7 +219,7 @@ def _register_diagnostics_archive_route(app: FastAPI, context: DiagnosticsContex
         secrets = _secrets(context)
         future = run_in_daemon(partial(build_archive, report, context.log_folder, secrets))
         try:
-            path = await future
+            path = await asyncio.shield(future)
         except UnsafeReportError:
             raise HTTPException(
                 status_code=HTTPStatus.INTERNAL_SERVER_ERROR,

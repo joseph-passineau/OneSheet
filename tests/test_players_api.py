@@ -100,6 +100,25 @@ def test_a_followed_player_not_seen_since_the_start_keeps_its_saved_name(
     ]
 
 
+def test_saving_players_while_off_keeps_earlier_saved_names(tmp_path: Path) -> None:
+    first = make_service_app(tmp_path)
+    _see_player(first, FIRST, "Living room TV", "cast")
+    with TestClient(first) as client:
+        assert (
+            client.put("/api/settings/players", json={"followed": [FIRST]}).status_code
+            == HTTP_NO_CONTENT
+        )
+    second = make_service_app(tmp_path)
+    with TestClient(second) as client:
+        assert (
+            client.put("/api/settings/players", json={"followed": [FIRST]}).status_code
+            == HTTP_NO_CONTENT
+        )
+    with TestClient(make_service_app(tmp_path)) as client:
+        players = client.get("/api/players").json()
+    assert players[0]["name"] == "Living room TV"
+
+
 def test_put_players_refuses_repeats_too_many_and_wrong_types(tmp_path: Path) -> None:
     with TestClient(make_service_app(tmp_path)) as client:
         repeated = client.put("/api/settings/players", json={"followed": [FIRST, FIRST]})

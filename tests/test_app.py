@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from engine_helpers import NIGHT_EXPRESS, T0
 from fastapi.testclient import TestClient
+from web_app_helpers import make_service_app
 from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.engine import Engine
@@ -68,6 +71,15 @@ def test_code_svg_follows_the_address_and_port() -> None:
     )
     with TestClient(app_without) as client:
         assert client.get("/code.svg").status_code == HTTP_NOT_FOUND
+
+
+def test_closing_the_companion_events_marks_the_phone_gone(tmp_path: Path) -> None:
+    app = make_service_app(tmp_path)
+    presence = app.state.presence
+    with TestClient(app) as client, client.stream("GET", "/events/companion") as response:
+        assert response.status_code == HTTP_OK
+        assert next(response.iter_lines()) is not None
+    assert presence.is_present(T0 + timedelta(minutes=3)) is False
 
 
 def test_companion_address_leaves_out_port_80() -> None:

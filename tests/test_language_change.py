@@ -6,6 +6,7 @@ import asyncio
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
 from engine_helpers import T0, matched, start_film
 from fastapi.testclient import TestClient
 from history_helpers import START
@@ -198,3 +199,29 @@ def test_put_language_keeps_history_and_settings_and_fetches_the_manual_pick_aga
     assert history_after["lines"][0]["tmdb_id"] == history_before["lines"][0]["tmdb_id"]
     assert engine.manual_pick_title() == french
     assert (english.kind, english.tmdb_id) in catalog.details_calls
+
+
+def test_put_language_forgets_lookups_and_sets_the_updater_language(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = make_service_app(tmp_path)
+    calls: list[str] = []
+    runner = app.state.runner
+    updater = app.state.updater
+    original_forget = runner.forget_lookups
+    original_set = updater.set_language
+
+    def record_forget() -> None:
+        calls.append("forget")
+        original_forget()
+
+    def record_set(language: str) -> None:
+        calls.append(language)
+        original_set(language)
+
+    monkeypatch.setattr(runner, "forget_lookups", record_forget)
+    monkeypatch.setattr(updater, "set_language", record_set)
+    with TestClient(app) as client:
+        changed = client.put("/api/settings/language", json={"posters": "fr-CA"})
+    assert changed.status_code == HTTP_NO_CONTENT
+    assert calls == ["forget", "fr-CA"]

@@ -317,7 +317,7 @@ Fix them in order, one commit each, with a test that fails without the fix.
   - The player's box is written in `settings_players.js` and `setup_players.js`. Share it.
   - `setup.js` exports again the texts of `setup_context.js`, only for tests. Import them from their own file.
   - `ReportContext.token` and `ReportContext.pin` are never used. Remove them: a report builder shouldn't receive secrets.
-- [ ] **Must fix 13: these behaviours aren't protected by a test.** The tests still pass after each of these changes:
+- [x] **Must fix 13: these behaviours aren't protected by a test.** The tests still pass after each of these changes:
   - `web/idle_service.py`, `on_state`: without its check of `setup_done`, a film is counted in history before setup is done.
   - `web/setup_routes.py`: without `restart_first_minute`, and without `forget_lookups` when a key is replaced.
   - `web/settings_routes.py`, `_apply_language`: without `forget_lookups`, and without `set_language`.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import stat
+from os import PathLike
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,26 @@ def test_a_damaged_file_counts_as_no_key_with_a_warning_without_its_content(
         assert TokenStore(folder, {}).token is None
     assert "made-up" not in caplog.text
     assert any(record.levelno == logging.WARNING for record in caplog.records)
+
+
+def test_save_writes_another_file_then_renames_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / ".onesheet"
+    replacements: list[tuple[Path, Path]] = []
+    original = os.replace
+
+    def record(source: str | PathLike[str], destination: str | PathLike[str]) -> None:
+        source_path = Path(source)
+        destination_path = Path(destination)
+        replacements.append((source_path, destination_path))
+        assert source_path.name.startswith(".tmdb-token-")
+        original(source_path, destination_path)
+
+    monkeypatch.setattr("onesheet.token_store.os.replace", record)
+    TokenStore(folder, {}).save(MADE_UP_TOKEN)
+    assert [destination for _source, destination in replacements] == [folder / TOKEN_FILE_NAME]
+    assert not list(folder.glob(".tmdb-token-*"))
 
 
 def test_blank_file_counts_as_no_key(tmp_path: Path) -> None:
