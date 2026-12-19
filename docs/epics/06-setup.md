@@ -18,10 +18,10 @@ Someone starts OneSheet for the first time with nothing configured, scans the co
 ## Before starting
 
 - [x] Epic 05 is reviewed and merged.
-- [ ] The owner has approved this epic, and:
-  - [ ] [0012](../adr/0012-key-and-pin.md), where the key and the PIN are kept
-  - [ ] [0013](../adr/0013-rotation-in-the-page.md), turning the image in the page
-  - [ ] the new screens of the mockup: "Turn the image" as the first step, the "Screen" page, and the new PIN field
+- [x] The owner has approved this epic (2026-12-19), and:
+  - [x] [0012](../adr/0012-key-and-pin.md), where the key and the PIN are kept
+  - [x] [0013](../adr/0013-rotation-in-the-page.md), turning the image in the page
+  - [x] the new screens of the mockup: "Turn the image" as the first step, the "Screen" page, and the new PIN field
 
 No new dependency is needed.
 

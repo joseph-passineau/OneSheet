@@ -1,6 +1,6 @@
 # 0012: where the TMDB key and the PIN are kept
 
-**Status:** Proposed, 2026-12-19
+**Status:** Accepted, 2026-12-19
 
 ## Context
 

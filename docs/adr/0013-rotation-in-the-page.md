@@ -1,6 +1,6 @@
 # 0013: turn the image in the page, not in the system
 
-**Status:** Proposed, 2026-12-19
+**Status:** Accepted, 2026-12-19
 
 ## Context
 

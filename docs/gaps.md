@@ -39,7 +39,7 @@ Read on 2026-12-19:
 - The [official tutorial](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/) starts `chromium --kiosk` from `~/.config/labwc/autostart`. It asks for 1 GB of memory, and says nothing about the cursor or the screen blanking.
 - [`wlr-randr`](https://manpages.debian.org/trixie/wlr-randr/wlr-randr.1.en.html) can turn an output on and off. Whether a given screen then sleeps or shows "No signal" has to be tried.
 
-Rotation and the cursor no longer depend on the system if [0013](adr/0013-rotation-in-the-page.md) is accepted.
+Rotation and the cursor no longer depend on the system ([0013](adr/0013-rotation-in-the-page.md)).
 
 ### G6: local network security
 

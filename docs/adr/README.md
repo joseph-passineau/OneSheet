@@ -15,5 +15,5 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0009](0009-web-stack.md) | FastAPI, HTML templates and plain JavaScript | Accepted |
 | [0010](0010-rating-levels.md) | One scale of rating levels | Accepted |
 | [0011](0011-posters-on-the-device.md) | Keep posters on the device | Accepted |
-| [0012](0012-key-and-pin.md) | Where the TMDB key and the PIN are kept | Proposed |
-| [0013](0013-rotation-in-the-page.md) | Turn the image in the page | Proposed |
+| [0012](0012-key-and-pin.md) | Where the TMDB key and the PIN are kept | Accepted |
+| [0013](0013-rotation-in-the-page.md) | Turn the image in the page | Accepted |
