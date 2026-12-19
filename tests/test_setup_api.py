@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from web_app_helpers import free_port
 from web_helpers import FakeCatalog, make_tracker
 
 from onesheet.database import open_database
@@ -20,6 +25,7 @@ from onesheet.tmdb import BAD_KEY_MESSAGE, KEY_REFUSED_MESSAGE, UNREACHABLE_MESS
 from onesheet.token_store import KEY_FROM_ENVIRONMENT_MESSAGE, TOKEN_ENV, TokenStore
 from onesheet.web import setup_routes
 from onesheet.web.app import WebOptions, create_app
+from onesheet.web.server import create_server
 
 MADE_UP_KEY = "made-up-key-for-setup"
 MADE_UP_ENV_KEY = "made-up-environment-key"
@@ -29,6 +35,7 @@ HTTP_FORBIDDEN = 403
 HTTP_CONFLICT = 409
 HTTP_UNPROCESSABLE = 422
 HTTP_BAD_GATEWAY = 502
+FAST_ANSWER_SECONDS = 0.5
 EVIL = {"Origin": "http://evil.example"}
 
 
@@ -131,6 +138,52 @@ def test_put_key_saves_a_good_key_without_showing_it_in_the_answer_or_log(
     assert setup.json()["has_key"] is True
     for text in (response.text, setup.text, caplog.text):
         assert MADE_UP_KEY not in text
+
+
+async def _ask_while_key_is_checked(
+    app: FastAPI, started: threading.Event, release: threading.Event
+) -> tuple[int, int, float]:
+    port = free_port()
+    server = create_server(app, "127.0.0.1", port)
+    task = asyncio.create_task(server.serve())
+    try:
+        async with asyncio.timeout(5):
+            await server.started_event.wait()
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
+            key_task = asyncio.create_task(client.put("/api/key", json={"key": MADE_UP_KEY}))
+            assert await asyncio.to_thread(started.wait, 5)
+            before = time.monotonic()
+            other = await asyncio.wait_for(client.get("/api/setup"), timeout=1)
+            elapsed = time.monotonic() - before
+            release.set()
+            key_response = await key_task
+            return other.status_code, key_response.status_code, elapsed
+    finally:
+        release.set()
+        server.should_exit = True
+        async with asyncio.timeout(5):
+            await task
+
+
+def test_another_request_is_answered_while_the_key_is_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_check(_token: str) -> str | None:
+        started.set()
+        release.wait(5)
+        return None
+
+    monkeypatch.setattr(setup_routes, "check_token", slow_check)
+    app, _store = _make_setup_app(tmp_path)
+    other_status, key_status, elapsed = asyncio.run(
+        _ask_while_key_is_checked(app, started, release)
+    )
+    assert other_status == HTTP_OK
+    assert key_status == HTTP_NO_CONTENT
+    assert elapsed < FAST_ANSWER_SECONDS
 
 
 def test_put_key_answers_422_with_each_refused_sentence_and_never_repeats_the_key(

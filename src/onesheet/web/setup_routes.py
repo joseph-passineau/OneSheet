@@ -6,11 +6,13 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 from http import HTTPStatus
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from onesheet.background import run_in_daemon
 from onesheet.live_catalog import LiveCatalog
 from onesheet.log_files import hide_from_logs
 from onesheet.runner import Clock
@@ -146,7 +148,7 @@ def _register_setup_value_routes(app: FastAPI, config: SetupConfig) -> None:
             )
         hide_from_logs(raw.strip())
         checker = check_token if config.check_key is None else config.check_key
-        sentence = checker(raw)
+        sentence = await run_in_daemon(partial(checker, raw))
         if sentence == UNREACHABLE_MESSAGE:
             raise HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=sentence)
         if sentence is not None:
