@@ -51,7 +51,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 
 # Companion
 
-- **Setup** is four steps, asked once: TMDB key, language, rating limit, players. Each can be changed later in settings.
+- **Setup** is five steps, asked once: turning the image, TMDB key, language, rating limit, players. Each can be changed later in settings.
 - **Display tab** shows what is on the display. Its buttons depend on the state: a detected title can only be replaced, while a manual pick can also be paused or ended, because the companion doesn't control the TV.
 - **Title unknown** asks "What are you watching?" and names the app and the player.
 - **Near matches** appear instead when the player gave a title that matches nothing exactly. Up to 5, with the year and type. Tapping one picks it. Search stays one tap away.

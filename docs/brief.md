@@ -74,7 +74,7 @@ Classic has large bright areas that stay in place, so its card in the theme pick
 
 A web page served by the Pi. The display shows its QR code during setup, for the first minute after each start unless something is playing, and when a playing title is unknown. The [mockup](mockup/README.md#companion) is the visual reference.
 
-On the first start, it asks for four things: the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
+On the first start, it asks for five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
 
 - search for a title and tap it to set it as playing, then pause or end it
 - change settings, each on its own page (see below)
@@ -88,6 +88,7 @@ On the first start, it asks for four things: the TMDB key, the poster language, 
 | When nothing is playing | Kinds of idle posters, rating limit, time per poster |
 | History | The list of played titles. Remove one, with undo, or all of them after a confirmation. |
 | Burn-in protection | Image shift, dimming, dark screen |
+| Screen | Turn the image: not turned, right, left or upside down |
 | Players | Which players to follow |
 | Language, PIN and TMDB key | Poster language (en-CA or fr-CA), PIN, key |
 

@@ -30,7 +30,9 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 ## Milestone 4: install
 
-Installer, first-run setup, start on boot, screen rotation, updates and diagnostics download. The installer is tested in an ARM container first, then on the Pi.
+[Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Built and tested on a PC.
+
+Epic 07, written after it: installer, start on boot, full screen, updates, turning the screen off when dark, and the user guide on GitHub Pages. The installer is tested in an ARM container first, then on the Pi.
 
 **Done when** the friend goes from a fresh Raspberry Pi OS to a working display without help, through the setup screens in the [mockups](mockup/README.md).
 

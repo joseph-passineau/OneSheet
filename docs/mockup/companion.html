@@ -14,8 +14,22 @@
 
       <!-- First setup -->
 
+      <section data-screen="setup-screen">
+        <p class="step">Step 1 of 5</p>
+        <h1>Turn the image</h1>
+        <p>Look at the display. Choose the one that makes its text upright. It changes right away.</p>
+        <fieldset class="choices">
+          <legend>Image</legend>
+          <label><input type="radio" name="setup-rotation"> <span><b>Turn right</b>A quarter turn clockwise</span></label>
+          <label><input type="radio" name="setup-rotation"> <span><b>Turn left</b>A quarter turn counterclockwise</span></label>
+          <label><input type="radio" name="setup-rotation" checked> <span><b>Don't turn</b>The screen is already upright</span></label>
+          <label><input type="radio" name="setup-rotation"> <span><b>Upside down</b>A half turn</span></label>
+        </fieldset>
+        <a class="button button--primary" href="#setup-key">The text is upright</a>
+      </section>
+
       <section data-screen="setup-key">
-        <p class="step">Step 1 of 4</p>
+        <p class="step">Step 2 of 5</p>
         <h1>Connect to TMDB</h1>
         <p>Posters and film details come from TMDB, a free movie database. You need your own key.</p>
         <ol>
@@ -26,10 +40,11 @@
         <label class="field">TMDB key <input type="password" autocomplete="off"></label>
         <p class="hint">The key stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
         <a class="button button--primary" href="#setup-language">Check the key and continue</a>
+        <a class="button" href="#setup-screen">Back</a>
       </section>
 
       <section data-screen="setup-language">
-        <p class="step">Step 2 of 4</p>
+        <p class="step">Step 3 of 5</p>
         <h1>Poster language</h1>
         <p>When a poster doesn't exist in this language, the original one is used.</p>
         <fieldset class="choices">
@@ -42,7 +57,7 @@
       </section>
 
       <section data-screen="setup-rating">
-        <p class="step">Step 3 of 4</p>
+        <p class="step">Step 4 of 5</p>
         <h1>Rating limit</h1>
         <p>Choose the highest rating for the posters shown when nothing is playing.</p>
         <fieldset class="choices">
@@ -59,7 +74,7 @@
       </section>
 
       <section data-screen="setup-players">
-        <p class="step">Step 4 of 4</p>
+        <p class="step">Step 5 of 5</p>
         <h1>Players to follow</h1>
         <p>The display shows what plays on these devices.</p>
         <fieldset class="choices">
@@ -155,6 +170,7 @@
           <li><a href="#settings-idle"><b>When nothing is playing</b>Previously shown, coming soon · up to PG</a></li>
           <li><a href="#settings-history"><b>History</b>4 titles</a></li>
           <li><a href="#settings-protection"><b>Burn-in protection</b>Image shift on · dark from 11 PM to 7 AM</a></li>
+          <li><a href="#settings-screen"><b>Screen</b>Image not turned</a></li>
           <li><a href="#settings-players"><b>Players</b>Following 2 of 3</a></li>
           <li><a href="#settings-access"><b>Language, PIN and TMDB key</b>English (Canada) · no PIN</a></li>
           <li><a href="#diagnostics"><b>Diagnostics</b>Raw player data and reports</a></li>
@@ -278,6 +294,19 @@
         <p class="hint">The screen always lights up when a title starts playing, and stays lit until it ends.</p>
       </section>
 
+      <section data-screen="settings-screen">
+        <a class="back" href="#settings">Settings</a>
+        <h1>Screen</h1>
+        <p>Choose the one that makes the display upright. It changes right away.</p>
+        <fieldset class="choices">
+          <legend>Image</legend>
+          <label><input type="radio" name="rotation"> <span><b>Turn right</b>A quarter turn clockwise</span></label>
+          <label><input type="radio" name="rotation"> <span><b>Turn left</b>A quarter turn counterclockwise</span></label>
+          <label><input type="radio" name="rotation" checked> <span><b>Don't turn</b>The screen is already upright</span></label>
+          <label><input type="radio" name="rotation"> <span><b>Upside down</b>A half turn</span></label>
+        </fieldset>
+      </section>
+
       <section data-screen="settings-players">
         <a class="back" href="#settings">Settings</a>
         <h1>Players</h1>
@@ -305,7 +334,9 @@
           <legend>Protect the settings, including the rating limit and history.</legend>
           <label><input type="checkbox"> Ask for a PIN to open settings</label>
         </fieldset>
-        <p class="hint">Picking a title never needs the PIN.</p>
+        <label class="field">New PIN, 4 to 6 digits <input type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <a class="button" href="#settings-access">Save the PIN</a>
+        <p class="hint">Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi.</p>
 
         <h2>TMDB key</h2>
         <label class="field">Replace the key <input type="password" autocomplete="off" placeholder="A key is saved"></label>

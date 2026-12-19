@@ -31,7 +31,15 @@ Remakes, dubbed titles and localized names can match the wrong film. The first r
 
 ### G5: kiosk setup on current Raspberry Pi OS
 
-Full-screen start, rotation, cursor hiding and turning the screen off are not confirmed on the current release. The official kiosk guide could not be read automatically. The friend's Pi model, OS version and screen resolution are also unknown.
+Full-screen start and turning the screen off are not confirmed on the current release. The friend's Pi model, OS version and screen resolution are also unknown.
+
+Read on 2026-12-19:
+
+- The current release is based on [Debian 13, 64-bit, for a Raspberry Pi 3 or later](https://www.raspberrypi.com/software/operating-systems/). Its [Python is 3.13](https://packages.debian.org/trixie/python3).
+- The [official tutorial](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/) starts `chromium --kiosk` from `~/.config/labwc/autostart`. It asks for 1 GB of memory, and says nothing about the cursor or the screen blanking.
+- [`wlr-randr`](https://manpages.debian.org/trixie/wlr-randr/wlr-randr.1.en.html) can turn an output on and off. Whether a given screen then sleeps or shows "No signal" has to be tried.
+
+Rotation and the cursor no longer depend on the system if [0013](adr/0013-rotation-in-the-page.md) is accepted.
 
 ### G6: local network security
 

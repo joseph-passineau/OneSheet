@@ -1,10 +1,11 @@
 /* Mockup only: shows one screen at a time. The links between screens are in the HTML. */
 
 const SCREENS = [
-  { id: "setup-key", label: "Setup 1: TMDB key", section: "setup-key" },
-  { id: "setup-language", label: "Setup 2: language", section: "setup-language" },
-  { id: "setup-rating", label: "Setup 3: rating limit", section: "setup-rating" },
-  { id: "setup-players", label: "Setup 4: players", section: "setup-players" },
+  { id: "setup-screen", label: "Setup 1: turn the image", section: "setup-screen" },
+  { id: "setup-key", label: "Setup 2: TMDB key", section: "setup-key" },
+  { id: "setup-language", label: "Setup 3: language", section: "setup-language" },
+  { id: "setup-rating", label: "Setup 4: rating limit", section: "setup-rating" },
+  { id: "setup-players", label: "Setup 5: players", section: "setup-players" },
   { id: "now", label: "Playing, detected", section: "now", state: "cast", tab: "now" },
   { id: "now-unknown", label: "Playing, title unknown", section: "now", state: "unknown", tab: "now" },
   { id: "now-near", label: "Playing, near matches", section: "now", state: "near", tab: "now" },
@@ -21,6 +22,7 @@ const SCREENS = [
   { id: "settings-history", label: "History", section: "settings-history", tab: "settings" },
   { id: "settings-history-clear", label: "Remove all history", section: "settings-history-clear", tab: "settings" },
   { id: "settings-protection", label: "Burn-in protection", section: "settings-protection", tab: "settings" },
+  { id: "settings-screen", label: "Screen", section: "settings-screen", tab: "settings" },
   { id: "settings-players", label: "Players", section: "settings-players", tab: "settings" },
   { id: "settings-access", label: "Language, PIN and key", section: "settings-access", tab: "settings" },
   { id: "diagnostics", label: "Diagnostics", section: "diagnostics", tab: "settings" },
