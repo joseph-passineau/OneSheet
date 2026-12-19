@@ -118,6 +118,7 @@ function showPoster(poster) {
   activePoster.src = poster.url;
   activePoster.alt = poster.title;
   activePoster.style.opacity = "1";
+  activePoster.style.zIndex = "1";
   activePoster.hidden = false;
   inactivePoster.hidden = true;
   inactivePoster.style.opacity = "0";
@@ -133,6 +134,8 @@ function fadeToPoster(poster) {
   incoming.src = poster.url;
   incoming.alt = poster.title;
   incoming.style.opacity = "0";
+  incoming.style.zIndex = "2";
+  outgoing.style.zIndex = "1";
   incoming.hidden = false;
   outgoing.hidden = false;
   posterStack.hidden = false;
@@ -140,7 +143,6 @@ function fadeToPoster(poster) {
   void incoming.offsetWidth;
   posterStack.classList.add("is-fading");
   incoming.style.opacity = "1";
-  outgoing.style.opacity = "0";
   activePoster = incoming;
   inactivePoster = outgoing;
   fadeTimerId = window.setTimeout(() => {
