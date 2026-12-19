@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs><linearGradient id="copper" x2="0" y2="1"><stop stop-color="#c06a35"/><stop offset=".55" stop-color="#7a3d2a"/><stop offset="1" stop-color="#1f2d3a"/></linearGradient></defs>
+  <rect width="1000" height="1500" fill="url(#copper)"/>
+  <circle cx="500" cy="450" r="200" fill="#f4c48c"/>
+  <path d="M0 930q125-90 250 0t250 0 250 0 250 0V1500H0Z" fill="#163b45"/>
+  <path d="M0 1060q125-90 250 0t250 0 250 0 250 0V1500H0Z" fill="#0f2b34"/>
+  <path d="M0 1190q125-90 250 0t250 0 250 0 250 0V1500H0Z" fill="#0a1d24"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#fff0dd" text-anchor="middle"><text x="500" y="1330" font-size="170" font-weight="700" textLength="780" lengthAdjust="spacingAndGlyphs">COPPER TIDE</text></g>
+</svg>

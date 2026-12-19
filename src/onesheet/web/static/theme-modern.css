@@ -30,3 +30,13 @@
     0 0 0 3px #3a342d,
     0 0 44px color-mix(in srgb, var(--lamp) 38%, transparent);
 }
+
+/* The whole display is black and still while nothing should be lit. */
+.display[data-theme="modern"][data-state="dark"] {
+  background: #000;
+}
+
+.display[data-theme="modern"][data-state="dark"] .case {
+  display: none;
+  animation: none;
+}

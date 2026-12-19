@@ -1,0 +1,165 @@
+"""Web routes: pages, live events, search and pick."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from functools import partial
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from onesheet.background import run_in_daemon
+from onesheet.engine import Engine
+from onesheet.matching import merge_same_title
+from onesheet.runner import Clock, Runner
+from onesheet.titles import TitleKind
+from onesheet.tmdb import Catalog
+from onesheet.tmdb_parsing import CatalogError
+from onesheet.web.address import AddressTracker, qr_svg
+from onesheet.web.companion_view import (
+    CompanionOption,
+    option_list,
+)
+from onesheet.web.settings_routes import SettingsContext, register_settings_routes
+from onesheet.web.view_parts import PosterUrl
+
+TEMPLATES_FOLDER = Path(__file__).parent / "templates"
+CONTENT_EVENT = "content"
+MAX_SEARCH_RESULTS = 20
+TMDB_ERROR_MESSAGE = "TMDB could not be reached. Try again."
+HTTP_PORT = 80
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class PickRequest(BaseModel):
+    kind: TitleKind
+    tmdb_id: int
+
+
+@dataclass
+class Context:
+    engine: Engine
+    catalog: Catalog
+    clock: Clock
+    runner: Runner
+    tracker: AddressTracker
+    templates: Jinja2Templates
+    poster_url: PosterUrl
+    port: int
+    package_version: str
+    settings: SettingsContext
+
+
+def companion_address(tracker: AddressTracker, port: int) -> str | None:
+    """Return host or host:port, leaving out port 80."""
+    host = tracker.address
+    if host is None:
+        return None
+    if port == HTTP_PORT:
+        return host
+    return f"{host}:{port}"
+
+
+def _catalog_error(error: CatalogError) -> HTTPException:
+    _LOGGER.warning("TMDB request failed: %s", error)
+    return HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=TMDB_ERROR_MESSAGE)
+
+
+async def _content_events(feed: Any) -> AsyncIterator[ServerSentEvent]:
+    async for view in feed.listen():
+        yield ServerSentEvent(data=view, event=CONTENT_EVENT)
+
+
+def _register_page_routes(app: FastAPI, context: Context) -> None:
+    @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    def companion_page(request: Request) -> Response:
+        return context.templates.TemplateResponse(
+            request, "companion.html", {"version": context.package_version}
+        )
+
+    @app.api_route("/display", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    def display_page(request: Request) -> Response:
+        return context.templates.TemplateResponse(
+            request, "display.html", {"version": context.package_version}
+        )
+
+    @app.get("/code.svg")
+    def code_svg() -> Response:
+        address = companion_address(context.tracker, context.port)
+        if address is None:
+            return Response(status_code=HTTPStatus.NOT_FOUND)
+        return Response(content=qr_svg(address), media_type="image/svg+xml")
+
+
+def _register_event_routes(app: FastAPI, context: Context) -> None:
+    @app.get("/events/display", response_class=EventSourceResponse)
+    async def events_display() -> AsyncIterator[ServerSentEvent]:
+        async for event in _content_events(context.runner.display):
+            yield event
+
+    @app.get("/events/companion", response_class=EventSourceResponse)
+    async def events_companion() -> AsyncIterator[ServerSentEvent]:
+        async for event in _content_events(context.runner.companion):
+            yield event
+
+
+def _register_search_route(app: FastAPI, context: Context) -> None:
+    @app.get("/api/search")
+    async def api_search(name: str = "") -> list[CompanionOption]:
+        term = name.strip()
+        if not term:
+            return []
+        try:
+            candidates = await run_in_daemon(partial(context.catalog.search, term, None))
+        except CatalogError as error:
+            raise _catalog_error(error) from None
+        distinct = merge_same_title(candidates)
+        return option_list(distinct[:MAX_SEARCH_RESULTS], context.poster_url)
+
+
+def _register_pick_routes(app: FastAPI, context: Context) -> None:
+    @app.post("/api/pick", status_code=HTTPStatus.NO_CONTENT)
+    async def api_pick(body: PickRequest) -> Response:
+        try:
+            title = await run_in_daemon(partial(context.catalog.details, body.kind, body.tmdb_id))
+        except CatalogError as error:
+            raise _catalog_error(error) from None
+        context.engine.pick(title, context.clock())
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.post("/api/pick/pause", status_code=HTTPStatus.NO_CONTENT)
+    async def api_pause() -> Response:
+        context.engine.pause_pick(context.clock())
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.post("/api/pick/resume", status_code=HTTPStatus.NO_CONTENT)
+    async def api_resume() -> Response:
+        context.engine.resume_pick(context.clock())
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.post("/api/pick/end", status_code=HTTPStatus.NO_CONTENT)
+    async def api_end() -> Response:
+        context.engine.end_pick()
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def register_routes(app: FastAPI, context: Context) -> None:
+    """Register every page, event and API route."""
+    _register_page_routes(app, context)
+    _register_event_routes(app, context)
+    _register_search_route(app, context)
+    _register_pick_routes(app, context)
+    register_settings_routes(app, context.settings)

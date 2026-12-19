@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OneSheet companion</title>
   <link rel="stylesheet" href="/static/companion.css">
+  <link rel="stylesheet" href="/static/settings.css">
   <script type="module" src="/static/companion.js"></script>
 </head>
 <body>
@@ -14,7 +15,6 @@
         <h1>On the display</h1>
         <div class="now-content"></div>
         <p class="error now-error" role="status" hidden></p>
-        <a class="about-link" href="#about">About</a>
       </section>
 
       <section data-screen="search" hidden>
@@ -26,13 +26,86 @@
         <a class="button" href="#now">Cancel</a>
       </section>
 
+      <section data-screen="settings" hidden>
+        <h1>Settings</h1>
+        <ul class="menu">
+          <li><a href="#settings-idle"><b>When nothing is playing</b><span data-page-line="idle"></span></a></li>
+          <li><a href="#settings-history"><b>History</b><span data-page-line="history"></span></a></li>
+          <li><a href="#about"><b>About</b><span data-page-line="about"></span></a></li>
+        </ul>
+        <p class="error settings-menu-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-idle" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>When nothing is playing</h1>
+
+        <h2>Posters to show</h2>
+        <fieldset class="choices idle-kinds">
+          <legend>The display alternates between the kinds you choose.</legend>
+          <label><input class="idle-kind" type="checkbox" value="previously-shown" checked> <span><b>Previously shown</b>Titles from your history</span></label>
+          <label><input class="idle-kind" type="checkbox" value="coming-soon" checked> <span><b>Coming soon</b>Movies about to reach theaters</span></label>
+          <label><input class="idle-kind" type="checkbox" value="just-released"> <span><b>Just released</b>Movies that came out recently</span></label>
+        </fieldset>
+        <p class="hint">If you choose none, the screen stays dark until something plays.</p>
+
+        <h2>Rating limit</h2>
+        <label class="field">Highest rating to show
+          <select class="idle-rating">
+            <option value="G">G</option>
+            <option value="PG" selected>PG</option>
+            <option value="PG-13">PG-13</option>
+            <option value="R">R</option>
+            <option value="any">Any rating</option>
+          </select>
+        </label>
+        <p class="hint">Applies to the three kinds above, and hides titles without a rating. A title that is playing always shows its poster.</p>
+
+        <h2>Timing</h2>
+        <label class="field">Show each poster for
+          <select class="idle-time">
+            <option value="30">30 seconds</option>
+            <option value="60" selected>1 minute</option>
+            <option value="300">5 minutes</option>
+            <option value="900">15 minutes</option>
+          </select>
+        </label>
+        <p class="hint">Only while nothing is playing. A playing title has its own setting.</p>
+        <p class="error idle-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-history" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>History</h1>
+        <p>Every title that played for at least 10 minutes. Remove one, and it no longer appears under Previously shown.</p>
+        <p class="undo" role="status" hidden><span class="undo__text"></span> <button type="button" class="undo-button">Undo</button></p>
+        <p class="error history-error" role="status" hidden></p>
+        <p class="history-empty" hidden>Nothing yet. Titles appear here after 10 minutes of play.</p>
+        <ul class="history"></ul>
+        <p class="hint">A removed title comes back if you play it again.</p>
+        <a class="button button--danger clear-history" href="#settings-history-clear" hidden>Remove everything</a>
+      </section>
+
+      <section data-screen="settings-history-clear" hidden>
+        <a class="back" href="#settings-history">History</a>
+        <h1 class="clear-heading">Remove all titles?</h1>
+        <p>This can't be undone. Previously shown stays empty until something new is played. Your settings don't change.</p>
+        <button type="button" class="button button--danger clear-history-confirm">Remove all titles</button>
+        <a class="button" href="#settings-history">Keep my history</a>
+      </section>
+
       <section data-screen="about" hidden>
-        <a class="back" href="#now">Display</a>
+        <a class="back" href="#settings">Settings</a>
         <h1>About</h1>
         <p>OneSheet, version {{ version }}</p>
         <img class="tmdb-logo" src="/static/tmdb-logo.svg" alt="TMDB">
         <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
       </section>
+
+      <nav class="tabs">
+        <a href="#now" data-tab="now">Display</a>
+        <a href="#settings" data-tab="settings">Settings</a>
+      </nav>
     </div>
   </div>
 </body>

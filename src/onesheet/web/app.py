@@ -1,77 +1,66 @@
-"""The web service: pages, live updates and changes."""
+"""The web service: build the application around the engine and catalog."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+import sqlite3
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
 from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
-from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
 
-from onesheet.background import run_in_daemon
+from onesheet.database import open_database, open_memory_database
+from onesheet.display_content import Timing
 from onesheet.engine import Engine
-from onesheet.matching import merge_same_title
-from onesheet.runner import Clock, Runner
-from onesheet.titles import TitleKind
-from onesheet.tmdb import Catalog, CatalogError
+from onesheet.history import History
+from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
+from onesheet.play_counter import PlayCounter
+from onesheet.runner import Clock, Runner, RunnerOptions
+from onesheet.settings import SettingsStore
+from onesheet.title_cache import TitleCache
+from onesheet.tmdb import POSTER_LANGUAGE, Catalog
 from onesheet.tmdb import poster_url as tmdb_poster_url
-from onesheet.web.address import AddressTracker, qr_svg
-from onesheet.web.views import (
-    CompanionOption,
-    CompanionView,
-    DisplayView,
-    PosterUrl,
-    build_companion_view,
-    build_display_view,
-    option_list,
+from onesheet.web.address import AddressTracker
+from onesheet.web.companion_view import CompanionView, build_companion_view
+from onesheet.web.display_view import DisplayView, build_display_view
+from onesheet.web.routes import (
+    HTTP_PORT,
+    TEMPLATES_FOLDER,
+    Context,
+    companion_address,
+    register_routes,
 )
+from onesheet.web.settings_routes import IdleService, SettingsContext
+from onesheet.web.view_parts import PosterUrl
 
-TEMPLATES_FOLDER = Path(__file__).parent / "templates"
 STATIC_FOLDER = Path(__file__).parent / "static"
-CONTENT_EVENT = "content"
-MAX_SEARCH_RESULTS = 20
-TMDB_ERROR_MESSAGE = "TMDB could not be reached. Try again."
 SAFE_METHODS = frozenset({"GET", "HEAD"})
-HTTP_PORT = 80
+HISTORY_PURGE_INTERVAL_SECONDS = 60.0
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class PickRequest(BaseModel):
-    kind: TitleKind
-    tmdb_id: int
+class ServiceCatalog(Catalog, IdleCatalog, Protocol):
+    """A catalog that can match titles and list releases."""
 
 
 @dataclass(frozen=True)
 class WebOptions:
     port: int = HTTP_PORT
     address_tracker: AddressTracker | None = None
-
-
-@dataclass
-class _Context:
-    engine: Engine
-    catalog: Catalog
-    clock: Clock
-    runner: Runner
-    tracker: AddressTracker
-    templates: Jinja2Templates
-    poster_url: PosterUrl
-    port: int
-    package_version: str
+    database_path: Path | None = None
+    timing: Timing = Timing()
+    poster_language: str = POSTER_LANGUAGE
 
 
 def _package_version() -> str:
@@ -79,16 +68,6 @@ def _package_version() -> str:
         return version("onesheet")
     except PackageNotFoundError:
         return "unknown"
-
-
-def companion_address(tracker: AddressTracker, port: int) -> str | None:
-    """Return host or host:port, leaving out port 80."""
-    host = tracker.address
-    if host is None:
-        return None
-    if port == HTTP_PORT:
-        return host
-    return f"{host}:{port}"
 
 
 def _same_host_and_port(origin: str, host: str | None) -> bool:
@@ -116,16 +95,6 @@ def _same_host_and_port(origin: str, host: str | None) -> bool:
     return origin_port == host_port
 
 
-def _catalog_error(error: CatalogError) -> HTTPException:
-    _LOGGER.warning("TMDB request failed: %s", error)
-    return HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=TMDB_ERROR_MESSAGE)
-
-
-async def _content_events(feed: Any) -> AsyncIterator[ServerSentEvent]:
-    async for view in feed.listen():
-        yield ServerSentEvent(data=view, event=CONTENT_EVENT)
-
-
 def _report_runner_done(app: FastAPI, task: asyncio.Task[None]) -> None:
     if task.cancelled():
         return
@@ -138,21 +107,87 @@ def _report_runner_done(app: FastAPI, task: asyncio.Task[None]) -> None:
         callback(error)
 
 
+async def _run_updater(updater: IdleUpdater) -> None:
+    try:
+        await updater.run()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        _LOGGER.exception("The idle updater failed")
+        raise
+
+
+async def _purge_history_loop(history: History, clock: Clock, play_counter: PlayCounter) -> None:
+    while True:
+        await asyncio.sleep(HISTORY_PURGE_INTERVAL_SECONDS)
+        try:
+            history.purge(clock(), play_counter.current_title)
+        except sqlite3.OperationalError as error:
+            _LOGGER.warning("Could not purge the history: %s", error)
+
+
+async def _run_purge(history: History, clock: Clock, play_counter: PlayCounter) -> None:
+    try:
+        await _purge_history_loop(history, clock, play_counter)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        _LOGGER.exception("The history purge failed")
+        raise
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     tracker: AddressTracker = app.state.address_tracker
     runner: Runner = app.state.runner
+    updater: IdleUpdater = app.state.updater
+    history: History = app.state.history
+    clock: Clock = app.state.clock
+    play_counter: PlayCounter = app.state.play_counter
+    connection: sqlite3.Connection = app.state.database
     tracker.refresh()
+    history.purge(clock(), play_counter.current_title)
     tracker_task = asyncio.create_task(tracker.run())
     runner_task = asyncio.create_task(runner.run())
-    runner_task.add_done_callback(partial(_report_runner_done, app))
+    updater_task = asyncio.create_task(_run_updater(updater))
+    purge_task = asyncio.create_task(_run_purge(history, clock, play_counter))
+    for task in (runner_task, updater_task, purge_task):
+        task.add_done_callback(partial(_report_runner_done, app))
     try:
         yield
     finally:
-        for task in (runner_task, tracker_task):
-            task.cancel()
-        await asyncio.gather(runner_task, tracker_task, return_exceptions=True)
+        await _stop_tasks((runner_task, updater_task, tracker_task, purge_task))
         runner.close_feeds()
+        try:
+            play = play_counter.finish(clock())
+            if play is not None:
+                history.save(play)
+                _LOGGER.info("Saved play %r", play)
+            history.purge(clock(), play_counter.current_title)
+        finally:
+            connection.close()
+
+
+async def _stop_tasks(tasks: Sequence[asyncio.Task[None]]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+
+
+def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
+    for name, value in values.items():
+        setattr(app.state, name, value)
+
+
+def _make_view_builder(poster_url: PosterUrl, tracker: AddressTracker, port: int) -> Any:
+    def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
+        address = companion_address(tracker, port)
+        return (
+            build_display_view(state, poster_url, address),
+            build_companion_view(state, poster_url),
+        )
+
+    return build_views
 
 
 def _register_middleware(app: FastAPI) -> None:
@@ -168,86 +203,9 @@ def _register_middleware(app: FastAPI) -> None:
         return await call_next(request)
 
 
-def _register_page_routes(app: FastAPI, context: _Context) -> None:
-    @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    def companion_page(request: Request) -> Response:
-        return context.templates.TemplateResponse(
-            request, "companion.html", {"version": context.package_version}
-        )
-
-    @app.api_route("/display", methods=["GET", "HEAD"], response_class=HTMLResponse)
-    def display_page(request: Request) -> Response:
-        return context.templates.TemplateResponse(
-            request, "display.html", {"version": context.package_version}
-        )
-
-    @app.get("/code.svg")
-    def code_svg() -> Response:
-        address = companion_address(context.tracker, context.port)
-        if address is None:
-            return Response(status_code=HTTPStatus.NOT_FOUND)
-        return Response(content=qr_svg(address), media_type="image/svg+xml")
-
-
-def _register_event_routes(app: FastAPI, context: _Context) -> None:
-    @app.get("/events/display", response_class=EventSourceResponse)
-    async def events_display() -> AsyncIterator[ServerSentEvent]:
-        async for event in _content_events(context.runner.display):
-            yield event
-
-    @app.get("/events/companion", response_class=EventSourceResponse)
-    async def events_companion() -> AsyncIterator[ServerSentEvent]:
-        async for event in _content_events(context.runner.companion):
-            yield event
-
-
-def _register_search_route(app: FastAPI, context: _Context) -> None:
-    @app.get("/api/search")
-    async def api_search(name: str = "") -> list[CompanionOption]:
-        term = name.strip()
-        if not term:
-            return []
-        try:
-            candidates = await run_in_daemon(partial(context.catalog.search, term, None))
-        except CatalogError as error:
-            raise _catalog_error(error) from None
-        distinct = merge_same_title(candidates)
-        return option_list(distinct[:MAX_SEARCH_RESULTS], context.poster_url)
-
-
-def _register_pick_routes(app: FastAPI, context: _Context) -> None:
-    @app.post("/api/pick", status_code=HTTPStatus.NO_CONTENT)
-    async def api_pick(body: PickRequest) -> Response:
-        try:
-            title = await run_in_daemon(partial(context.catalog.details, body.kind, body.tmdb_id))
-        except CatalogError as error:
-            raise _catalog_error(error) from None
-        context.engine.pick(title, context.clock())
-        context.runner.notify_change()
-        return Response(status_code=HTTPStatus.NO_CONTENT)
-
-    @app.post("/api/pick/pause", status_code=HTTPStatus.NO_CONTENT)
-    async def api_pause() -> Response:
-        context.engine.pause_pick(context.clock())
-        context.runner.notify_change()
-        return Response(status_code=HTTPStatus.NO_CONTENT)
-
-    @app.post("/api/pick/resume", status_code=HTTPStatus.NO_CONTENT)
-    async def api_resume() -> Response:
-        context.engine.resume_pick(context.clock())
-        context.runner.notify_change()
-        return Response(status_code=HTTPStatus.NO_CONTENT)
-
-    @app.post("/api/pick/end", status_code=HTTPStatus.NO_CONTENT)
-    async def api_end() -> Response:
-        context.engine.end_pick()
-        context.runner.notify_change()
-        return Response(status_code=HTTPStatus.NO_CONTENT)
-
-
 def create_app(
     engine: Engine,
-    catalog: Catalog,
+    catalog: ServiceCatalog,
     clock: Clock,
     poster_url: PosterUrl = tmdb_poster_url,
     options: WebOptions | None = None,
@@ -255,15 +213,40 @@ def create_app(
     """Build the application around the engine, catalog and clock."""
     settings = WebOptions() if options is None else options
     tracker = settings.address_tracker or AddressTracker()
-
-    def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
-        address = companion_address(tracker, settings.port)
-        return (
-            build_display_view(state, poster_url, address),
-            build_companion_view(state, poster_url),
-        )
-
-    runner = Runner(engine, catalog, clock, view_builder=build_views)
+    connection = (
+        open_memory_database()
+        if settings.database_path is None
+        else open_database(settings.database_path)
+    )
+    settings_store = SettingsStore(connection)
+    history = History(connection)
+    cache = TitleCache(connection)
+    play_counter = PlayCounter(settings.timing)
+    idle = IdleService(engine, history, settings_store, clock)
+    idle.play_counter = play_counter
+    updater = IdleUpdater(
+        catalog,
+        cache,
+        clock,
+        IdleConfig(
+            settings=lambda: settings_store.settings.idle,
+            history=history.titles,
+            language=settings.poster_language,
+            on_lists=idle.apply,
+        ),
+    )
+    idle.updater = updater
+    runner = Runner(
+        engine,
+        catalog,
+        clock,
+        RunnerOptions(
+            view_builder=_make_view_builder(poster_url, tracker, settings.port),
+            on_state=idle.on_state,
+        ),
+    )
+    idle.runner = runner
+    idle.refresh()
     app = FastAPI(
         title="OneSheet",
         lifespan=_lifespan,
@@ -271,15 +254,36 @@ def create_app(
         redoc_url=None,
         openapi_url=None,
     )
-    app.state.engine = engine
-    app.state.catalog = catalog
-    app.state.clock = clock
-    app.state.runner = runner
-    app.state.address_tracker = tracker
-    app.state.runner_failure = None
+    _set_state(
+        app,
+        {
+            "engine": engine,
+            "catalog": catalog,
+            "clock": clock,
+            "timing": settings.timing,
+            "runner": runner,
+            "updater": updater,
+            "address_tracker": tracker,
+            "database": connection,
+            "history": history,
+            "cache": cache,
+            "play_counter": play_counter,
+            "runner_failure": None,
+        },
+    )
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
     _register_middleware(app)
-    context = _Context(
+    settings_context = SettingsContext(
+        settings_store=settings_store,
+        history=history,
+        cache=cache,
+        updater=updater,
+        refresh_idle=idle.refresh,
+        clock=clock,
+        poster_url=poster_url,
+        language=settings.poster_language,
+    )
+    context = Context(
         engine=engine,
         catalog=catalog,
         clock=clock,
@@ -289,9 +293,7 @@ def create_app(
         poster_url=poster_url,
         port=settings.port,
         package_version=_package_version(),
+        settings=settings_context,
     )
-    _register_page_routes(app, context)
-    _register_event_routes(app, context)
-    _register_search_route(app, context)
-    _register_pick_routes(app, context)
+    register_routes(app, context)
     return app

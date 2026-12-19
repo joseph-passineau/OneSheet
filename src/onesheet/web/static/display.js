@@ -2,10 +2,12 @@
 
 import { openContentStream } from "./connection.js";
 import {
+  allowsPosterFailureNotice,
   createPosterLoader,
   createPosterState,
   decidePoster,
   POSTER_RETRY_MS,
+  posterFailureState,
   qrCodeUrl,
   shouldPlayPowerOn,
 } from "./display_logic.js";
@@ -27,6 +29,10 @@ const factsElement = display.querySelector(".facts");
 const progressElement = display.querySelector(".progress");
 const messageElement = display.querySelector(".message");
 const messageText = display.querySelector(".message__text");
+const askElement = display.querySelector(".ask");
+const askQr = display.querySelector(".ask__qr");
+const askQuestion = display.querySelector(".ask__question");
+const askDetail = display.querySelector(".ask__detail");
 
 let previousView = null;
 let currentView = null;
@@ -98,6 +104,17 @@ function showPoster(poster) {
   noticeElement.hidden = true;
 }
 
+function showAsk(view) {
+  if (view.ask === null || view.ask === undefined) {
+    askElement.hidden = true;
+    return;
+  }
+  askQuestion.textContent = view.ask.question;
+  askDetail.textContent = view.ask.detail;
+  askQr.src = qrCodeUrl(view.companion_address);
+  askElement.hidden = false;
+}
+
 function showPosterFailure(title) {
   posterElement.hidden = true;
   noticeHeading.textContent = title;
@@ -147,16 +164,18 @@ function startPosterLoad(poster) {
       showPoster(poster);
     },
     onFailed() {
-      posterState = {
-        shownUrl: null,
-        pendingUrl: null,
-        failedUrl: poster.url,
-        failedAt: Date.now(),
-      };
-      showPosterFailure(poster.title);
+      posterState = posterFailureState(posterState, poster);
+      if (allowsPosterFailureNotice(currentView)) {
+        showPosterFailure(poster.title);
+      }
       schedulePosterRetry(poster.url);
     },
   });
+}
+
+function handlePosterFailure(poster) {
+  if (allowsPosterFailureNotice(currentView)) showPosterFailure(poster.title);
+  if (retryTimerId === null) schedulePosterRetry(poster.url);
 }
 
 function renderPoster(view) {
@@ -180,8 +199,7 @@ function renderPoster(view) {
   }
   if (decision.action === "wait") return;
   if (decision.action === "failure") {
-    showPosterFailure(poster.title);
-    if (retryTimerId === null) schedulePosterRetry(poster.url);
+    handlePosterFailure(poster);
     return;
   }
   clearPosterRetry();
@@ -191,12 +209,14 @@ function renderPoster(view) {
 
 function renderFooter(view) {
   const factElements = view.facts.map(createFact);
+  const hasAsk = view.ask !== null && view.ask !== undefined;
   factsElement.replaceChildren(...factElements);
-  factsElement.hidden = factElements.length === 0;
+  factsElement.hidden = factElements.length === 0 || hasAsk;
   messageText.textContent = view.message ?? EMPTY_LINE;
   messageElement.hidden = !view.message;
   progressElement.hidden = view.progress === null || view.progress === undefined;
   progressElement.style.setProperty("--progress", view.progress ?? 0);
+  showAsk(view);
 }
 
 function replayPowerOn() {
@@ -211,7 +231,11 @@ function applyView(view) {
   renderMarquee(view.marquee);
   renderPoster(view);
   renderFooter(view);
-  if (shouldPlayPowerOn(previousView, view)) replayPowerOn();
+  if (view.state === "dark") {
+    display.classList.remove("is-powering-on");
+  } else if (shouldPlayPowerOn(previousView, view)) {
+    replayPowerOn();
+  }
   previousView = view;
 }
 

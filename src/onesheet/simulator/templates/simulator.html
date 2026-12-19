@@ -17,6 +17,9 @@
 <body>
   <main>
     <h1>OneSheet simulator</h1>
+    {% if fast %}
+    <p class="fast">Fast timing is on: the first minute is 5 seconds, and history waits 10 and 30 seconds.</p>
+    {% endif %}
     <ul class="scenarios">
       {% for scenario in scenarios %}
       <li><button type="button" data-scenario="{{ scenario.id }}">{{ scenario.label }}</button></li>

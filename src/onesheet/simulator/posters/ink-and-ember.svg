@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <rect width="1000" height="1500" fill="#141a2e"/>
+  <circle cx="760" cy="330" r="210" fill="#f2b35e"/>
+  <path d="M0 980q180-140 360 0t360 0 360 0V1500H0Z" fill="#243b63"/>
+  <path d="M0 1080q180-140 360 0t360 0 360 0V1500H0Z" fill="#31548a"/>
+  <path d="m220 730 160-180 150 170 130-140 170 190-90 180H300Z" fill="#0b1020"/>
+  <path d="m320 740 60-70 60 70-30 90h-60Z" fill="#f2b35e"/>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#fff3df" text-anchor="middle"><text x="500" y="1290" font-size="170" font-weight="700" textLength="760" lengthAdjust="spacingAndGlyphs">INK AND</text><text x="500" y="1445" font-size="190" font-weight="700" textLength="760" lengthAdjust="spacingAndGlyphs">EMBER</text></g>
+</svg>

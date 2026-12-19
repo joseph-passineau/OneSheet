@@ -2,43 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
+from tmdb_helpers import TOKEN, json_response, make_catalog
 
 from onesheet.titles import TitleKind
-from onesheet.tmdb import BASE_URL, CatalogError, TmdbCatalog, create_client, poster_url
+from onesheet.tmdb import BASE_URL, create_client, poster_url
+from onesheet.tmdb_parsing import CatalogError, CatalogNotFoundError
 
-TOKEN = "fake-read-access-token"
 API = "/3"
+OK = 200
 MOVIE_YEAR = 2024
 TV_YEAR = 2022
-Handler = Callable[[httpx.Request], httpx.Response]
-OK = 200
 NOT_FOUND = 404
 SERVER_ERROR = 500
 TOO_MANY = 429
 SEARCH_PLUS_RETRY_CALLS = 3
 RETRY_CALLS = 2
-
-
-def make_catalog(
-    handler: Handler, *, language: str = "en-CA", sleeps: list[float] | None = None
-) -> TmdbCatalog:
-    client = httpx.Client(
-        base_url=BASE_URL,
-        headers={"Authorization": f"Bearer {TOKEN}"},
-        transport=httpx.MockTransport(handler),
-    )
-    sleep = sleeps.append if sleeps is not None else lambda _: None
-    return TmdbCatalog(client, language, sleep=sleep)
-
-
-def json_response(payload: dict[str, Any], status: int = OK) -> httpx.Response:
-    return httpx.Response(status, json=payload)
 
 
 def test_create_client_sets_base_url_header_and_timeout() -> None:
@@ -235,6 +218,15 @@ def test_tv_details_certification_and_no_runtime(
     assert title.year == TV_YEAR
     assert title.runtime is None
     assert title.certification == expected
+
+
+def test_not_found_raises_a_missing_title_error() -> None:
+    def not_found(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(NOT_FOUND)
+
+    with pytest.raises(CatalogNotFoundError, match="404") as error:
+        make_catalog(not_found).details(TitleKind.MOVIE, 10)
+    assert isinstance(error.value, CatalogError)
 
 
 def test_search_errors_become_catalog_errors() -> None:

@@ -16,13 +16,13 @@ from display_helpers import (
 )
 
 from onesheet.display_content import (
-    CREDITS_MESSAGE,
     DisplayState,
     Notice,
     Poster,
     build_content,
 )
 from onesheet.playback import PlaybackState
+from onesheet.playing_content import CREDITS_MESSAGE
 
 MOVIE_PROGRESS = 64
 TV_PROGRESS = 60

@@ -42,10 +42,19 @@ uv run python -m onesheet.simulator
 ```
 
 Open `http://127.0.0.1:8080/simulator` for the scenario buttons, then the
-display or the companion. With `--lan` it also listens on the home network so a
-phone can open the companion. With `--real-titles` it uses TMDB, and needs
-`ONESHEET_TMDB_TOKEN` set for that terminal. With `--recording FILE` it replays
-a probe recording instead, moved to today with pauses of at most 5 seconds.
+display or the companion. It starts with made-up history and lists, and its
+database is in memory, so it never touches the real one. With `--lan` it also
+listens on the home network so a phone can open the companion. `--empty` starts
+with no history or lists. `--fast` shortens the first minute to 5 seconds and the
+history timings to 10 and 30 seconds, and the scenario page says so. With
+`--real-titles` it uses TMDB, and needs `ONESHEET_TMDB_TOKEN` set for that
+terminal; the lists and posters come from TMDB, still with the database in
+memory. With `--recording FILE` it replays a probe recording instead, moved to
+today with pauses of at most 5 seconds.
+
+The live command opens `.onesheet/onesheet.db` in the user's home folder, keeps
+history and settings there, and logs each saved play, each fetched list and each
+change of settings in `.onesheet/logs/`.
 
 ## Code
 

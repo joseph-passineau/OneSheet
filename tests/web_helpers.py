@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from engine_helpers import NIGHT_EXPRESS, T0
 
 from onesheet.runner import Clock
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 from onesheet.web.address import AddressTracker
-from onesheet.web.views import PosterUrl
+from onesheet.web.view_parts import PosterUrl
 
 
 def fake_poster_url(path: str, size: str) -> str:
@@ -35,6 +35,7 @@ class FakeCatalog:
         self.details_error = details_error
         self.search_calls: list[tuple[str, TitleKind | None]] = []
         self.details_calls: list[tuple[TitleKind, int]] = []
+        self.list_calls: list[tuple[date, date]] = []
 
     def search(self, name: str, kind: TitleKind | None) -> list[Candidate]:
         self.search_calls.append((name, kind))
@@ -49,6 +50,10 @@ class FakeCatalog:
         if self.title is None:
             raise CatalogError("missing title")
         return self.title
+
+    def released_between(self, first: date, last: date) -> list[Candidate]:
+        self.list_calls.append((first, last))
+        return []
 
 
 class MutableFinder:

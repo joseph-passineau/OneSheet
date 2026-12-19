@@ -8,6 +8,7 @@ import logging
 import threading
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -21,11 +22,20 @@ from onesheet.tmdb import Catalog
 
 Clock = Callable[[], datetime]
 ViewBuilder = Callable[[EngineState, datetime], tuple[Any, Any]]
+StateHook = Callable[[EngineState, datetime], None]
 
 REFRESH_INTERVAL_SECONDS = 1.0
 MAX_LOOKUPS = 2
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RunnerOptions:
+    """The optional extensions given to a runner at creation."""
+
+    view_builder: ViewBuilder | None = None
+    on_state: StateHook | None = None
 
 
 class Runner:
@@ -36,12 +46,12 @@ class Runner:
         engine: Engine,
         catalog: Catalog,
         clock: Clock,
-        view_builder: ViewBuilder | None = None,
+        options: RunnerOptions | None = None,
     ) -> None:
         self._engine = engine
         self._catalog = catalog
         self._clock = clock
-        self._view_builder = view_builder
+        self._options = RunnerOptions() if options is None else options
         self.display: Feed[Any] = Feed()
         self.companion: Feed[Any] = Feed()
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -97,10 +107,11 @@ class Runner:
         self._wake_up()
 
     def _publish(self, state: EngineState, now: datetime) -> None:
-        if self._view_builder is None:
+        builder = self._options.view_builder
+        if builder is None:
             display_view, companion_view = state, state
         else:
-            display_view, companion_view = self._view_builder(state, now)
+            display_view, companion_view = builder(state, now)
         display_changed = self.display.publish(display_view)
         self.companion.publish(companion_view)
         if display_changed:
@@ -139,6 +150,8 @@ class Runner:
     def _refresh(self) -> None:
         now = self._clock()
         state = self._engine.state(now)
+        if self._options.on_state is not None:
+            self._options.on_state(state, now)
         self._publish(state, now)
         self._schedule_lookups(now)
 

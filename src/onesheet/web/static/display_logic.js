@@ -5,8 +5,22 @@ export function posterTitle(view) {
 }
 
 export function shouldPlayPowerOn(previous, next) {
+  if (next.state === "dark") return false;
   if (previous === null) return true;
   return previous.marquee !== next.marquee || posterTitle(previous) !== posterTitle(next);
+}
+
+export function allowsPosterFailureNotice(view) {
+  return view.state === "now-playing" || view.state === "intermission";
+}
+
+export function posterFailureState(state, poster, now = Date.now()) {
+  return {
+    ...state,
+    pendingUrl: null,
+    failedUrl: poster.url,
+    failedAt: now,
+  };
 }
 
 export function qrCodeUrl(address) {

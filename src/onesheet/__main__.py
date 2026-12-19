@@ -10,23 +10,28 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
+from fastapi import FastAPI
+
 from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
+from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError
 from onesheet.engine import Engine
-from onesheet.log_files import configure_logging
-from onesheet.match_command import MISSING_TOKEN_MESSAGE, POSTER_LANGUAGE, TOKEN_ENV
+from onesheet.log_files import ONESHEET_FOLDER, configure_logging
+from onesheet.match_command import MISSING_TOKEN_MESSAGE, TOKEN_ENV
 from onesheet.output import write_line
 from onesheet.runner import Clock, Runner
 from onesheet.system_time import local_clock
-from onesheet.tmdb import TmdbCatalog, create_client
+from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, companion_address, create_app
+from onesheet.web.app import WebOptions, create_app
+from onesheet.web.routes import companion_address
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,
     create_server,
     port_is_free,
+    serve_until_stopped,
 )
 
 LIVE_HOST = "0.0.0.0"
@@ -63,6 +68,49 @@ def _record_for(runner: Runner) -> Callable[[Entry], None]:
     return record
 
 
+def _create_live_app(
+    args: argparse.Namespace,
+    token: str,
+    client: Any,
+    tracker: AddressTracker,
+    home: Path,
+) -> FastAPI:
+    clock: Clock = local_clock
+    return create_app(
+        Engine(),
+        TmdbCatalog(client, POSTER_LANGUAGE),
+        clock,
+        tmdb_poster_url,
+        WebOptions(
+            port=args.port,
+            address_tracker=tracker,
+            database_path=home / ONESHEET_FOLDER / "onesheet.db",
+        ),
+    )
+
+
+def _serve_live(
+    app: FastAPI,
+    args: argparse.Namespace,
+    stream: TextIO,
+    companion: str,
+    log_path: Path,
+) -> int:
+    runner: Runner = app.state.runner
+    source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
+    server = create_server(app, LIVE_HOST, args.port)
+    try:
+        with source:
+            write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
+            write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
+            code = serve_until_stopped(server)
+    except OSError:
+        write_line(stream, NO_NETWORK_MESSAGE)
+        return 1
+    _LOGGER.info("Stopped; logs are in %s", log_path)
+    return code
+
+
 def _run_live(
     args: argparse.Namespace,
     token: str,
@@ -81,31 +129,17 @@ def _run_live(
     log_path = configure_logging(home, token)
     _LOGGER.info("Starting on %s port %s", address, args.port)
     client = create_client(token)
+    app = None
     try:
-        clock: Clock = local_clock
-        app = create_app(
-            Engine(),
-            TmdbCatalog(client, POSTER_LANGUAGE),
-            clock,
-            tmdb_poster_url,
-            WebOptions(port=args.port, address_tracker=tracker),
-        )
-        runner: Runner = app.state.runner
-        source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
-        server = create_server(app, LIVE_HOST, args.port)
         try:
-            with source:
-                write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
-                write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
-                server.run()
-        except OSError:
-            write_line(stream, NO_NETWORK_MESSAGE)
+            app = _create_live_app(args, token, client, tracker, home)
+        except (DatabaseUnavailableError, DatabaseTooNewError) as error:
+            write_line(stream, str(error))
             return 1
-        except KeyboardInterrupt:
-            pass
-        _LOGGER.info("Stopped; logs are in %s", log_path)
-        return server.exit_code
+        return _serve_live(app, args, stream, companion, log_path)
     finally:
+        if app is not None:
+            app.state.database.close()
         client.close()
 
 

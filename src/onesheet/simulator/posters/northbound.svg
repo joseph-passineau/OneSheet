@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1500" width="1000" height="1500">
+  <defs><linearGradient id="north" x2="0" y2="1"><stop stop-color="#07152b"/><stop offset=".65" stop-color="#2f5d8c"/><stop offset="1" stop-color="#c9d9e8"/></linearGradient></defs>
+  <rect width="1000" height="1500" fill="url(#north)"/>
+  <path d="m0 1040 270-300 190 200 190-360 350 440V1500H0Z" fill="#112c4d"/>
+  <path d="m460 580 190 360-100 90-120-120-100 80Z" fill="#eaf4fb"/>
+  <path d="M500 870v530h90V930Z" fill="#e6c37a"/>
+  <g fill="#eaf4fb"><circle cx="160" cy="180" r="4"/><circle cx="420" cy="110" r="3"/><circle cx="760" cy="220" r="4"/><circle cx="880" cy="90" r="3"/></g>
+  <g font-family="Bahnschrift, Arial Narrow, Liberation Sans Narrow, sans-serif" font-stretch="condensed" fill="#eaf4fb" text-anchor="middle"><text x="500" y="1330" font-size="190" font-weight="700" textLength="820" lengthAdjust="spacingAndGlyphs">NORTHBOUND</text></g>
+</svg>

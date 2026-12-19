@@ -282,11 +282,78 @@ The reviewer then compares the new screens with the mockup in a browser, at both
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All eleven tasks, one commit each on `epic/04-idle-posters`.
 - **Differences from the plan, and why:**
+  - Task 1 split the files as listed. `DisplayContent` passes a content builder into `playing_content` to avoid a circular import, and `tmdb_parsing.py` holds `CatalogError` (all imports updated). `web/settings.css` holds the companion settings, history and tab styles so `companion.css` stays under 300 lines.
+  - `Timing` lives in `display_content.py` so both `Engine` and `PlayCounter` can use it; `PlayCounter` accepts an optional `Timing`. `PlayCounter.update` takes an optional `player_name` because `Playback` has only the player identifier and `Play` keeps the player name. `RunnerOptions` groups the runner's optional `view_builder` and `on_state` hook.
+  - `idle_posters(settings, history_titles, lists, today)` takes an `IdleLists` dataclass for the ordered Coming Soon and Just Released lists and cached details needed by Previously Shown.
+  - `DisplayContent.ask` stores the question and a detail template with `{address}`. `build_display_view` fills in the companion address and hides the facts and question when there is no address; `CompanionKind.IDLE` was added for the companion's idle display.
+  - `GET /api/settings` returns `pages` and `values.idle` (with `time_per_poster_seconds`); `PUT /api/settings/idle` returns 204. `IdleService` in `settings_routes.py` wires the engine, history, play counter and updater. `open_memory_database()` provides the simulator's in-memory database.
+  - The simulator seeds made-up history and lists in `simulator/seed.py`, with six new SVG posters. `--real-titles` keeps the made-up history (its SVG posters still come from the simulator) but leaves both lists for TMDB and selects all three kinds so both are fetched; `--empty` skips seeding. `--fast` sets the three `Timing` values to 5, 10 and 30 seconds and the scenario page says so.
+  - The live command uses `.onesheet/onesheet.db` in the supplied home folder and closes its connection at exit. Saved plays, fetched lists and settings changes are logged through the existing logging setup.
 - **Not tested, or not certain:**
-- **Questions for the owner:**
+  - No real browser comparison was done here against the mockup at 1080 × 1920 and 390 px; the JavaScript logic is tested with Node and the reviewer still needs to compare the pages. Dark-screen CSS is in the modern theme only, since classic comes later.
+  - No real TMDB token or network request was used; the release date rules, list fetching, cache and `--real-titles` paths were tested with fakes. G4 (how many upcoming titles remain under each rating limit) is still open for the owner to check with `--real-titles`.
+  - No real Cast player, Raspberry Pi, phone QR scan or real terminal `Ctrl+C` was tried; the live command and server were tested with fakes and temporary home folders.
+  - `--fast` was checked through the resulting `Timing` values and the scenario page, not through a full 10/30-second history run.
+  - `uv run --isolated --python 3.11 pytest` passed: 576 tests passed, 1 Starlette/httpx deprecation warning.
+- **Review fixes done:** Every must fix and suggestion from the review is checked off above, one commit each:
+  - Must fixes 1–11: the history clear link and danger style, cleared-title markers and cached-title/marker cleanup, local-time dates, a missing TMDB title error that lets the updater continue, random insertion of posters, title-only repeat avoidance across kinds, midnight and both-list date selection, friendly live database errors, serialized settings saves with rollback to the last saved value, and tests for rotation pause and immediate settings refresh.
+  - Suggestions 1–4: progressive `on_lists` updates after the first title of each kind, required settings fields and bounded TMDB identifiers, single definitions for shared constants, and retry-with-log for a busy database in the updater and play saving.
+  - Existing tests were updated only where behaviour changed on purpose (progress callbacks, serialized saves, and distinct film IDs for alternation checks).
+- **Second review fixes done:** Must fixes 12–14 are checked off above, one commit each:
+  - Must fix 12: the simulator and live command share `serve_until_stopped`, so `Ctrl+C` returns the server's exit code without a traceback.
+  - Must fix 13: the history purge loop logs `sqlite3.OperationalError` and tries again a minute later, passes the play in progress to `purge`, and lets any other error log and stop the service through the same task callback as the runner and updater.
+  - Must fix 14: every purge deletes cached titles that are in neither `history` nor a cached list, so a late TMDB save after a clear is removed.
+- **Questions for the owner:** None.
 
 ## Review
 
-*Filled in by the reviewer.*
+**Changes needed** (2026-12-18). The plan was followed, no check was weakened, no dependency was added, and no private data was found. Every check passes, and so do the 531 tests on Python 3.11. The display at 1080 × 1920 and the companion at 390 px match the mockup, except for must fix 1. Other sites can't change the settings or the history. Of 36 deliberate breakages, the tests caught 32. Must fixes 1 to 9 were reproduced by running the code, except where one says otherwise.
+
+Fix every **must fix**, one commit each, starting with a test that fails. Never hide anything from a check.
+
+- [x] **Must fix 1: "Remove everything" does nothing.** `web/templates/companion.html`, history screen. In the mockup it is a link to `#settings-history-clear`. Here it is a `<button>` without any action, so the history can't be cleared. Make it the mockup's link, and keep hiding it when the history is empty. `button--danger` also has no style in `src/`: copy the mockup's, so this link and the button that confirms are red. Test that every `href="#…"` and every screen name of the template has its screen, and that the history screen links to the clear screen.
+- [x] **Must fix 2: a cleared title comes back.** `history.py`, `clear`. Watch a film for more than 10 minutes, remove everything, then let the film end: it is in the history again. `clear` deletes the plays and the markers, so `save` adds the play as a new one. The play in progress must stay removed, as it does after `remove`. Give `clear` the time, `clear(now)`, and leave a marker for each title it deletes. Test it at the end of the play, and when the service stops during the play. A later play of the same film must be added.
+- [x] **Must fix 3: a removed title stays in the database file.** `history.py`, `purge`, and `title_cache.py`. After the purge, the file still has the name of the removed title in `title_cache`, for up to 150 days, and its TMDB identifier in `hidden_titles`, forever. The existing test misses it because it has no cached title.
+  - When the purge deletes the plays of a title, also delete its cached titles in every language, unless the title is in one of the cached lists. Do the same for `clear`, at once.
+  - Delete a marker once it can't be needed: 10 minutes or more after the removal, and when that title isn't the play in progress. `PlayCounter` knows the play in progress.
+  - Test it with the title in the cache: after the purge, search the file for the name, then check that both tables have no row for it. Test also that a title removed during a long film doesn't come back when the film ends an hour later.
+- [x] **Must fix 4: "Last played" can be one day late.** `idle.py`, `_previously_shown`, and `settings_view.py`, `_played_text`. The history is saved in UTC, and `.date()` is called on the UTC time. A film seen on December 14 at 10 PM in Montreal says "December 15" on the display and in the history. Convert the time to the time zone of the clock first. Write it once, for example `local_date(moment, now)` in `dates.py`, and use it in both places. Test it with a clock at UTC-5 and a play at 10 PM.
+- [x] **Must fix 5: one title that TMDB no longer has blocks everything else.** `idle_updater.py`, `_fetch_needed`. The first `CatalogError` ends the whole refresh. With a history title that gives 404, three refreshes in a row asked only for that title: Coming Soon and Just Released stayed empty. Give a missing title its own error, a subclass of `CatalogError` raised for status 404. The updater logs it, skips that title and continues. Any other `CatalogError` still stops the refresh until the next try in 10 minutes. Test a history with a missing title first, then a list.
+- [x] **Must fix 6: the first pass isn't random.** `idle.py`, `IdleRotation`. `_available` fills the list in the order received before `_choose` can shuffle it, so every start shows the same posters in the same order: 0, 1, 2, 3… with any seed. Posters added later also go to the end, in order. Insert each new poster at a random place. Removing the shuffle isn't noticed by any test: test two seeds whose first passes differ.
+- [x] **Must fix 7: the same poster can follow itself.** `idle.py`, `_avoid_last`. A film can be in Previously Shown and in Just Released. The key contains the kind, so the film follows itself: 49 times in 199 changes, with three films. Compare the titles without the kind. If the next kind has only that film, go to the following kind. It may follow itself only when there is no other title at all. Test it with 200 changes.
+- [x] **Must fix 8: a film doesn't change kind on its release day.** `idle_updater.py`, `current_lists`, and `IdleService` in `web/settings_routes.py`. Two causes:
+  - The posters are calculated only when something changes or every hour. At 12:20 AM on December 19, a film released that day was still under "Coming soon". Calculate them again when the date of the clock changes.
+  - Found by reading the code: a film that leaves Coming Soon isn't in the Just Released list until that list is fetched again, up to 24 hours later. Let each kind choose by date among the films of both lists, its own list first, without duplicates.
+
+  Test the passage of midnight without any request to TMDB.
+- [x] **Must fix 9: a database that can't be opened shows a Python error.** `__main__.py`, `_run_live`. With a locked file, or one from a newer version, `main` raises the exception. Print its sentence and return 1, as for the other problems. Test both.
+- [x] **Must fix 10: two failed saves leave a value that was never saved.** `web/static/settings.js`, `createChangeController`. Found by reading the code. Change A, then B before the answer for A. If both fail, the screen goes back to A, which wasn't saved. Remember the last value that was really saved, and go back to that one. Also send one save at a time, so that an older change can't arrive last. Test both failures, and a success followed by a failure.
+- [x] **Must fix 11: two behaviours aren't protected by a test.** The tests still pass after each of these changes.
+  - `engine.py`, `_content_for`: the line `self._rotation.pause()` is removed. After a film, the display must start with a new poster.
+  - `web/settings_routes.py`, `api_put_idle`: the line `context.refresh_idle()` is removed. Check that a change applies within one second while the updater waits for a TMDB that doesn't answer.
+- [x] **Suggestion 1: show posters as they arrive.** `idle_updater.py`, `refresh`. The posters are given to the display only when every title has been fetched. With 60 films at 0.1 second each, the first one appeared after 6.2 seconds. On a slow network it takes much longer. Call `on_lists` after the first title of each kind too.
+- [x] **Suggestion 2: refuse incomplete or impossible values.** `PUT /api/settings/idle` with `{}` answers 204 and puts every setting back to its default. The page is saved as a whole, so a missing field should give 422. A `tmdb_id` too large for SQLite gives 500 in the history requests: accept only 1 to 2 147 483 647.
+- [x] **Suggestion 3: write each constant once.** `COMING_SOON_DAYS` and `JUST_RELEASED_DAYS` are in `idle.py` and `idle_updater.py`. `"en-CA"` is again in `idle_updater.py` and `simulator/seed.py`, which also repeats the names of the kinds in `LIST_NAMES`. The folder `.onesheet` is in `__main__.py` and `log_files.py`.
+- [x] **Suggestion 4: survive a database that is busy.** When another program locks the file for more than a second, the service stops. Someone who looks at the database on the Raspberry Pi would turn the display off. In the updater and when saving a play, log `sqlite3.OperationalError` and try again later.
+
+**Not verified:** a real player, a real TMDB request through the new lists, the number of films left at each rating limit ([G4](../gaps.md#g4-rating-levels)), a phone scanning the code, a real `Ctrl+C`, and a Raspberry Pi.
+
+### Fixes checked
+
+**Changes needed** (2026-12-19). Must fixes 1 to 11 and the four suggestions are fixed. Every check passes, and so do the 571 tests on Python 3.11. No check was weakened. The cases that failed now give the expected result, and clearing the history works in the browser. Three small items are left. Fix them the same way: one commit each, starting with a test that fails.
+
+- [x] **Must fix 12: `Ctrl+C` in the simulator shows a Python error.** `simulator/command.py`, `_run`. Found by the owner in a real terminal. The server stops correctly, then `KeyboardInterrupt` reaches the terminal with a long traceback. The live command already handles it in `__main__.py`, `_serve_live`. Do the same here without duplicating the logic: no traceback, and the server's exit code. Test it like the existing test in `tests/test_live.py`.
+- [x] **Must fix 13: after a busy database, removed titles are never deleted.** `web/app.py`, `_purge_history_loop`. When another program locked the file for 2 seconds, the purge raised `sqlite3.OperationalError`. Its task ended without a word in the log, and no purge ran again until a restart. Log the error and try again a minute later. Any other exception must be logged and stop the service, as for the updater: give the task the same callback. Also, no test notices when this loop purges without `play_counter.current_title`, which would bring back a title removed during a long film. Test that through the loop.
+- [x] **Must fix 14: a removed title can be saved again in the cache.** `history.py`, `purge`. If a TMDB request for the title finishes just after it was removed for good, its name is saved in `title_cache` again and stays up to 150 days. At each purge, delete every cached title that is in neither `history` nor a cached list, instead of only the titles just removed. Then `_delete_cached_titles` needs no list of titles. Test it by saving the title in the cache after `clear`, then purging.
+
+**Accepted as it is:** with very few titles, a poster can come back before the others of its kind were shown. Not showing the same film twice in a row matters more. With random groups of 1 to 8 titles, the same film followed itself 9 times in 100 000 changes.
+
+**Not verified:** a real player, a phone scanning the code, `Ctrl+C` with the live command, and a Raspberry Pi. The owner tried the rating limits with real titles from TMDB.
+
+### Verdict
+
+**Accept** (2026-12-19). All fourteen must-fix items and four suggestions are fixed. Every check passes, and so do the 576 tests on Python 3.11. Every case that failed now gives the expected result, and no check was weakened. An interrupt signal sent to the simulator and to the live command stops both without an error, with exit code 0.
+
+**Not verified:** a real player, a phone scanning the code, and a Raspberry Pi.

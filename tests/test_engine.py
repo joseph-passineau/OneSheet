@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from onesheet.cast.entries import Entry, Kind
 from onesheet.cast.messages import MEDIA_NAMESPACE, RECEIVER_NAMESPACE
 from onesheet.display_content import (
-    CREDITS_MESSAGE,
     DisplayContent,
     DisplayState,
     Poster,
@@ -16,8 +15,9 @@ from onesheet.display_content import (
 from onesheet.matching import find_match
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose
 from onesheet.playback import ReportedTitle
+from onesheet.playing_content import CREDITS_MESSAGE
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 from onesheet.tracker import PlayerTracker
 
 PLAYER = "00000000-0000-0000-0000-000000000001"

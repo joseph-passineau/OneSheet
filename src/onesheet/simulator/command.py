@@ -7,30 +7,34 @@ import os
 import sys
 from collections.abc import Mapping, Sequence
 from contextlib import ExitStack
+from datetime import timedelta
 from pathlib import Path
 from typing import TextIO
 
 from onesheet.cast.entries import Entry
+from onesheet.display_content import Timing
 from onesheet.engine import Engine
-from onesheet.match_command import MISSING_TOKEN_MESSAGE, POSTER_LANGUAGE, TOKEN_ENV
+from onesheet.match_command import MISSING_TOKEN_MESSAGE, TOKEN_ENV
 from onesheet.output import write_line
 from onesheet.probe.recording import RecordingReadError, read_recording
 from onesheet.runner import Clock
 from onesheet.simulator.catalog import SimulatorCatalog
 from onesheet.simulator.routes import add_simulator_routes
+from onesheet.simulator.seed import seed_simulator
 from onesheet.simulator.source import SimulatedSource
 from onesheet.system_time import local_clock
-from onesheet.tmdb import Catalog, TmdbCatalog, create_client
+from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import ServiceCatalog, WebOptions, create_app
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,
     create_server,
     port_is_free,
+    serve_until_stopped,
 )
-from onesheet.web.views import PosterUrl
+from onesheet.web.view_parts import PosterUrl
 
 DEFAULT_HOST = "127.0.0.1"
 LAN_HOST = "0.0.0.0"
@@ -42,6 +46,24 @@ RECORDING_READ_ERROR = "Could not read the recording: {path}"
 def simulator_poster_url(path: str, _size: str) -> str:
     """Serve a mockup poster from the simulator's own copy."""
     return f"{POSTER_PREFIX}{path}"
+
+
+def simulator_real_poster_url(path: str, size: str) -> str:
+    """Serve made-up posters locally and TMDB posters from TMDB."""
+    if path.lower().endswith(".svg"):
+        return simulator_poster_url(path, size)
+    return tmdb_poster_url(path, size)
+
+
+def simulator_timing(fast: bool) -> Timing:
+    """Return normal timings, or the shortened ones for --fast."""
+    if not fast:
+        return Timing()
+    return Timing(
+        first_minute=timedelta(seconds=5),
+        play_minimum=timedelta(seconds=10),
+        absence_limit=timedelta(seconds=30),
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -67,6 +89,16 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="replay a probe recording instead of scenarios",
     )
+    parser.add_argument(
+        "--empty",
+        action="store_true",
+        help="start with no history or lists",
+    )
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="shorten the first minute and history timings",
+    )
     return parser
 
 
@@ -82,7 +114,7 @@ def _choose_catalog(
     environment: Mapping[str, str],
     stream: TextIO,
     stack: ExitStack,
-) -> tuple[Catalog, PosterUrl] | None:
+) -> tuple[ServiceCatalog, PosterUrl] | None:
     if not args.real_titles:
         return SimulatorCatalog(), simulator_poster_url
     token = environment.get(TOKEN_ENV)
@@ -90,7 +122,7 @@ def _choose_catalog(
         write_line(stream, MISSING_TOKEN_MESSAGE)
         return None
     client = stack.enter_context(create_client(token))
-    return TmdbCatalog(client, POSTER_LANGUAGE), tmdb_poster_url
+    return TmdbCatalog(client, POSTER_LANGUAGE), simulator_real_poster_url
 
 
 def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextIO) -> int:
@@ -113,22 +145,28 @@ def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextI
         tracker = AddressTracker(
             finder=find_network_address if args.lan else (lambda: LOCAL_ADDRESS)
         )
+        timing = simulator_timing(args.fast)
         app = create_app(
-            Engine(),
+            Engine(timing=timing),
             catalog,
             clock,
             poster_url,
-            WebOptions(port=args.port, address_tracker=tracker),
+            WebOptions(port=args.port, address_tracker=tracker, timing=timing),
+        )
+        seed_simulator(
+            app.state.database,
+            clock(),
+            real_titles=args.real_titles,
+            empty=args.empty,
         )
         source = SimulatedSource(app.state.runner.record, clock, app.state.runner.ready)
-        add_simulator_routes(app, source)
+        add_simulator_routes(app, source, fast=args.fast)
         server = create_server(app, host, args.port)
         with source:
             if recording_entries is not None:
                 source.play_recording(recording_entries)
             write_line(stream, f"Simulator: http://127.0.0.1:{args.port}/simulator")
-            server.run()
-        return server.exit_code
+            return serve_until_stopped(server)
 
 
 def main(

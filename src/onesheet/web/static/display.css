@@ -228,6 +228,38 @@ body {
   text-align: center;
 }
 
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.ask__qr {
+  flex: none;
+  box-sizing: border-box;
+  width: 180px;
+  height: 180px;
+  padding: 16px;
+  background: #fff;
+}
+
+.ask p {
+  margin: 0;
+}
+
+.ask__question {
+  font-size: 66px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.ask__detail {
+  color: var(--text-quiet);
+  font-size: 40px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
 /* Themes set their own display values, which must not reveal hidden parts. */
 .case [hidden] {
   display: none !important;

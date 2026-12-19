@@ -9,7 +9,7 @@ import pytest
 
 from onesheet import match_command
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 
 TOKEN = "fake-read-access-token"
 MATCHED = Title(

@@ -7,7 +7,7 @@ from datetime import timedelta
 from onesheet.matching import MatchReason, find_match
 from onesheet.playback import ReportedTitle
 from onesheet.titles import Candidate, Title, TitleKind
-from onesheet.tmdb import CatalogError
+from onesheet.tmdb_parsing import CatalogError
 
 
 class FakeCatalog:

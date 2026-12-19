@@ -1,0 +1,63 @@
+/* Small DOM and request helpers shared by the companion screens. */
+
+export const CHANGE_ERROR = "The change could not be sent. Try again.";
+
+export function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = text;
+  return element;
+}
+
+export function posterNode(url, className) {
+  if (url) {
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = "";
+    if (className) image.className = className;
+    return image;
+  }
+  return createElement("span", "no-poster", "");
+}
+
+export function sentence(error, fallback) {
+  if (error instanceof Error && error.message.trim().endsWith(".")) {
+    return error.message.trim();
+  }
+  return fallback;
+}
+
+export async function responseError(response, fallback) {
+  try {
+    const body = await response.json();
+    if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function sendChange(url, body, fallback = CHANGE_ERROR) {
+  const options = { method: "POST" };
+  if (body !== undefined) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error(await responseError(response, fallback));
+  return response;
+}
+
+export function linesParagraph(lines) {
+  const paragraph = createElement("p");
+  lines.forEach((line, index) => {
+    if (index > 0) paragraph.append(document.createElement("br"));
+    paragraph.append(document.createTextNode(line));
+  });
+  return paragraph;
+}
+
+export function setAllButtonsDisabled(companion, disabled) {
+  const buttons = companion.querySelectorAll("button.button, button.result");
+  for (const button of buttons) button.disabled = disabled;
+}
