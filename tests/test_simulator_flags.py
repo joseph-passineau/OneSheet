@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import io
 import time
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from web_app_helpers import free_port
+from simulator_helpers import run_simulator
 from web_helpers import FakeCatalog
 
 from onesheet.display_content import Timing
@@ -32,43 +30,15 @@ EXPECTED_LISTS = 2
 WAIT_SECONDS = 5.0
 
 
-class ReturningServer:
-    exit_code = 0
-
-    def run(self) -> None:
-        pass
-
-
 class FakeSource:
     def play_scenario(self, _scenario_id: str) -> None:
         pass
 
 
-def _run_simulator(
-    monkeypatch: pytest.MonkeyPatch,
-    argv: list[str],
-    env: dict[str, str] | None = None,
-) -> tuple[int, str, Any]:
-    captured: list[Any] = []
-
-    def create_server(app: Any, _host: str, _port: int) -> ReturningServer:
-        captured.append(app)
-        return ReturningServer()
-
-    monkeypatch.setattr(simulator_command, "create_server", create_server)
-    output = io.StringIO()
-    code = simulator_command.main(
-        ["--port", str(free_port()), *argv],
-        env={} if env is None else env,
-        stdout=output,
-    )
-    return code, output.getvalue(), captured[-1]
-
-
 def test_simulator_starts_with_seed_data_and_normal_timing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    code, output, app = _run_simulator(monkeypatch, [])
+    code, output, app = run_simulator(monkeypatch, [])
 
     assert code == 0
     assert "Simulator: http://127.0.0.1:" in output
@@ -86,7 +56,7 @@ def test_simulator_starts_with_seed_data_and_normal_timing(
 def test_simulator_fast_shortens_the_timings_and_says_so(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    code, _output, app = _run_simulator(monkeypatch, ["--fast"])
+    code, _output, app = run_simulator(monkeypatch, ["--fast"])
 
     assert code == 0
     assert app.state.timing == FAST_TIMING
@@ -111,7 +81,7 @@ def test_simulator_scenario_page_mentions_fast_only_when_on() -> None:
 def test_simulator_empty_starts_without_history_or_lists(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    code, _output, app = _run_simulator(monkeypatch, ["--empty"])
+    code, _output, app = run_simulator(monkeypatch, ["--empty"])
 
     assert code == 0
     assert app.state.history.titles() == []
@@ -130,7 +100,7 @@ def test_simulator_real_titles_keeps_the_memory_database_and_leaves_lists(
         return FakeCatalog()
 
     monkeypatch.setattr(simulator_command, "TmdbCatalog", make_catalog)
-    code, _output, app = _run_simulator(monkeypatch, ["--real-titles"], {TOKEN_ENV: "fake-token"})
+    code, _output, app = run_simulator(monkeypatch, ["--real-titles"], {TOKEN_ENV: "fake-token"})
 
     assert code == 0
     assert len(calls) == 1
@@ -181,7 +151,7 @@ def test_simulator_never_opens_a_file_in_the_home_folder(
 
     monkeypatch.setattr("onesheet.web.app.open_database", refuse)
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    code, _output, _app = _run_simulator(monkeypatch, [])
+    code, _output, _app = run_simulator(monkeypatch, [])
 
     assert code == 0
     assert list(tmp_path.rglob("*.db")) == []

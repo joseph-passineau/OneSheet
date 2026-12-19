@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from functools import partial
 from http import HTTPStatus
@@ -78,6 +78,7 @@ class Context:
     poster_store: PosterStore
     image_client: httpx.Client
     presence: CompanionPresence
+    check_key: Callable[[str], str | None] | None = None
 
 
 def companion_address(tracker: AddressTracker, port: int) -> str | None:
@@ -292,4 +293,4 @@ def register_routes(app: FastAPI, context: Context) -> None:
     _register_player_routes(app, context)
     _register_poster_route(app, context)
     register_settings_routes(app, context.settings)
-    register_setup_routes(app, SetupConfig(settings=context.settings, presence=context.presence))
+    register_setup_routes(app, SetupConfig(context.settings, context.presence, context.check_key))

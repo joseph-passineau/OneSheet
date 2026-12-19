@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -26,15 +26,13 @@ from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
-from onesheet.settings import Settings, SettingsStore
+from onesheet.settings import SettingsStore
 from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker
-from onesheet.web.companion_view import CompanionView, build_companion_view
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
-from onesheet.web.display_view import DisplaySetup, DisplayView, build_display_view
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
 from onesheet.web.origin import register_origin_middleware
@@ -43,11 +41,11 @@ from onesheet.web.routes import (
     HTTP_PORT,
     TEMPLATES_FOLDER,
     Context,
-    companion_address,
     register_routes,
 )
 from onesheet.web.settings_routes import SettingsContext
 from onesheet.web.setup_routes import CompanionPresence
+from onesheet.web.view_builder import ViewParts, make_view_builder
 from onesheet.web.view_parts import PosterUrl
 
 STATIC_FOLDER = Path(__file__).parent / "static"
@@ -72,19 +70,12 @@ class WebOptions:
     display_poster_url: PosterUrl | None = None
     token_store: TokenStore | None = None
     log_folder: Path | None = None
+    check_key: Callable[[str], str | None] | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
     """Serve display posters from this service's poster folder."""
     return f"/posters{path}" if path.startswith("/") else f"/posters/{path}"
-
-
-def _safe_settings(store: SettingsStore) -> Settings:
-    try:
-        return store.settings
-    except sqlite3.OperationalError as error:
-        _LOGGER.warning("Could not read the settings for a view: %s", error)
-        return Settings()
 
 
 def _package_version() -> str:
@@ -126,35 +117,6 @@ def _register_routes_and_pin(
     register_routes(app, context)
     register_pin_routes(app, pin, settings_store)
     register_diagnostics_routes(app, context)
-
-
-@dataclass(frozen=True)
-class _ViewParts:
-    display_poster_url: PosterUrl
-    companion_poster_url: PosterUrl
-    tracker: AddressTracker
-    port: int
-    settings_store: SettingsStore
-    presence: CompanionPresence
-
-
-def _make_view_builder(parts: _ViewParts) -> Any:
-    def build_views(state: Any, now: Any) -> tuple[DisplayView, CompanionView]:
-        address = companion_address(parts.tracker, parts.port)
-        settings = _safe_settings(parts.settings_store)
-        display = build_display_view(
-            state,
-            parts.display_poster_url,
-            address,
-            settings.screen.rotation,
-            setup=DisplaySetup(
-                done=settings.setup.done,
-                phone_present=parts.presence.is_present(now),
-            ),
-        )
-        return display, build_companion_view(state, parts.companion_poster_url, settings)
-
-    return build_views
 
 
 def create_app(
@@ -216,8 +178,8 @@ def create_app(
         catalog,
         clock,
         RunnerOptions(
-            view_builder=_make_view_builder(
-                _ViewParts(
+            view_builder=make_view_builder(
+                ViewParts(
                     display_poster_url=display_poster_url,
                     companion_poster_url=poster_url,
                     tracker=tracker,
@@ -293,6 +255,7 @@ def create_app(
         poster_store=poster_store,
         image_client=image_client,
         presence=presence,
+        check_key=settings.check_key,
     )
     _register_routes_and_pin(app, context, pin_service, settings_store)
     return app

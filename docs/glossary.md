@@ -25,14 +25,17 @@ Use these words in the docs and the code.
 | **Now Playing** | The state when a known title is playing, and that title. |
 | **One sheet** | The film industry's name for a standard theater poster. |
 | **Other posters** | The extra TMDB posters of a playing title, up to five in all, shown in turn during the film. |
+| **PIN** | The optional 4 to 6 digit code that protects settings on the companion. |
 | **Play** | One time a title was Now Playing for at least 10 minutes. Several episodes in a row are one play. |
 | **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |
 | **Poster folder** | The service's copies of the posters the display may show now, in `.onesheet/posters`; anything from TMDB is deleted after 150 days. |
 | **Probe** | The test tool that records what players report. |
 | **Rating level** | The common scale (G, PG, PG-13, R) that certifications are mapped to. |
 | **Rating limit** | The highest rating level allowed for idle posters. |
+| **Setup** | The five questions asked on the phone on first start: turning the image, TMDB key, language, rating limit and players. |
 | **Simulator** | The real app running on a PC with a simulated title source, to see the display without a Pi. |
 | **Theme** | The look of the display: modern lightbox or classic marquee. |
+| **TMDB key** | The owner's TMDB API Read Access Token, typed on the phone and kept in `.onesheet/tmdb-token`. |
 | **Title** | A movie or a TV series. An episode belongs to a title. |
 | **Title source** | Anything that can report what is playing. Version 1 has Cast and manual pick. |
 | **Unknown title** | Something is playing but has no accepted match. |

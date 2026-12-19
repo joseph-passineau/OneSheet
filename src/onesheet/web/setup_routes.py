@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
@@ -63,6 +64,7 @@ class SetupConfig:
 
     settings: SettingsContext
     presence: CompanionPresence
+    check_key: Callable[[str], str | None] | None = None
 
 
 class SetupView(BaseModel):
@@ -143,7 +145,8 @@ def _register_setup_value_routes(app: FastAPI, config: SetupConfig) -> None:
                 detail=KEY_FROM_ENVIRONMENT_MESSAGE,
             )
         hide_from_logs(raw.strip())
-        sentence = check_token(raw)
+        checker = check_token if config.check_key is None else config.check_key
+        sentence = checker(raw)
         if sentence == UNREACHABLE_MESSAGE:
             raise HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=sentence)
         if sentence is not None:

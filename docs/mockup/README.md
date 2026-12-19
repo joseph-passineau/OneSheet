@@ -67,3 +67,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 
 - **Font:** the mockup uses Bahnschrift, which exists only on Windows. The application uses Barlow Semi Condensed, bundled in `src/onesheet/web/static/fonts/`.
 - **TMDB logo:** the mockup only marks its place. The application uses the official one, `src/onesheet/web/static/tmdb-logo.svg`.
+- **Saving:** setup and settings buttons save through the service instead of only following a link. The setup key is checked with TMDB before continuing, and when the key comes from the environment its field and button are replaced by a sentence.
+- **PIN:** after the PIN screen, the page that was asked for opens. Removing the PIN switches its protection off at once.
+- **Diagnostics:** the download is a ZIP file named `onesheet-YYYY-MM-DD.zip` containing the logs and `report.json`; the page shows the players known since the start.
+- **Simulator:** outside the mockup, its scenario page adds the "Network lost" and "Network back" buttons, and `--setup` starts it with made-up players.

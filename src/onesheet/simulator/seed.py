@@ -6,6 +6,8 @@ import sqlite3
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 
+from onesheet.cast.entries import Entry, Kind
+from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.play_counter import Play, PlaySource
 from onesheet.settings import IdleKind, IdleSettings, SettingsStore, SetupSettings
@@ -23,6 +25,7 @@ from onesheet.simulator.catalog import (
     TITLES,
     VELVET_STATIC,
 )
+from onesheet.simulator.scenarios import PLAYER_ONE, PLAYER_TWO
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
 from onesheet.tmdb import POSTER_LANGUAGE
@@ -48,6 +51,24 @@ JUST_RELEASED = (
     (SMALL_HOURS, -30),
     (COPPER_TIDE, -40),
 )
+PLAYER_THREE = "00000000-0000-0000-0000-000000000003"
+SIMULATED_PLAYERS = (
+    (PLAYER_ONE, "Living room TV", "cast"),
+    (PLAYER_TWO, "Basement projector", "cast"),
+    (PLAYER_THREE, "Kitchen speaker", "audio"),
+)
+
+
+def seed_simulator_players(engine: Engine, now: datetime) -> None:
+    """Teach the engine three made-up players, one of them a speaker."""
+    for identifier, name, cast_type in SIMULATED_PLAYERS:
+        entry = Entry(
+            time=now,
+            kind=Kind.PLAYER,
+            player=identifier,
+            data={"name": name, "cast_type": cast_type},
+        )
+        engine.handle(entry)
 
 
 def _seed_titles(today: date, now: datetime) -> dict[int, Title]:
@@ -98,9 +119,10 @@ def seed_simulator(
     *,
     real_titles: bool = False,
     empty: bool = False,
+    setup: bool = False,
 ) -> None:
     """Fill the simulator database with made-up history and lists."""
-    SettingsStore(connection).save_setup(SetupSettings(done=True))
+    SettingsStore(connection).save_setup(SetupSettings(done=not setup))
     if empty:
         return
     titles = _seed_titles(now.date(), now)
