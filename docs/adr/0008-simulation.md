@@ -17,3 +17,5 @@ We develop without the friend's Pi, screen or players, and want to see the resul
 - The simulator uses the same interface as every other title source, so there is no second version of the display.
 - Scenarios also serve as automated tests.
 - Passing in the container doesn't prove that the app works on a Pi.
+
+**Added on 2026-12-19:** [epic 07](../epics/07-install-and-guide.md#task-7-trying-it-all-on-arm) goes further. It tries to start the real Raspberry Pi OS in the container, with a virtual screen, to check the start, the full screen and the rotation. Smoothness, the Wi-Fi and player discovery still need a real Pi.

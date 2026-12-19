@@ -34,7 +34,7 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 [Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Built and tested on a PC.
 
-[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Tested in an ARM container, then on a real Raspberry Pi.
+[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Tested with the real Raspberry Pi OS in an ARM container on GitHub.
 
 **Done when** someone follows the guide alone, from an empty card to a working display, and version 1.0.0 is published.
 

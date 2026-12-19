@@ -187,21 +187,30 @@ The rules are in [0015](../adr/0015-updates.md). Nothing starts it except the bu
 
 **Files:** new `tests/install/`, `.github/workflows/install.yml`
 
-On GitHub's [free ARM computers](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`ubuntu-24.04-arm`), in a Debian 13 container, with the real archive:
+On GitHub's [free ARM computers](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`ubuntu-24.04-arm`), with the real archive. Nobody has to lend a Raspberry Pi.
+
+**The system under test** is the official image of Raspberry Pi OS with desktop, started in a container with `systemd-nspawn`. So the installer meets the real `raspi-config`, `labwc` settings, services and packages. Download the image from raspberrypi.com, check its SHA-256, and keep it in GitHub's cache. Its version is written in one place.
+
+**The screen** is a virtual one: `labwc` runs without a graphics chip (`WLR_BACKENDS=headless`), at 1920 × 1080, with the user's own `autostart` file. `grim` takes pictures of it.
 
 | Run | Must end with |
 |---|---|
-| A first install | `/api/health` ready, and the welcome notice in the display view |
+| A first install, then a restart of the container | OneSheet started by itself, `/api/health` ready, and a picture of the full screen with "Set up your display" |
+| Setup through the requests, with a made-up TMDB and "Turn right" | A picture with the poster turned a quarter turn |
+| The browser is killed | It is back within 15 seconds |
+| The container is killed, as in a power cut, then started | The display is back, without a question from the browser |
 | The same command again | "Already up to date" |
-| An update to a higher version | The new version, with the same settings and history |
+| An update to a higher version | The new version, with the same settings and history, and the page reloaded |
 | An update whose service stops at once | The old version, with the same settings and history |
-| An uninstall | Nothing left except `~/.onesheet` |
+| An uninstall | Nothing left except `~/.onesheet`, and the `autostart` file as it was before |
 
-A container has no systemd. A small replacement of `systemctl`, only in this folder, starts and stops the command written in the service file. Give the list of what it doesn't prove in the Report.
+- The pictures are kept with the run on GitHub, so the owner and the reviewer can look at them.
+- This way of starting the image hasn't been tried. If the image can't start in a container, use a Debian 13 container with systemd and the same packages, with made-up `raspi-config`. If the virtual screen doesn't work either, keep the runs without pictures. Write in the Report which one was used, and why.
+- It runs for each pull request that touches `packaging/`, `site/install.sh`, the updater or `uv.lock`, and before each release. It can also be started by hand.
 
-It runs for each pull request that touches `packaging/`, `site/install.sh`, the updater or `uv.lock`, and before each release.
+**What it doesn't prove:** the real graphics chip and how smooth it is, the HDMI screen, the Wi-Fi, and finding real players.
 
-**Done when** the five runs pass on GitHub. The coder can't push: say in the Report what was tried on the PC, and the owner's push shows the rest.
+**Done when** the runs pass on GitHub. The coder can't push: say in the Report what was tried on the PC. The owner's push shows the rest, and the failures are fixed as review findings.
 
 ## Task 8: publishing a release
 
@@ -258,10 +267,10 @@ Run every check, then the tests with Python 3.11 and 3.13. Fill in the Report, c
 Then, the owner:
 
 1. Once, on GitHub: Settings, Pages, Source, "GitHub Actions". Two-step verification is already on.
-2. Pushes the branch. The ARM runs of task 7 must be green.
+2. Pushes the branch. The ARM runs of task 7 must be green, and their pictures must look right.
 3. Merges. The guide is online.
-4. Publishes `v1.0.0-rc1` and follows the guide on a real Raspberry Pi with a fresh card, exactly as written, on the screen it will use. This is the only way to see the full screen, the start after a power cut, the smoothness and the turned image. Anything unclear in the guide is a bug of the guide.
-5. Publishes `v1.0.0`.
+4. Publishes `v1.0.0`.
+5. Sends the address of the guide to the friend, who installs it as anyone would. No trial evening is needed. It is the first install on a real Raspberry Pi, so ask for a photo and for anything unclear in the guide. A problem is fixed in 1.0.1, installed with the button.
 
 ## Report
 
