@@ -283,10 +283,10 @@ Then the owner tries two things:
 
 *Filled in by the coder.*
 
-- **Tasks done:**
-- **Differences from the plan, and why:**
-- **Not tested, or not certain:**
-- **Questions for the owner:**
+- **Tasks done:** All 12 tasks, in order, each with its own commit. Every check passed (`uv run python -m tools.check`), and the full test suite passed on Python 3.11.18 and 3.13.18: 880 passed on each, with only the existing deprecation warnings from Starlette and `httpx` cookies.
+- **Differences from the plan, and why:** The setup JavaScript was split into `setup_state.js`, `setup_actions.js`, `setup_context.js` and `setup_players.js` to stay within the JavaScript function and file limits. Task 12 extracted the view builder from `web/app.py` into `web/view_builder.py` so the application module stays within the 300-line limit. The simulator's `--setup` mode ignores `ONESHEET_TMDB_TOKEN` so the setup key step is always shown with no key; `--real-titles` still uses the variable. The network buttons change the simulator's `AddressTracker` address, so the display shows its no-network notice during setup and the companion code disappears.
+- **Not tested, or not certain:** Nothing was tried on a real phone, Raspberry Pi, Chromium display or real Cast player. The device model read from `/proc/device-tree/model` is covered with a temporary file, not on a Pi. Diagnostics was not downloaded across a real phone disconnect; its 50 MB, secret-in-log and stream-close cases are covered by tests. TMDB itself was not called in tests. The owner still needs to run `uv run python -m onesheet.simulator --setup --lan` through setup on a phone, and `uv run python -m onesheet` with a real key typed on the phone.
+- **Questions for the owner:** None.
 
 ## Review
 
