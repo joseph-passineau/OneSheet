@@ -7,10 +7,16 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from onesheet.darkness import DarkReason
 from onesheet.display_content import UNKNOWN_APP_FALLBACK, UNKNOWN_HEADING, DisplayState
-from onesheet.display_format import format_runtime
+from onesheet.display_format import (
+    format_duration_words,
+    format_runtime,
+    format_time_of_day,
+)
 from onesheet.engine import EngineState
 from onesheet.now_playing import ManualPick, MatchedPlayback
+from onesheet.settings import Settings
 from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.web.view_parts import (
     DEFAULT_PLAYER,
@@ -35,6 +41,8 @@ ENDS_AROUND = "Ends around {value}"
 TIME_LEFT = "{value} left"
 PICK_HINT = "This changes the display only. It doesn't control your TV."
 NOTHING_PLAYING = "Nothing is playing"
+NIGHT_DARK_SENTENCE = "The screen is dark until {end}."
+QUIET_DARK_SENTENCE = "The screen went dark after {duration} without a title."
 
 
 class CompanionKind(StrEnum):
@@ -64,6 +72,7 @@ class CompanionView(BaseModel):
     lines: list[str] = Field(default_factory=list)
     suggestions: list[CompanionOption] = Field(default_factory=list)
     hint: str | None = None
+    can_light_up: bool = False
 
 
 def _title_meta(title: Title) -> str | None:
@@ -188,8 +197,35 @@ def _near_view(
     )
 
 
-def _idle_view(state: EngineState, poster_url: PosterUrl) -> CompanionView:
+def _dark_lines(state: EngineState, settings: Settings | None) -> list[str]:
+    lines = [NOTHING_PLAYING]
+    if state.dark_reason is DarkReason.NIGHT and settings is not None:
+        lines.append(
+            NIGHT_DARK_SENTENCE.format(end=format_time_of_day(settings.protection.night_to))
+        )
+    elif (
+        state.dark_reason is DarkReason.QUIET
+        and settings is not None
+        and settings.protection.dark_after_minutes is not None
+    ):
+        lines.append(
+            QUIET_DARK_SENTENCE.format(
+                duration=format_duration_words(settings.protection.dark_after_minutes)
+            )
+        )
+    return lines
+
+
+def _idle_view(
+    state: EngineState, poster_url: PosterUrl, settings: Settings | None
+) -> CompanionView:
     content = state.content
+    if content.state is DisplayState.DARK:
+        return CompanionView(
+            kind=CompanionKind.NOTHING,
+            lines=_dark_lines(state, settings),
+            can_light_up=state.dark_reason is not None,
+        )
     if content.state is DisplayState.IDLE and content.poster is not None:
         return CompanionView(
             kind=CompanionKind.IDLE,
@@ -201,7 +237,11 @@ def _idle_view(state: EngineState, poster_url: PosterUrl) -> CompanionView:
     return CompanionView(kind=CompanionKind.NOTHING, lines=[NOTHING_PLAYING])
 
 
-def build_companion_view(state: EngineState, poster_url: PosterUrl) -> CompanionView:
+def build_companion_view(
+    state: EngineState,
+    poster_url: PosterUrl,
+    settings: Settings | None = None,
+) -> CompanionView:
     """Build the companion view for the current state."""
     choice = state.choice
     if isinstance(choice, ManualPick):
@@ -212,4 +252,4 @@ def build_companion_view(state: EngineState, poster_url: PosterUrl) -> Companion
         if choice.suggestions:
             return _near_view(choice, state, poster_url)
         return _unknown_view(choice, state)
-    return _idle_view(state, poster_url)
+    return _idle_view(state, poster_url, settings)

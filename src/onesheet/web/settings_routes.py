@@ -5,16 +5,25 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import time
 from http import HTTPStatus
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from onesheet.history import History
 from onesheet.idle_updater import IdleUpdater
 from onesheet.runner import Clock
-from onesheet.settings import IdleKind, IdleSettings, RatingLimit, SettingsStore
+from onesheet.settings import (
+    Dimming,
+    IdleKind,
+    IdleSettings,
+    PlayingSettings,
+    ProtectionSettings,
+    RatingLimit,
+    SettingsStore,
+)
 from onesheet.title_cache import TitleCache
 from onesheet.titles import TitleKind
 from onesheet.web.settings_view import (
@@ -36,6 +45,20 @@ class IdleSettingsRequest(IdleSettings):
     kinds: tuple[IdleKind, ...] = Field(...)
     rating_limit: RatingLimit = Field(...)
     time_per_poster_seconds: Literal[30, 60, 300, 900] = Field(...)
+
+
+class PlayingSettingsRequest(PlayingSettings):
+    other_posters: StrictBool = Field(...)
+    minutes_per_poster: Literal[5, 10, 20, 30] = Field(...)
+
+
+class ProtectionSettingsRequest(ProtectionSettings):
+    shift: StrictBool = Field(...)
+    dim: Dimming = Field(...)
+    dark_after_minutes: Literal[30, 120, 360] | None = Field(...)
+    night: StrictBool = Field(...)
+    night_from: time = Field(...)
+    night_to: time = Field(...)
 
 
 class HistoryTitleRequest(BaseModel):
@@ -60,16 +83,7 @@ def _history_changed(context: SettingsContext) -> None:
     context.updater.notify_change()
 
 
-def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
-    """Register the settings and history API routes."""
-    app.state.settings_store = context.settings_store
-    app.state.history = context.history
-
-    @app.get("/api/settings")
-    async def api_settings() -> SettingsView:
-        settings = context.settings_store.settings
-        return build_settings_view(settings, context.history.titles())
-
+def _register_settings_write_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.put("/api/settings/idle", status_code=HTTPStatus.NO_CONTENT)
     async def api_put_idle(body: IdleSettingsRequest) -> Response:
         idle = IdleSettings.model_validate(body.model_dump())
@@ -79,6 +93,24 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
         context.updater.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+    @app.put("/api/settings/playing", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_playing(body: PlayingSettingsRequest) -> Response:
+        playing = PlayingSettings.model_validate(body.model_dump())
+        context.settings_store.save_playing(playing)
+        _LOGGER.info("Settings changed: playing=%r", playing)
+        context.refresh_idle()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.put("/api/settings/protection", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_protection(body: ProtectionSettingsRequest) -> Response:
+        protection = ProtectionSettings.model_validate(body.model_dump())
+        context.settings_store.save_protection(protection)
+        _LOGGER.info("Settings changed: protection=%r", protection)
+        context.refresh_idle()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def _register_history_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.get("/api/history")
     async def api_history() -> HistoryView:
         settings = context.settings_store.settings
@@ -109,3 +141,17 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
         context.history.clear(context.clock())
         _history_changed(context)
         return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
+    """Register the settings and history API routes."""
+    app.state.settings_store = context.settings_store
+    app.state.history = context.history
+
+    @app.get("/api/settings")
+    async def api_settings() -> SettingsView:
+        settings = context.settings_store.settings
+        return build_settings_view(settings, context.history.titles())
+
+    _register_settings_write_routes(app, context)
+    _register_history_routes(app, context)

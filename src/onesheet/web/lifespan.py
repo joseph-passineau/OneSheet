@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from onesheet.history import History
 from onesheet.idle_updater import IdleUpdater
 from onesheet.play_counter import PlayCounter
+from onesheet.poster_keeper import PosterKeeper
 from onesheet.runner import Clock, Runner
 from onesheet.web.address import AddressTracker
 
@@ -44,6 +45,16 @@ async def _run_updater(updater: IdleUpdater) -> None:
         raise
 
 
+async def _run_keeper(keeper: PosterKeeper) -> None:
+    try:
+        await keeper.run()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        _LOGGER.exception("The poster keeper failed")
+        raise
+
+
 async def _purge_history_loop(history: History, clock: Clock, play_counter: PlayCounter) -> None:
     while True:
         await asyncio.sleep(HISTORY_PURGE_INTERVAL_SECONDS)
@@ -63,36 +74,45 @@ async def _run_purge(history: History, clock: Clock, play_counter: PlayCounter) 
         raise
 
 
+async def _shutdown(app: FastAPI) -> None:
+    runner: Runner = app.state.runner
+    runner.close_feeds()
+    try:
+        play = app.state.play_counter.finish(app.state.clock())
+        if play is not None:
+            app.state.history.save(play)
+            _LOGGER.info("Saved play %r", play)
+        app.state.history.purge(app.state.clock(), app.state.play_counter.current_title)
+    finally:
+        if app.state.owns_image_client:
+            app.state.image_client.close()
+        app.state.database.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     tracker: AddressTracker = app.state.address_tracker
     runner: Runner = app.state.runner
     updater: IdleUpdater = app.state.updater
+    keeper: PosterKeeper = app.state.poster_keeper
     history: History = app.state.history
     clock: Clock = app.state.clock
     play_counter: PlayCounter = app.state.play_counter
-    connection: sqlite3.Connection = app.state.database
     tracker.refresh()
     history.purge(clock(), play_counter.current_title)
     tracker_task = asyncio.create_task(tracker.run())
     runner_task = asyncio.create_task(runner.run())
     updater_task = asyncio.create_task(_run_updater(updater))
+    keeper_task = asyncio.create_task(_run_keeper(keeper))
     purge_task = asyncio.create_task(_run_purge(history, clock, play_counter))
-    for task in (runner_task, updater_task, purge_task):
+    for task in (runner_task, updater_task, keeper_task, purge_task):
         task.add_done_callback(partial(_report_runner_done, app))
     try:
         yield
     finally:
-        await _stop_tasks((runner_task, updater_task, tracker_task, purge_task))
-        runner.close_feeds()
-        try:
-            play = play_counter.finish(clock())
-            if play is not None:
-                history.save(play)
-                _LOGGER.info("Saved play %r", play)
-            history.purge(clock(), play_counter.current_title)
-        finally:
-            connection.close()
+        tasks = (runner_task, updater_task, keeper_task, tracker_task, purge_task)
+        await _stop_tasks(tasks)
+        await _shutdown(app)
 
 
 async def _stop_tasks(tasks: Sequence[asyncio.Task[None]]) -> None:

@@ -7,12 +7,12 @@ from datetime import date, timedelta
 from pathlib import Path
 from random import Random
 
+import httpx
 from fastapi.testclient import TestClient
 from history_helpers import START
 from idle_helpers import make_title
 from runner_helpers import FakeClock
-from web_app_helpers import make_service_app
-from web_helpers import FakeCatalog
+from web_helpers import FakeCatalog, make_tracker, poster_url
 
 from onesheet.database import open_database
 from onesheet.display_content import DisplayState, Timing
@@ -20,6 +20,7 @@ from onesheet.engine import Engine
 from onesheet.settings import IdleKind, IdleSettings, ProtectionSettings, SettingsStore
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
+from onesheet.web.app import WebOptions, create_app
 
 JUST_RELEASED = IdleKind.JUST_RELEASED
 RELEASE_DATE = date(2026, 12, 21)
@@ -40,21 +41,38 @@ def _seed(tmp_path: Path, film: Title) -> None:
         store.save_protection(ProtectionSettings(night=False, dark_after_minutes=None))
     finally:
         connection.close()
+    poster_folder = tmp_path / "posters"
+    poster_folder.mkdir()
+    (poster_folder / "release.jpg").write_bytes(b"release")
 
 
 def test_midnight_shows_release_day_poster_without_a_tmdb_request(tmp_path: Path) -> None:
-    film = make_title(101, "Release Day", release=RELEASE_DATE)
+    film = make_title(101, "Release Day", release=RELEASE_DATE, poster="/release.jpg")
     _seed(tmp_path, film)
     clock = FakeClock(START)
     timing = Timing(first_minute=timedelta(0))
     engine = Engine(timing=timing, random_source=Random(1))
     catalog = FakeCatalog(title=film)
-    app = make_service_app(
-        tmp_path,
-        engine=engine,
-        catalog=catalog,
-        clock=clock,
-        timing=timing,
+    images = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(
+                200, headers={"content-type": "image/jpeg"}, content=b"release"
+            )
+        )
+    )
+    tracker, _finder = make_tracker()
+    app = create_app(
+        engine,
+        catalog,
+        clock,
+        poster_url,
+        WebOptions(
+            port=8080,
+            address_tracker=tracker,
+            database_path=tmp_path / "onesheet.db",
+            timing=timing,
+            image_client=images,
+        ),
     )
     with TestClient(app):
         before = engine.state(clock.now).content

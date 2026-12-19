@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 SECONDS_PER_MINUTE = 60
 MINUTES_PER_HOUR = 60
@@ -39,6 +39,23 @@ def format_time(value: datetime, now: datetime) -> str:
     hour = local.hour % HOURS_IN_HALF_DAY or HOURS_IN_HALF_DAY
     suffix = "AM" if local.hour < HOURS_IN_HALF_DAY else "PM"
     return f"{hour}:{local.minute:02d} {suffix}"
+
+
+def format_time_of_day(value: time) -> str:
+    """Format a time of day as 11 PM or 7:30 AM."""
+    hour = value.hour % HOURS_IN_HALF_DAY or HOURS_IN_HALF_DAY
+    suffix = "AM" if value.hour < HOURS_IN_HALF_DAY else "PM"
+    if value.minute == 0:
+        return f"{hour} {suffix}"
+    return f"{hour}:{value.minute:02d} {suffix}"
+
+
+def format_duration_words(minutes: int) -> str:
+    """Format whole hours and minutes in words, such as 2 hours or 30 minutes."""
+    if minutes >= MINUTES_PER_HOUR and minutes % MINUTES_PER_HOUR == 0:
+        hours = minutes // MINUTES_PER_HOUR
+        return "1 hour" if hours == 1 else f"{hours} hours"
+    return f"{minutes} minutes"
 
 
 def progress_percent(position: timedelta | None, duration: timedelta | None) -> int | None:

@@ -10,6 +10,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -19,6 +20,7 @@ from pydantic import BaseModel
 from onesheet.background import run_in_daemon
 from onesheet.engine import Engine
 from onesheet.matching import merge_same_title
+from onesheet.poster_store import PosterStore, download_poster, poster_filename
 from onesheet.runner import Clock, Runner
 from onesheet.titles import TitleKind
 from onesheet.tmdb import Catalog
@@ -36,6 +38,7 @@ CONTENT_EVENT = "content"
 MAX_SEARCH_RESULTS = 20
 TMDB_ERROR_MESSAGE = "TMDB could not be reached. Try again."
 HTTP_PORT = 80
+POSTER_MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png"}
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +60,8 @@ class Context:
     port: int
     package_version: str
     settings: SettingsContext
+    poster_store: PosterStore
+    image_client: httpx.Client
 
 
 def companion_address(tracker: AddressTracker, port: int) -> str | None:
@@ -155,6 +160,43 @@ def _register_pick_routes(app: FastAPI, context: Context) -> None:
         context.runner.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+    @app.post("/api/light-up", status_code=HTTPStatus.NO_CONTENT)
+    async def api_light_up() -> Response:
+        context.engine.light_up()
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def _poster_response(path: str, content: bytes) -> Response:
+    media_type = POSTER_MEDIA_TYPES.get(Path(path).suffix.lower(), "image/jpeg")
+    return Response(content=content, media_type=media_type)
+
+
+def _register_poster_route(app: FastAPI, context: Context) -> None:
+    @app.get("/posters/{name}")
+    async def poster_image(name: str) -> Response:
+        path = f"/{name}"
+        if poster_filename(path) is None:
+            raise HTTPException(status_code=HTTPStatus.NOT_FOUND)
+        if context.poster_store.has(path):
+            content = await context.poster_store.file(path)
+            if content is not None:
+                return _poster_response(path, content)
+        try:
+            content = await run_in_daemon(partial(download_poster, context.image_client, path))
+        except CatalogError as error:
+            _LOGGER.warning("TMDB image request failed: %s", error)
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_GATEWAY, detail=TMDB_ERROR_MESSAGE
+            ) from None
+        try:
+            await context.poster_store.save(path, content)
+        except OSError as error:
+            _LOGGER.warning("Could not save poster %s: %s", path, error)
+        else:
+            context.settings.refresh_idle()
+        return _poster_response(path, content)
+
 
 def register_routes(app: FastAPI, context: Context) -> None:
     """Register every page, event and API route."""
@@ -162,4 +204,5 @@ def register_routes(app: FastAPI, context: Context) -> None:
     _register_event_routes(app, context)
     _register_search_route(app, context)
     _register_pick_routes(app, context)
+    _register_poster_route(app, context)
     register_settings_routes(app, context.settings)
