@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+from datetime import time
 from pathlib import Path
 
 import pytest
@@ -12,13 +13,18 @@ from pydantic import ValidationError
 
 from onesheet.database import open_database
 from onesheet.settings import (
+    Dimming,
     IdleKind,
     IdleSettings,
+    PlayingSettings,
+    ProtectionSettings,
     RatingLimit,
     SettingsStore,
 )
 
 DEFAULT_TIME_SECONDS = 60
+DEFAULT_MINUTES_PER_POSTER = 10
+DEFAULT_DARK_AFTER_MINUTES = 120
 
 
 def _connection(tmp_path: Path) -> sqlite3.Connection:
@@ -28,10 +34,11 @@ def _connection(tmp_path: Path) -> sqlite3.Connection:
 def test_defaults_match_the_table(tmp_path: Path) -> None:
     connection = _connection(tmp_path)
     try:
-        idle = SettingsStore(connection).settings.idle
+        settings = SettingsStore(connection).settings
     finally:
         connection.close()
 
+    idle = settings.idle
     assert idle.kinds == (IdleKind.PREVIOUSLY_SHOWN, IdleKind.COMING_SOON)
     assert idle.rating_limit is RatingLimit.PG
     assert idle.time_per_poster_seconds == DEFAULT_TIME_SECONDS
@@ -40,6 +47,14 @@ def test_defaults_match_the_table(tmp_path: Path) -> None:
     assert IdleKind.JUST_RELEASED.value == "just-released"
     assert RatingLimit.PG13.value == "PG-13"
     assert RatingLimit.ANY.value == "any"
+    assert settings.playing.other_posters is True
+    assert settings.playing.minutes_per_poster == DEFAULT_MINUTES_PER_POSTER
+    assert settings.protection.shift is True
+    assert settings.protection.dim is Dimming.PLAYING
+    assert settings.protection.dark_after_minutes == DEFAULT_DARK_AFTER_MINUTES
+    assert settings.protection.night is True
+    assert settings.protection.night_from == time(23, 0)
+    assert settings.protection.night_to == time(7, 0)
 
 
 def test_each_allowed_time_is_accepted() -> None:
@@ -137,3 +152,129 @@ def test_settings_are_frozen() -> None:
     idle = IdleSettings()
     with pytest.raises(ValidationError):
         idle.rating_limit = RatingLimit.R
+
+
+def test_each_playing_and_protection_value_is_accepted() -> None:
+    for other_posters in (True, False):
+        assert PlayingSettings(other_posters=other_posters).other_posters is other_posters
+    for minutes in (5, 10, 20, 30):
+        assert PlayingSettings(minutes_per_poster=minutes).minutes_per_poster == minutes
+    for shift in (True, False):
+        assert ProtectionSettings(shift=shift).shift is shift
+    for dim in ("never", "playing", "always"):
+        assert ProtectionSettings.model_validate({"dim": dim}).dim.value == dim
+    for dark_minutes in (30, 120, 360, None):
+        assert (
+            ProtectionSettings.model_validate(
+                {"dark_after_minutes": dark_minutes}
+            ).dark_after_minutes
+            == dark_minutes
+        )
+    for night in (True, False):
+        assert ProtectionSettings(night=night).night is night
+    hours = ProtectionSettings(
+        night_from=time(22, 30),
+        night_to=time(6, 15),
+    )
+    assert hours.night_from == time(22, 30)
+    assert hours.night_to == time(6, 15)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"other_posters": "yes"},
+        {"other_posters": 1},
+        {"minutes_per_poster": 15},
+        {"minutes_per_poster": "10"},
+    ],
+)
+def test_refused_playing_values(payload: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        PlayingSettings.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"shift": "yes"},
+        {"shift": 0},
+        {"dim": "sometimes"},
+        {"dark_after_minutes": 60},
+        {"dark_after_minutes": "never"},
+        {"night": "no"},
+        {"night_from": "25:00"},
+        {"night_to": "not a time"},
+        {"night_from": "23:00:30"},
+        {"night_from": "23:00", "night_to": "23:00"},
+        {"night_from": "07:00", "night_to": "07:00"},
+    ],
+)
+def test_refused_protection_values(payload: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        ProtectionSettings.model_validate(payload)
+
+
+def test_save_and_load_the_playing_and_protection_pages(tmp_path: Path) -> None:
+    connection = _connection(tmp_path)
+    try:
+        store = SettingsStore(connection)
+        playing = PlayingSettings(other_posters=False, minutes_per_poster=30)
+        protection = ProtectionSettings(
+            shift=False,
+            dim=Dimming.ALWAYS,
+            dark_after_minutes=None,
+            night=False,
+            night_from=time(22, 15),
+            night_to=time(6, 30),
+        )
+        store.save_playing(playing)
+        store.save_protection(protection)
+        loaded = store.settings
+        pages = {
+            row[0]: json.loads(row[1])
+            for row in connection.execute("SELECT page, value FROM settings").fetchall()
+        }
+    finally:
+        connection.close()
+
+    assert loaded.playing == playing
+    assert loaded.protection == protection
+    assert loaded.idle == IdleSettings()
+    assert pages == {
+        "playing": {"other_posters": False, "minutes_per_poster": 30},
+        "protection": {
+            "shift": False,
+            "dim": "always",
+            "dark_after_minutes": None,
+            "night": False,
+            "night_from": "22:15:00",
+            "night_to": "06:30:00",
+        },
+    }
+
+
+def test_one_damaged_page_does_not_affect_the_other_pages(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    connection = _connection(tmp_path)
+    try:
+        store = SettingsStore(connection)
+        idle = IdleSettings(kinds=(IdleKind.JUST_RELEASED,), rating_limit=RatingLimit.R)
+        protection = ProtectionSettings(shift=False, dim=Dimming.NEVER)
+        store.save_idle(idle)
+        store.save_protection(protection)
+        connection.execute(
+            "INSERT INTO settings (page, value) VALUES (?, ?)", ("playing", "{broken")
+        )
+        with caplog.at_level(logging.WARNING):
+            loaded = store.settings
+    finally:
+        connection.close()
+
+    assert loaded.idle == idle
+    assert loaded.protection == protection
+    assert loaded.playing == PlayingSettings()
+    assert "playing settings could not be read" in caplog.text
+    assert "idle settings could not be read" not in caplog.text
+    assert "protection settings could not be read" not in caplog.text
