@@ -16,14 +16,14 @@ from onesheet.cast.discovery import PlayerRecorder
 from onesheet.cast.entries import Entry
 from onesheet.database import DatabaseTooNewError, DatabaseUnavailableError
 from onesheet.engine import Engine
+from onesheet.live_catalog import LiveCatalog
 from onesheet.log_files import ONESHEET_FOLDER, configure_logging
-from onesheet.match_command import MISSING_TOKEN_MESSAGE
 from onesheet.output import write_line
+from onesheet.player_source import PlayerSource, Recorder
 from onesheet.runner import Clock, Runner
 from onesheet.system_time import local_clock
-from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
-from onesheet.token_store import TOKEN_ENV
+from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, create_app
 from onesheet.web.routes import companion_address
@@ -45,7 +45,6 @@ HOST_OPTIONS: dict[str, Any] = {
     "metavar": "ADDRESS",
     "help": "player address to try when network discovery is blocked",
 }
-NO_NETWORK_MESSAGE = "No home network was found. Check that the Wi-Fi is working, then try again."
 
 _LOGGER = logging.getLogger("onesheet.live")
 
@@ -71,77 +70,100 @@ def _record_for(runner: Runner) -> Callable[[Entry], None]:
 
 def _create_live_app(
     args: argparse.Namespace,
-    token: str,
-    client: Any,
+    catalog: LiveCatalog,
     tracker: AddressTracker,
     home: Path,
+    token_store: TokenStore,
 ) -> FastAPI:
     clock: Clock = local_clock
     return create_app(
         Engine(),
-        TmdbCatalog(client, POSTER_LANGUAGE),
+        catalog,
         clock,
         tmdb_poster_url,
         WebOptions(
             port=args.port,
             address_tracker=tracker,
             database_path=home / ONESHEET_FOLDER / "onesheet.db",
+            token_store=token_store,
         ),
     )
 
 
-def _serve_live(
-    app: FastAPI,
-    args: argparse.Namespace,
-    stream: TextIO,
-    companion: str,
-    log_path: Path,
-) -> int:
+def _serve_live(app: FastAPI, args: argparse.Namespace) -> int:
     runner: Runner = app.state.runner
-    source = PlayerRecorder(_record_for(runner), addresses=args.hosts)
+
+    def make_recorder() -> Recorder:
+        return PlayerRecorder(_record_for(runner), addresses=args.hosts)
+
+    tracker: AddressTracker = app.state.address_tracker
+    source = PlayerSource(tracker, make_recorder)
     server = create_server(app, LIVE_HOST, args.port)
+    source.start()
     try:
-        with source:
-            write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
-            write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
-            code = serve_until_stopped(server)
-    except OSError:
-        write_line(stream, NO_NETWORK_MESSAGE)
-        return 1
-    _LOGGER.info("Stopped; logs are in %s", log_path)
-    return code
+        return serve_until_stopped(server)
+    finally:
+        source.stop()
+
+
+def _print_addresses(
+    tracker: AddressTracker,
+    port: int,
+    stream: TextIO,
+) -> Callable[[], None]:
+    printed: list[str | None] = [None]
+
+    def show() -> None:
+        companion = companion_address(tracker, port)
+        if companion is None:
+            printed[0] = None
+            return
+        if companion == printed[0]:
+            return
+        printed[0] = companion
+        write_line(stream, f"Display: http://{companion}{DISPLAY_PATH}")
+        write_line(stream, f"Companion: http://{companion}{COMPANION_PATH}")
+
+    return show
 
 
 def _run_live(
     args: argparse.Namespace,
-    token: str,
+    token_store: TokenStore,
     stream: TextIO,
     home: Path,
 ) -> int:
     tracker = AddressTracker(finder=find_network_address)
+    show_addresses = _print_addresses(tracker, args.port, stream)
+    ready = [False]
+
+    def show_when_ready() -> None:
+        if ready[0]:
+            show_addresses()
+
+    tracker.add_listener(show_when_ready)
     address = tracker.refresh()
-    companion = companion_address(tracker, args.port)
-    if address is None or companion is None:
-        write_line(stream, NO_NETWORK_MESSAGE)
-        return 1
     if not port_is_free(LIVE_HOST, args.port):
         write_line(stream, PORT_IN_USE_MESSAGE.format(port=args.port))
         return 1
-    log_path = configure_logging(home, token)
-    _LOGGER.info("Starting on %s port %s", address, args.port)
-    client = create_client(token)
+    log_path = configure_logging(home, token_store.token)
+    _LOGGER.info("Starting on %s port %s", address or "no network", args.port)
+    catalog = LiveCatalog()
     app = None
     try:
         try:
-            app = _create_live_app(args, token, client, tracker, home)
+            app = _create_live_app(args, catalog, tracker, home, token_store)
         except (DatabaseUnavailableError, DatabaseTooNewError) as error:
             write_line(stream, str(error))
             return 1
-        return _serve_live(app, args, stream, companion, log_path)
+        ready[0] = True
+        show_addresses()
+        return _serve_live(app, args)
     finally:
         if app is not None:
             app.state.database.close()
-        client.close()
+        catalog.close()
+        _LOGGER.info("Stopped; logs are in %s", log_path)
 
 
 def main(
@@ -155,11 +177,8 @@ def main(
     home_folder = Path.home() if home is None else home
     args = build_parser().parse_args(argv)
     environment = os.environ if env is None else env
-    token = environment.get(TOKEN_ENV)
-    if not token:
-        write_line(stream, MISSING_TOKEN_MESSAGE)
-        return 1
-    return _run_live(args, token, stream, home_folder)
+    token_store = TokenStore(home_folder / ONESHEET_FOLDER, environment)
+    return _run_live(args, token_store, stream, home_folder)
 
 
 if __name__ == "__main__":

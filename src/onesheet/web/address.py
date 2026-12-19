@@ -12,6 +12,7 @@ import segno
 PROBE_ADDRESS = "192.0.2.1"
 PROBE_PORT = 80
 ADDRESS_REFRESH_SECONDS = 60.0
+NO_ADDRESS_RETRY_SECONDS = 5.0
 NO_ADDRESS_VALUES = ("", "0.0.0.0", "127.0.0.1", "::1")
 QR_BORDER = 0
 QR_SCALE = 10
@@ -68,18 +69,35 @@ class AddressTracker:
         self._interval_seconds = interval_seconds
         self._sleep = sleep
         self._address: str | None = None
+        self._listeners: list[Callable[[], None]] = []
 
     @property
     def address(self) -> str | None:
         return self._address
 
+    def add_listener(self, listener: Callable[[], None]) -> None:
+        """Call listener whenever the address changes."""
+        self._listeners.append(listener)
+
+    def remove_listener(self, listener: Callable[[], None]) -> None:
+        """Stop calling a listener on address changes."""
+        if listener in self._listeners:
+            self._listeners.remove(listener)
+
     def refresh(self) -> str | None:
         """Check the address once right now."""
-        self._address = self._finder()
+        address = self._finder()
+        if address != self._address:
+            self._address = address
+            for listener in list(self._listeners):
+                listener()
         return self._address
 
     async def run(self) -> None:
         """Check the address again after every interval."""
         while True:
-            await self._sleep(self._interval_seconds)
+            interval = (
+                self._interval_seconds if self._address is not None else NO_ADDRESS_RETRY_SECONDS
+            )
+            await self._sleep(interval)
             self.refresh()

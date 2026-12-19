@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from onesheet.history import History
 from onesheet.idle_updater import IdleUpdater
+from onesheet.live_catalog import LiveCatalog
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper
 from onesheet.runner import Clock, Runner
@@ -66,6 +67,9 @@ async def _shutdown(app: FastAPI) -> None:
     finally:
         if app.state.owns_image_client:
             app.state.image_client.close()
+        catalog = getattr(app.state, "catalog", None)
+        if isinstance(catalog, LiveCatalog):
+            catalog.close()
         app.state.database.close()
 
 

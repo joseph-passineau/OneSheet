@@ -13,16 +13,15 @@ from pathlib import Path
 
 import pytest
 from engine_helpers import T0
-from web_helpers import FakeCatalog
 
 from onesheet import __main__ as live
 from onesheet.cast.entries import Entry, Kind
-from onesheet.match_command import MISSING_TOKEN_MESSAGE
 from onesheet.token_store import TOKEN_ENV
 from onesheet.web.server import PORT_IN_USE_MESSAGE
 
 SECRET = "secret-token-value"
 STOP_LIMIT_SECONDS = 10.0
+WAIT_SECONDS = 5.0
 
 _sources: list[FakeSource] = []
 _clients: list[FakeClient] = []
@@ -44,6 +43,8 @@ class FakeSource:
         self.addresses = addresses
         self.entered = False
         self.stopped = False
+        self.entered_event = threading.Event()
+        self.stopped_event = threading.Event()
         self.emitted_on_enter: list[Entry] = []
         _sources.append(self)
 
@@ -51,10 +52,12 @@ class FakeSource:
         self.entered = True
         for entry in self.emitted_on_enter:
             self.record(entry)
+        self.entered_event.set()
         return self
 
     def __exit__(self, *_exc_info: object) -> None:
         self.stopped = True
+        self.stopped_event.set()
 
 
 class FakeServer:
@@ -71,13 +74,14 @@ class FakeServer:
 
 class ReturningServer(FakeServer):
     def run(self) -> None:
-        pass
+        assert _sources[-1].entered_event.wait(WAIT_SECONDS)
 
 
 class InterruptServer(FakeServer):
     def run(self) -> None:
+        assert _sources[-1].entered_event.wait(WAIT_SECONDS)
         self.entered.set()
-        assert self.release.wait(5)
+        assert self.release.wait(WAIT_SECONDS)
         raise KeyboardInterrupt
 
 
@@ -95,37 +99,17 @@ def _patch_environment(
     address: str | None = "192.0.2.10",
     server: type[FakeServer] = ReturningServer,
     source: type[FakeSource] = FakeSource,
-    configure: Callable[[Path, str], Path] | None = None,
+    configure: Callable[[Path, str | None], Path] | None = None,
 ) -> None:
     monkeypatch.setattr(live, "find_network_address", lambda: address)
     monkeypatch.setattr(live, "PlayerRecorder", source)
-    monkeypatch.setattr(live, "create_client", lambda _token: FakeClient())
-    monkeypatch.setattr(live, "TmdbCatalog", lambda _client, _lang: FakeCatalog())
+    monkeypatch.setattr(
+        "onesheet.live_catalog.create_client",
+        lambda _token, transport=None: FakeClient(),
+    )
     monkeypatch.setattr(live, "create_server", server)
     if configure is not None:
         monkeypatch.setattr(live, "configure_logging", configure)
-
-
-def test_missing_token_explains_what_to_do() -> None:
-    output = io.StringIO()
-    code = live.main([], env={}, stdout=output)
-    assert code == 1
-    assert output.getvalue().strip() == MISSING_TOKEN_MESSAGE
-
-
-def test_missing_network_returns_one_sentence(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setattr(live, "find_network_address", lambda: None)
-    output = io.StringIO()
-    code = live.main(
-        [],
-        env={TOKEN_ENV: SECRET},
-        stdout=output,
-        home=tmp_path,
-    )
-    assert code == 1
-    assert output.getvalue().strip() == live.NO_NETWORK_MESSAGE
 
 
 def test_port_in_use_returns_one_sentence_without_a_traceback(
@@ -238,10 +222,10 @@ def test_ctrl_c_stops_everything_under_ten_seconds(
 
     thread = threading.Thread(target=run_live)
     thread.start()
-    assert FakeServer.entered.wait(5)
+    assert FakeServer.entered.wait(WAIT_SECONDS)
     started = time.monotonic()
     FakeServer.release.set()
-    thread.join(5)
+    thread.join(WAIT_SECONDS)
     elapsed = time.monotonic() - started
     assert elapsed < STOP_LIMIT_SECONDS
     assert result == [0]

@@ -20,6 +20,7 @@ from onesheet.display_content import Timing
 from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
+from onesheet.live_catalog import LiveCatalog
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
@@ -151,6 +152,8 @@ def create_app(
         if settings.poster_language is not None
         else settings_store.settings.language.posters.value
     )
+    if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
+        catalog.use(settings.token_store.token, language)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -221,6 +224,7 @@ def create_app(
             "poster_keeper": keeper,
             "image_client": image_client,
             "owns_image_client": owns_image_client,
+            "token_store": settings.token_store,
             "runner_failure": None,
         },
     )

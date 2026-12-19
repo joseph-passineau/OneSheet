@@ -23,15 +23,8 @@ def _free_port() -> int:
     return port
 
 
-class _FakeClient:
-    def close(self) -> None:
-        pass
-
-
 def _patch_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live, "find_network_address", lambda: "192.0.2.10")
-    monkeypatch.setattr(live, "create_client", lambda _token: _FakeClient())
-    monkeypatch.setattr(live, "TmdbCatalog", lambda _client, _lang: None)
     monkeypatch.setattr(live, "configure_logging", lambda home, token: home / "log.txt")
 
 
