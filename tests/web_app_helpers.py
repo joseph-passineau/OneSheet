@@ -18,11 +18,18 @@ from onesheet.display_content import Timing
 from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.runner import Clock
+from onesheet.settings import SettingsStore, SetupSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
 from onesheet.web.app import WebOptions, create_app
 
 PORT = 8080
+
+
+def mark_setup_done(app: FastAPI) -> None:
+    """Mark the first setup done in an already built application."""
+    app.state.settings_store.save_setup(SetupSettings(done=True))
+    app.state.idle_service.apply(app.state.updater.current_lists())
 
 
 def free_port() -> int:
@@ -74,6 +81,12 @@ def make_service_app(
     chosen_catalog = FakeCatalog() if catalog is None else catalog
     chosen_clock: Clock = fixed_clock() if clock is None else clock
     tracker, _finder = make_tracker()
+    database_path = tmp_path / "onesheet.db"
+    connection = open_database(database_path)
+    try:
+        SettingsStore(connection).save_setup(SetupSettings(done=True))
+    finally:
+        connection.close()
     return create_app(
         chosen_engine,
         chosen_catalog,
@@ -82,7 +95,7 @@ def make_service_app(
         WebOptions(
             port=PORT,
             address_tracker=tracker,
-            database_path=tmp_path / "onesheet.db",
+            database_path=database_path,
             timing=chosen_timing,
         ),
     )

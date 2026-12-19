@@ -20,6 +20,7 @@ from runner_helpers import (
     player_entries,
     preloaded_film_engine,
 )
+from web_app_helpers import mark_setup_done
 from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.engine import Engine
@@ -108,6 +109,7 @@ def test_real_server_streams_a_change_and_stops_in_under_two_seconds(
             poster_url,
             WebOptions(port=port, address_tracker=tracker),
         )
+        mark_setup_done(app)
         server = create_server(app, "127.0.0.1", port)
         serve_task = asyncio.create_task(server.serve())
         await asyncio.wait_for(server.started_event.wait(), WAIT_SECONDS)

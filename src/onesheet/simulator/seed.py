@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 
 from onesheet.history import History
 from onesheet.play_counter import Play, PlaySource
-from onesheet.settings import IdleKind, IdleSettings, SettingsStore
+from onesheet.settings import IdleKind, IdleSettings, SettingsStore, SetupSettings
 from onesheet.simulator.catalog import (
     COPPER_TIDE,
     HOLLOW_ORBIT,
@@ -100,6 +100,7 @@ def seed_simulator(
     empty: bool = False,
 ) -> None:
     """Fill the simulator database with made-up history and lists."""
+    SettingsStore(connection).save_setup(SetupSettings(done=True))
     if empty:
         return
     titles = _seed_titles(now.date(), now)

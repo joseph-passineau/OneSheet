@@ -17,7 +17,13 @@ from web_helpers import FakeCatalog, make_tracker, poster_url
 from onesheet.database import open_database
 from onesheet.display_content import DisplayState, Timing
 from onesheet.engine import Engine
-from onesheet.settings import IdleKind, IdleSettings, ProtectionSettings, SettingsStore
+from onesheet.settings import (
+    IdleKind,
+    IdleSettings,
+    ProtectionSettings,
+    SettingsStore,
+    SetupSettings,
+)
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
 from onesheet.web.app import WebOptions, create_app
@@ -39,6 +45,7 @@ def _seed(tmp_path: Path, film: Title) -> None:
         store = SettingsStore(connection)
         store.save_idle(IdleSettings(kinds=(JUST_RELEASED,)))
         store.save_protection(ProtectionSettings(night=False, dark_after_minutes=None))
+        store.save_setup(SetupSettings(done=True))
     finally:
         connection.close()
     poster_folder = tmp_path / "posters"

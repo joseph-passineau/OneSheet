@@ -194,6 +194,10 @@ class Engine:
     def light_up(self) -> None:
         self._darkness.light_up()
 
+    def restart_first_minute(self, now: datetime) -> None:
+        """Start the usual first minute again, as when setup ends."""
+        self._started_at = now
+
     def _current_idle_poster(self, now: datetime) -> IdlePoster | None:
         duration = timedelta(seconds=self._settings.idle.time_per_poster_seconds)
         return self._rotation.current(self._idle_posters, duration, now)

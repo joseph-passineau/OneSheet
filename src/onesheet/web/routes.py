@@ -33,6 +33,7 @@ from onesheet.web.companion_view import (
     option_list,
 )
 from onesheet.web.settings_routes import SettingsContext, register_settings_routes
+from onesheet.web.setup_routes import CompanionPresence, SetupConfig, register_setup_routes
 from onesheet.web.view_parts import PosterUrl
 
 TEMPLATES_FOLDER = Path(__file__).parent / "templates"
@@ -76,6 +77,7 @@ class Context:
     settings: SettingsContext
     poster_store: PosterStore
     image_client: httpx.Client
+    presence: CompanionPresence
 
 
 def companion_address(tracker: AddressTracker, port: int) -> str | None:
@@ -127,8 +129,14 @@ def _register_event_routes(app: FastAPI, context: Context) -> None:
 
     @app.get("/events/companion", response_class=EventSourceResponse)
     async def events_companion() -> AsyncIterator[ServerSentEvent]:
-        async for event in _content_events(context.runner.companion):
-            yield event
+        context.presence.opened()
+        context.runner.notify_change()
+        try:
+            async for event in _content_events(context.runner.companion):
+                yield event
+        finally:
+            context.presence.closed()
+            context.runner.notify_change()
 
 
 def _register_search_route(app: FastAPI, context: Context) -> None:
@@ -284,3 +292,4 @@ def register_routes(app: FastAPI, context: Context) -> None:
     _register_player_routes(app, context)
     _register_poster_route(app, context)
     register_settings_routes(app, context.settings)
+    register_setup_routes(app, SetupConfig(settings=context.settings, presence=context.presence))

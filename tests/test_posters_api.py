@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from history_helpers import START
 from poster_keeper_helpers import ImageServer, make_client
 from runner_helpers import FakeClock
-from web_app_helpers import free_port, seed_cached_history
+from web_app_helpers import free_port, mark_setup_done, seed_cached_history
 from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.display_content import DisplayContent, DisplayState, Timing
@@ -42,7 +42,7 @@ def _make_app(
 ) -> FastAPI:
     tracker, _finder = make_tracker()
     timing = Timing(first_minute=timedelta(0))
-    return create_app(
+    app = create_app(
         engine,
         catalog,
         clock,
@@ -55,6 +55,8 @@ def _make_app(
             image_client=make_client(server),
         ),
     )
+    mark_setup_done(app)
+    return app
 
 
 def _wait_for_idle(engine: Engine, clock: FakeClock) -> DisplayContent:

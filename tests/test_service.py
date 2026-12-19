@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from history_helpers import START, make_play
 from runner_helpers import FakeClock, StaticCatalog
-from web_app_helpers import free_port, make_service_app
+from web_app_helpers import free_port, make_service_app, mark_setup_done
 from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.database import open_database, open_memory_database
@@ -178,7 +178,7 @@ def _first_server_app(path: Path, port: int) -> FastAPI:
     )
     engine = Engine(timing=timing, random_source=Random(1))
     tracker, _finder = make_tracker()
-    return create_app(
+    app = create_app(
         engine,
         FakeCatalog(title=NIGHT_EXPRESS),
         FakeClock(T0),
@@ -190,6 +190,8 @@ def _first_server_app(path: Path, port: int) -> FastAPI:
             timing=timing,
         ),
     )
+    mark_setup_done(app)
+    return app
 
 
 async def _run_first_server(path: Path, port: int) -> sqlite3.Connection:

@@ -21,6 +21,13 @@ AFTER_START_MESSAGE = "The posters will be right back"
 AFTER_START_LINE = "Pick a title or change settings from your phone. Scan, or open"
 UNKNOWN_LINE_TAIL = ", but we can't tell what. Scan to pick the title, or open"
 UNKNOWN_APP_FALLBACK = "Something is playing"
+SETUP_MARQUEE = "Welcome"
+SETUP_HEADING = "Set up your display"
+SETUP_LINE = "Use a phone on the same Wi-Fi network, or open"
+SETUP_MESSAGE = "Scan with your phone's camera"
+SETUP_PHONE_HEADING = "Almost showtime"
+SETUP_PHONE_LINE = "Finish the setup on your phone."
+SETUP_PHONE_MESSAGE = "The show starts when you're done"
 
 
 class DisplayState(StrEnum):
@@ -154,6 +161,25 @@ def _unknown_content(playback: Playback) -> DisplayContent:
         facts=[],
         progress=None,
         message=UNKNOWN_MESSAGE,
+        notice=notice,
+    )
+
+
+def setup_content(phone_present: bool) -> DisplayContent:
+    """Build the notice shown until the first setup is done."""
+    if phone_present:
+        notice = Notice(heading=SETUP_PHONE_HEADING, lines=[SETUP_PHONE_LINE], show_code=False)
+        message = SETUP_PHONE_MESSAGE
+    else:
+        notice = Notice(heading=SETUP_HEADING, lines=[SETUP_LINE], show_code=True)
+        message = SETUP_MESSAGE
+    return DisplayContent(
+        state=DisplayState.NOTICE,
+        marquee=SETUP_MARQUEE,
+        poster=None,
+        facts=[],
+        progress=None,
+        message=message,
         notice=notice,
     )
 

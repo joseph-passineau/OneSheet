@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
+
 from pydantic import BaseModel
 
-from onesheet.display_content import DisplayContent, DisplayState
+from onesheet.display_content import DisplayContent, DisplayState, setup_content
 from onesheet.display_content import Notice as ContentNotice
 from onesheet.engine import EngineState
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
@@ -40,6 +42,14 @@ class DisplayNotice(BaseModel):
 class DisplayAsk(BaseModel):
     question: str
     detail: str
+
+
+@dataclass(frozen=True)
+class DisplaySetup:
+    """Whether the first setup is done and whether a phone is waiting."""
+
+    done: bool = True
+    phone_present: bool = False
 
 
 class DisplayView(BaseModel):
@@ -94,10 +104,19 @@ def build_display_view(
     poster_url: PosterUrl,
     companion_address: str | None,
     rotation: Rotation = Rotation.NONE,
+    setup: DisplaySetup = DisplaySetup(),
 ) -> DisplayView:
     """Build the display view, replacing a code notice when there is no address."""
     content = state.content
-    if content.notice is not None and content.notice.show_code and companion_address is None:
+    if not setup.done:
+        if companion_address is None:
+            return _no_network_view(state.content).model_copy(update={"rotation": rotation})
+        content = replace(
+            setup_content(setup.phone_present),
+            shift=state.content.shift,
+            dimmed=state.content.dimmed,
+        )
+    elif content.notice is not None and content.notice.show_code and companion_address is None:
         return _no_network_view(content).model_copy(update={"rotation": rotation})
     poster = None
     if content.poster is not None:

@@ -10,6 +10,7 @@ from pathlib import Path
 TOKEN_ENV = "ONESHEET_TMDB_TOKEN"
 TOKEN_FILE_NAME = "tmdb-token"
 OWNER_ONLY_MODE = 0o600
+KEY_FROM_ENVIRONMENT_MESSAGE = "This key comes from the computer's environment."
 
 
 class TokenFromEnvironmentError(RuntimeError):
@@ -49,7 +50,7 @@ class TokenStore:
     def save(self, token: str) -> None:
         """Write the key to another file, then rename it into place."""
         if self.from_environment:
-            raise TokenFromEnvironmentError("The key comes from the environment.")
+            raise TokenFromEnvironmentError(KEY_FROM_ENVIRONMENT_MESSAGE)
         self._folder.mkdir(parents=True, exist_ok=True)
         handle, temporary_name = tempfile.mkstemp(prefix=".tmdb-token-", dir=self._folder)
         temporary = Path(temporary_name)

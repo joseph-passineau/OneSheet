@@ -32,7 +32,7 @@ from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker
 from onesheet.web.companion_view import CompanionView, build_companion_view
-from onesheet.web.display_view import DisplayView, build_display_view
+from onesheet.web.display_view import DisplaySetup, DisplayView, build_display_view
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
 from onesheet.web.origin import register_origin_middleware
@@ -44,6 +44,7 @@ from onesheet.web.routes import (
     register_routes,
 )
 from onesheet.web.settings_routes import SettingsContext
+from onesheet.web.setup_routes import CompanionPresence
 from onesheet.web.view_parts import PosterUrl
 
 STATIC_FOLDER = Path(__file__).parent / "static"
@@ -112,20 +113,31 @@ def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
         setattr(app.state, name, value)
 
 
-def _make_view_builder(
-    display_poster_url: PosterUrl,
-    companion_poster_url: PosterUrl,
-    tracker: AddressTracker,
-    port: int,
-    settings_store: SettingsStore,
-) -> Any:
-    def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
-        address = companion_address(tracker, port)
-        settings = _safe_settings(settings_store)
-        return (
-            build_display_view(state, display_poster_url, address, settings.screen.rotation),
-            build_companion_view(state, companion_poster_url, settings),
+@dataclass(frozen=True)
+class _ViewParts:
+    display_poster_url: PosterUrl
+    companion_poster_url: PosterUrl
+    tracker: AddressTracker
+    port: int
+    settings_store: SettingsStore
+    presence: CompanionPresence
+
+
+def _make_view_builder(parts: _ViewParts) -> Any:
+    def build_views(state: Any, now: Any) -> tuple[DisplayView, CompanionView]:
+        address = companion_address(parts.tracker, parts.port)
+        settings = _safe_settings(parts.settings_store)
+        display = build_display_view(
+            state,
+            parts.display_poster_url,
+            address,
+            settings.screen.rotation,
+            setup=DisplaySetup(
+                done=settings.setup.done,
+                phone_present=parts.presence.is_present(now),
+            ),
         )
+        return display, build_companion_view(state, parts.companion_poster_url, settings)
 
     return build_views
 
@@ -155,6 +167,7 @@ def create_app(
     )
     if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
         catalog.use(settings.token_store.token, language)
+    presence = CompanionPresence(clock)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -189,11 +202,14 @@ def create_app(
         clock,
         RunnerOptions(
             view_builder=_make_view_builder(
-                display_poster_url,
-                poster_url,
-                tracker,
-                settings.port,
-                settings_store,
+                _ViewParts(
+                    display_poster_url=display_poster_url,
+                    companion_poster_url=poster_url,
+                    tracker=tracker,
+                    port=settings.port,
+                    settings_store=settings_store,
+                    presence=presence,
+                )
             ),
             on_state=idle.on_state,
         ),
@@ -215,6 +231,7 @@ def create_app(
             "clock": clock,
             "timing": settings.timing,
             "runner": runner,
+            "idle_service": idle,
             "updater": updater,
             "address_tracker": tracker,
             "database": connection,
@@ -257,6 +274,7 @@ def create_app(
         settings=settings_context,
         poster_store=poster_store,
         image_client=image_client,
+        presence=presence,
     )
     register_routes(app, context)
     return app
