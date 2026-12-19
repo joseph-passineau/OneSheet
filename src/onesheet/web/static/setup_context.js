@@ -149,6 +149,7 @@ export function finishSetup(ctx) {
 
 async function readDone() {
   const response = await fetch("/api/setup");
+  if (response.status === 401) return { done: true };
   if (!response.ok) throw new Error(SAVE_ERROR);
   return response.json();
 }

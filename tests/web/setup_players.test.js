@@ -134,6 +134,30 @@ test("when the player list fails to load setup keeps the default player choice",
   assert.deepEqual(done, [true]);
 });
 
+test("a 401 from the setup poll means setup is done and leaves setup", async () => {
+  const dom = setupDom();
+  const storage = fakeStorage({ [PROGRESS_KEY]: JSON.stringify(["screen"]) });
+  let calls = 0;
+  const fetch = async (url) => {
+    if (url === "/api/setup") {
+      calls += 1;
+      if (calls > 1) return { ok: false, status: 401, json: async () => ({}) };
+      return jsonResponse(setupData());
+    }
+    return jsonResponse([]);
+  };
+  const { controller, done, timers } = makeController(dom, fetch, { storage });
+  await controller.load();
+  controller.begin();
+  const pollTimer = timers.find((timer) => timer.delay === SETUP_POLL_MS && timer.active);
+  assert.ok(pollTimer);
+  pollTimer.callback();
+  await flush();
+  assert.deepEqual(done, [true]);
+  assert.equal(controller.active, false);
+  assert.equal(storage.values.has(PROGRESS_KEY), false);
+});
+
 test("when setup ends on another phone this one goes to the display tab", async () => {
   const dom = setupDom();
   let doneOnServer = false;
