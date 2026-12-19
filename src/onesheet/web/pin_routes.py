@@ -50,6 +50,8 @@ PROTECTED_API_ROUTES = frozenset(
         "POST /api/history/remove",
         "POST /api/history/restore",
         "POST /api/history/clear",
+        "GET /api/diagnostics",
+        "GET /api/diagnostics/players",
     }
 )
 

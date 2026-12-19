@@ -30,6 +30,8 @@ PROTECTION_PAGE_TITLE = "Burn-in protection"
 SCREEN_PAGE_TITLE = "Screen"
 PLAYERS_PAGE_TITLE = "Players"
 ACCESS_PAGE_TITLE = "Language, PIN and TMDB key"
+DIAGNOSTICS_PAGE_TITLE = "Diagnostics"
+DIAGNOSTICS_PAGE_LINE = "Raw player data and reports"
 ABOUT_PAGE_TITLE = "About"
 ABOUT_PAGE_LINE = "Version and credits"
 DARK_LINE = "Screen stays dark"
@@ -250,6 +252,11 @@ def build_settings_view(
             page="access",
             title=ACCESS_PAGE_TITLE,
             line=_access_line(settings, details.has_pin),
+        ),
+        SettingsPageView(
+            page="diagnostics",
+            title=DIAGNOSTICS_PAGE_TITLE,
+            line=DIAGNOSTICS_PAGE_LINE,
         ),
         SettingsPageView(page="about", title=ABOUT_PAGE_TITLE, line=ABOUT_PAGE_LINE),
     ]

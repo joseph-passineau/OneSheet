@@ -39,6 +39,7 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
         "screen",
         "players",
         "access",
+        "diagnostics",
         "about",
     ]
     assert pages["playing"]["title"] == "When something is playing"
@@ -53,6 +54,8 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
     assert pages["players"]["line"] == "No player found yet"
     assert pages["access"]["title"] == "Language, PIN and TMDB key"
     assert pages["access"]["line"] == "English (Canada) \u00b7 no PIN"
+    assert pages["diagnostics"]["title"] == "Diagnostics"
+    assert pages["diagnostics"]["line"] == "Raw player data and reports"
     assert pages["about"]["line"] == "Version and credits"
     assert body["values"]["access"] == {
         "has_pin": False,

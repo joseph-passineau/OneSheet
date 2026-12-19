@@ -33,6 +33,7 @@ from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker
 from onesheet.web.companion_view import CompanionView, build_companion_view
+from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.display_view import DisplaySetup, DisplayView, build_display_view
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
@@ -70,6 +71,7 @@ class WebOptions:
     image_client: httpx.Client | None = None
     display_poster_url: PosterUrl | None = None
     token_store: TokenStore | None = None
+    log_folder: Path | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
@@ -123,6 +125,7 @@ def _register_routes_and_pin(
 ) -> None:
     register_routes(app, context)
     register_pin_routes(app, pin, settings_store)
+    register_diagnostics_routes(app, context)
 
 
 @dataclass(frozen=True)
@@ -255,6 +258,8 @@ def create_app(
             "image_client": image_client,
             "owns_image_client": owns_image_client,
             "token_store": settings.token_store,
+            "log_folder": diagnostics_folder(settings.database_path, settings.log_folder),
+            "started_at": clock(),
             "runner_failure": None,
         },
     )

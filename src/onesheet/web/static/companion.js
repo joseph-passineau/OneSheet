@@ -1,6 +1,7 @@
 /* The companion page: screens, start and live updates. */
 
 import { openContentStream } from "./connection.js";
+import { createDiagnosticsScreen } from "./diagnostics.js";
 import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
@@ -28,6 +29,7 @@ const SCREEN_NAMES = new Set([
   "settings-screen",
   "settings-players",
   "settings-access",
+  "diagnostics",
   "pin",
   "about",
 ]);
@@ -99,6 +101,10 @@ const accessSettings = createAccessSettingsScreen({
   companion,
   errorElement: companion.querySelector(".access-error"),
 });
+const diagnosticsScreen = createDiagnosticsScreen({
+  companion,
+  errorElement: companion.querySelector(".diagnostics-error"),
+});
 let pendingPinHash = "#settings";
 const pinScreen = createPinScreen({
   companion,
@@ -160,6 +166,7 @@ const SCREEN_LOADERS = {
   "settings-screen": screenSettings,
   "settings-players": playersSettings,
   "settings-access": accessSettings,
+  diagnostics: diagnosticsScreen,
 };
 
 function loadScreenValues(id) {

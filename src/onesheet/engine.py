@@ -9,6 +9,7 @@ from typing import Any
 
 from onesheet.cast.entries import Entry, Kind
 from onesheet.darkness import Darkness, DarkReason
+from onesheet.diagnostics import Diagnostics
 from onesheet.display_content import DisplayContent, Timing, apply_protection, build_content
 from onesheet.idle import IdlePoster
 from onesheet.idle_content import dark_content, idle_content, unknown_idle_content
@@ -57,6 +58,7 @@ class Engine:
         self._started_at: datetime | None = None
         self._trackers: dict[str, PlayerTracker] = {}
         self._players = PlayerList()
+        self._diagnostics = Diagnostics()
         self._disconnected_since: dict[str, datetime] = {}
         self._settling = Settling()
         self._results = MatchResults()
@@ -79,6 +81,11 @@ class Engine:
         """Return the players seen since the start."""
         return self._players
 
+    @property
+    def diagnostics(self) -> Diagnostics:
+        """Return the recent raw data kept for diagnostics."""
+        return self._diagnostics
+
     def _handle_connection(self, player: str, data: dict[str, Any], at: datetime) -> None:
         status = data.get("status")
         if isinstance(status, str) and status in CONNECTED_STATUSES:
@@ -100,6 +107,7 @@ class Engine:
             return
         player = entry.player
         self._players.handle(entry)
+        self._diagnostics.handle(entry)
         if entry.kind is Kind.MESSAGE:
             self._handle_message(player, entry.data, entry.time)
         elif entry.kind is Kind.CONNECTION:

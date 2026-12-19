@@ -253,3 +253,10 @@ body {
   height: auto;
   margin: 12px 0 16px;
 }
+
+.companion pre {
+  padding: 14px;
+  overflow-x: auto;
+  background: var(--raised);
+  font-size: 14px;
+}
