@@ -55,6 +55,15 @@ def _work(
         _schedule(result, None, loop, future)
 
 
+async def wait_for_wake(event: asyncio.Event, seconds: float) -> None:
+    """Wait for a wake-up, or return when the time is up."""
+    try:
+        async with asyncio.timeout(seconds):
+            await event.wait()
+    except TimeoutError:
+        pass
+
+
 def run_in_daemon(function: Callable[[], T]) -> asyncio.Future[T]:
     """Start function in a daemon thread and resolve with its result or error."""
     loop = asyncio.get_running_loop()

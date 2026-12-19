@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from functools import partial
 from typing import Protocol
 
-from onesheet.background import run_in_daemon
+from onesheet.background import run_in_daemon, wait_for_wake
 from onesheet.history import HistoryTitle
 from onesheet.idle import (
     COMING_SOON,
@@ -230,11 +230,7 @@ class IdleUpdater:
                 if self._wake.is_set():
                     continue
                 delay = self._next_wait_seconds(self._clock())
-                try:
-                    async with asyncio.timeout(delay):
-                        await self._wake.wait()
-                except TimeoutError:
-                    pass
+                await wait_for_wake(self._wake, delay)
         except asyncio.CancelledError:
             raise
         finally:
