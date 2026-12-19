@@ -351,3 +351,9 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
 **Accepted as it is:** with very few titles, a poster can come back before the others of its kind were shown. Not showing the same film twice in a row matters more. With random groups of 1 to 8 titles, the same film followed itself 9 times in 100 000 changes.
 
 **Not verified:** a real player, a phone scanning the code, `Ctrl+C` with the live command, and a Raspberry Pi. The owner tried the rating limits with real titles from TMDB.
+
+### Verdict
+
+**Accept** (2026-12-19). All fourteen must-fix items and four suggestions are fixed. Every check passes, and so do the 576 tests on Python 3.11. Every case that failed now gives the expected result, and no check was weakened. An interrupt signal sent to the simulator and to the live command stops both without an error, with exit code 0.
+
+**Not verified:** a real player, a phone scanning the code, and a Raspberry Pi.
