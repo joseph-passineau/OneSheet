@@ -8,11 +8,23 @@ from datetime import time
 from enum import StrEnum
 from typing import Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, StrictBool, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StrictBool,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
 IDLE_PAGE = "idle"
 PLAYING_PAGE = "playing"
 PROTECTION_PAGE = "protection"
+SCREEN_PAGE = "screen"
+LANGUAGE_PAGE = "language"
+PLAYERS_PAGE = "players"
+SETUP_PAGE = "setup"
+MAX_FOLLOWED_PLAYERS = 100
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,6 +118,65 @@ class ProtectionSettings(BaseModel):
         return self
 
 
+class Rotation(StrEnum):
+    """How far the display page turns its image."""
+
+    NONE = "none"
+    RIGHT = "right"
+    LEFT = "left"
+    HALF = "half"
+
+
+class PosterLanguage(StrEnum):
+    """The language of titles and posters fetched from TMDB."""
+
+    ENGLISH = "en-CA"
+    FRENCH = "fr-CA"
+
+
+class ScreenSettings(BaseModel):
+    """The settings page for the display image."""
+
+    model_config = ConfigDict(frozen=True)
+
+    rotation: Rotation = Rotation.NONE
+
+
+class LanguageSettings(BaseModel):
+    """The settings page for the language of posters."""
+
+    model_config = ConfigDict(frozen=True)
+
+    posters: PosterLanguage = PosterLanguage.ENGLISH
+
+
+class PlayersSettings(BaseModel):
+    """The settings page for the players to follow."""
+
+    model_config = ConfigDict(frozen=True)
+
+    followed: tuple[StrictStr, ...] | None = None
+
+    @field_validator("followed")
+    @classmethod
+    def _players_once_and_at_most(cls, value: tuple[str, ...] | None) -> tuple[str, ...] | None:
+        if value is None:
+            return None
+        if len(value) > MAX_FOLLOWED_PLAYERS:
+            raise ValueError("At most 100 players can be followed.")
+        if len(set(value)) != len(value):
+            raise ValueError("Followed players must not repeat.")
+        return value
+
+
+class SetupSettings(BaseModel):
+    """The settings page for the first setup."""
+
+    model_config = ConfigDict(frozen=True)
+
+    done: StrictBool = False
+
+
 class Settings(BaseModel):
     """Every page of settings."""
 
@@ -114,6 +185,10 @@ class Settings(BaseModel):
     idle: IdleSettings = IdleSettings()
     playing: PlayingSettings = PlayingSettings()
     protection: ProtectionSettings = ProtectionSettings()
+    screen: ScreenSettings = ScreenSettings()
+    language: LanguageSettings = LanguageSettings()
+    players: PlayersSettings = PlayersSettings()
+    setup: SetupSettings = SetupSettings()
 
 
 class SettingsStore:
@@ -129,6 +204,10 @@ class SettingsStore:
             idle=self._load_page(IDLE_PAGE, IdleSettings),
             playing=self._load_page(PLAYING_PAGE, PlayingSettings),
             protection=self._load_page(PROTECTION_PAGE, ProtectionSettings),
+            screen=self._load_page(SCREEN_PAGE, ScreenSettings),
+            language=self._load_page(LANGUAGE_PAGE, LanguageSettings),
+            players=self._load_page(PLAYERS_PAGE, PlayersSettings),
+            setup=self._load_page(SETUP_PAGE, SetupSettings),
         )
 
     def _load_page(self, page: str, model: type[PageT]) -> PageT:
@@ -161,3 +240,19 @@ class SettingsStore:
     def save_protection(self, protection: ProtectionSettings) -> None:
         """Save the whole protection page."""
         self._save_page(PROTECTION_PAGE, protection)
+
+    def save_screen(self, screen: ScreenSettings) -> None:
+        """Save the whole screen page."""
+        self._save_page(SCREEN_PAGE, screen)
+
+    def save_language(self, language: LanguageSettings) -> None:
+        """Save the whole language page."""
+        self._save_page(LANGUAGE_PAGE, language)
+
+    def save_players(self, players: PlayersSettings) -> None:
+        """Save the whole players page."""
+        self._save_page(PLAYERS_PAGE, players)
+
+    def save_setup(self, setup: SetupSettings) -> None:
+        """Save the whole setup page."""
+        self._save_page(SETUP_PAGE, setup)
