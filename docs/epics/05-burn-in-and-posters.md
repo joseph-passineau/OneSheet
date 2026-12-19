@@ -315,6 +315,6 @@ Fix every **must fix**, one commit each, starting with a test that fails. Never 
   - `display_logic.js`, `fadeFailed`: the next poster is no longer tried again.
 - [x] **Must fix 8: "Dark screen" is in the glossary twice.** `docs/glossary.md`. Keep one, and put the five new terms in alphabetical order with the others.
 - [x] **Suggestion 1: keep the light even during a fade.** `display.js`, `fadeToPoster`. Both posters are partly transparent in the middle, so the black behind them shows and the image darkens. Put the new poster on top, fade only that one in, and hide the old one at the end.
-- [ ] **Suggestion 2: don't let the cleanup of the simulator fail.** Found by reading the code. `simulator/command.py`: on Windows, a poster being saved when the simulator stops can make the deletion of the temporary folder raise an error. Use `ignore_cleanup_errors=True`.
+- [x] **Suggestion 2: don't let the cleanup of the simulator fail.** Found by reading the code. `simulator/command.py`: on Windows, a poster being saved when the simulator stops can make the deletion of the temporary folder raise an error. Use `ignore_cleanup_errors=True`.
 
 **Not verified:** the real TMDB and its images, a real internet cut, a Raspberry Pi, a phone, a Cast player, and how smooth a fade is with large images. The owner's two trials above remain to be done after the fixes.

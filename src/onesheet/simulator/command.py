@@ -166,7 +166,11 @@ def _run(args: argparse.Namespace, environment: Mapping[str, str], stream: TextI
             return 1
         catalog, poster_url, image_client = chosen
         poster_folder = Path(
-            stack.enter_context(tempfile.TemporaryDirectory(prefix="onesheet-simulator-"))
+            stack.enter_context(
+                tempfile.TemporaryDirectory(
+                    prefix="onesheet-simulator-", ignore_cleanup_errors=True
+                )
+            )
         )
         recording_entries = None
         if args.recording is not None:
