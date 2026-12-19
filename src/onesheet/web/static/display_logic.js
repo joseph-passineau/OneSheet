@@ -3,6 +3,27 @@
 export const POSTER_RETRY_MS = 60000;
 export const POSTER_LOAD_TIMEOUT_MS = 10000;
 export const POSTER_FADE_MS = 3000;
+export const DISPLAY_WIDTH = 1080;
+export const DISPLAY_HEIGHT = 1920;
+
+const ROTATION_DEGREES = {
+  none: 0,
+  right: 90,
+  left: 270,
+  half: 180,
+};
+
+export function rotationDegrees(rotation) {
+  return ROTATION_DEGREES[rotation] ?? 0;
+}
+
+export function displayScale(rotation, windowWidth, windowHeight) {
+  const sideways = rotation === "right" || rotation === "left";
+  const width = sideways ? DISPLAY_HEIGHT : DISPLAY_WIDTH;
+  const height = sideways ? DISPLAY_WIDTH : DISPLAY_HEIGHT;
+  if (windowWidth <= 0 || windowHeight <= 0) return 0;
+  return Math.min(windowWidth / width, windowHeight / height);
+}
 
 function posterIdentity(poster) {
   if (poster === null || poster === undefined) return "";

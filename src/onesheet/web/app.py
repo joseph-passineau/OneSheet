@@ -121,9 +121,10 @@ def _make_view_builder(
 ) -> Any:
     def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
         address = companion_address(tracker, port)
+        settings = _safe_settings(settings_store)
         return (
-            build_display_view(state, display_poster_url, address),
-            build_companion_view(state, companion_poster_url, _safe_settings(settings_store)),
+            build_display_view(state, display_poster_url, address, settings.screen.rotation),
+            build_companion_view(state, companion_poster_url, settings),
         )
 
     return build_views

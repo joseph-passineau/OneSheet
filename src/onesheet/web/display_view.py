@@ -8,6 +8,7 @@ from onesheet.display_content import DisplayContent, DisplayState
 from onesheet.display_content import Notice as ContentNotice
 from onesheet.engine import EngineState
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
+from onesheet.settings import Rotation
 from onesheet.web.view_parts import PosterUrl
 
 DISPLAY_POSTER_SIZE = "original"
@@ -54,6 +55,7 @@ class DisplayView(BaseModel):
     show_code: bool
     shift: bool = True
     dimmed: bool = False
+    rotation: Rotation = Rotation.NONE
 
 
 def _notice_from_content(notice: ContentNotice, companion_address: str | None) -> DisplayNotice:
@@ -91,11 +93,12 @@ def build_display_view(
     state: EngineState,
     poster_url: PosterUrl,
     companion_address: str | None,
+    rotation: Rotation = Rotation.NONE,
 ) -> DisplayView:
     """Build the display view, replacing a code notice when there is no address."""
     content = state.content
     if content.notice is not None and content.notice.show_code and companion_address is None:
-        return _no_network_view(content)
+        return _no_network_view(content).model_copy(update={"rotation": rotation})
     poster = None
     if content.poster is not None:
         poster = DisplayPoster(
@@ -129,4 +132,5 @@ def build_display_view(
         show_code=show_code,
         shift=content.shift,
         dimmed=content.dimmed,
+        rotation=rotation,
     )

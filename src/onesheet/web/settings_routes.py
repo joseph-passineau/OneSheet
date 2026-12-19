@@ -28,6 +28,8 @@ from onesheet.settings import (
     PosterLanguage,
     ProtectionSettings,
     RatingLimit,
+    Rotation,
+    ScreenSettings,
     SettingsStore,
 )
 from onesheet.title_cache import TitleCache
@@ -67,6 +69,10 @@ class ProtectionSettingsRequest(ProtectionSettings):
 
 class LanguageSettingsRequest(LanguageSettings):
     posters: PosterLanguage = Field(...)
+
+
+class ScreenSettingsRequest(ScreenSettings):
+    rotation: Rotation = Field(...)
 
 
 class HistoryTitleRequest(BaseModel):
@@ -145,6 +151,14 @@ def _register_settings_write_routes(app: FastAPI, context: SettingsContext) -> N
         context.settings_store.save_language(language)
         _LOGGER.info("Settings changed: language=%r", language)
         await _apply_language(context, language.posters.value)
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.put("/api/settings/screen", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_screen(body: ScreenSettingsRequest) -> Response:
+        screen = ScreenSettings.model_validate(body.model_dump())
+        context.settings_store.save_screen(screen)
+        _LOGGER.info("Settings changed: screen=%r", screen)
+        context.runner.notify_change()
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 

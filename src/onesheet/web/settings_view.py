@@ -15,6 +15,7 @@ from onesheet.settings import (
     PosterLanguage,
     ProtectionSettings,
     RatingLimit,
+    Rotation,
     Settings,
 )
 from onesheet.web.history_view import history_count_text
@@ -85,12 +86,17 @@ class PlayersSettingsView(BaseModel):
     followed: list[str] | None
 
 
+class ScreenSettingsView(BaseModel):
+    rotation: Rotation
+
+
 class SettingsValuesView(BaseModel):
     idle: IdleSettingsView
     playing: PlayingSettingsView
     protection: ProtectionSettingsView
     language: LanguageSettingsView
     players: PlayersSettingsView
+    screen: ScreenSettingsView
 
 
 class SettingsView(BaseModel):
@@ -191,5 +197,6 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
                 list(settings.players.followed) if settings.players.followed is not None else None
             )
         ),
+        screen=ScreenSettingsView(rotation=settings.screen.rotation),
     )
     return SettingsView(pages=pages, values=values)
