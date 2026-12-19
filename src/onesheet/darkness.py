@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from enum import StrEnum
 
+from onesheet.elapsed import added_time
 from onesheet.settings import ProtectionSettings
 
-MAX_ADDED_PER_UPDATE = timedelta(seconds=5)
 LIGHT_UP_MINUTES = 30
 
 
@@ -41,11 +41,7 @@ class Darkness:
 
     def update(self, playing: bool, now: datetime) -> None:
         """Note whether something is playing at now."""
-        elapsed = timedelta(0)
-        if self._last_update is not None:
-            since_last = now - self._last_update
-            if since_last > timedelta(0):
-                elapsed = min(since_last, MAX_ADDED_PER_UPDATE)
+        elapsed = added_time(self._last_update, now)
         self._last_update = now
         if playing:
             self._playing = True

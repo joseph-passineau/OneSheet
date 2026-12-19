@@ -265,6 +265,7 @@ class Engine:
                 self._timing.minute,
             )
             return build_content(choice, now, poster_path=poster_path), None
+        self._poster_turns.forget()
         if isinstance(choice, MatchedPlayback):
             return self._unknown_content(choice, now), None
         return self._nothing_content(now)

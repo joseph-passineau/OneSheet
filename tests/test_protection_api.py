@@ -184,7 +184,10 @@ def _setup_title() -> Title:
 
 def test_put_playing_applies_without_a_restart(tmp_path: Path) -> None:
     title = _setup_title()
-    engine = Engine(timing=Timing(first_minute=timedelta(0)), random_source=Random(1))
+    engine = Engine(
+        timing=Timing(first_minute=timedelta(0), minute=timedelta(seconds=1)),
+        random_source=Random(1),
+    )
     clock = FakeClock(START)
     app = make_service_app(tmp_path, engine=engine, catalog=FakeCatalog(title=title), clock=clock)
     with TestClient(app) as client:
@@ -194,12 +197,14 @@ def test_put_playing_applies_without_a_restart(tmp_path: Path) -> None:
             "/api/settings/playing",
             json={"other_posters": True, "minutes_per_poster": 5},
         )
-        after = engine.state(START + timedelta(minutes=5)).content
-    assert before.poster is not None
-    assert before.poster.path == "/one.jpg"
+        after = engine.state(START + timedelta(seconds=1)).content
+        for offset in range(2, 6):
+            after = engine.state(START + timedelta(seconds=offset)).content
+    assert before.poster is not None and before.poster.path == "/one.jpg"
     assert response.status_code == HTTP_NO_CONTENT
-    assert after.poster is not None
-    assert after.poster.path == "/two.jpg"
+    after_poster = after.poster
+    assert after_poster is not None
+    assert after_poster.path == "/two.jpg"
 
 
 def test_light_up_lights_a_dark_screen_and_returns_no_content(tmp_path: Path) -> None:

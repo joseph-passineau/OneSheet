@@ -291,7 +291,7 @@ Then the owner tries two things with the real TMDB:
 Fix every **must fix**, one commit each, starting with a test that fails. Never hide anything from a check.
 
 - [x] **Must fix 1: a night hour with a time zone stops the service for good.** `settings.py`, `ProtectionSettings`. `PUT /api/settings/protection` with `"night_from": "23:00Z"`, or the number `3600`, answers 204. `darkness.py` then compares it with a time without a zone: `TypeError`, and the service stops with exit code 1. The value is saved, so it stops again at every start. Refuse a time that has a `tzinfo` in `_whole_minutes`. Test 422 for `"23:00Z"`, `"23:00+02:00"` and `3600`, and that a saved page with such a time gives the defaults and a warning.
-- [ ] **Must fix 2: poster turns follow the clock, and don't start over.** `poster_turns.py`. The turn is the difference between two clock times, which the decisions of this epic forbid.
+- [x] **Must fix 2: poster turns follow the clock, and don't start over.** `poster_turns.py`. The turn is the difference between two clock times, which the decisions of this epic forbid.
   - When the clock jumps 3 years forward, the poster changes at once. When it jumps back, the first poster stays until the clock catches up.
   - A film played again the next evening started with its third poster. A title must start from its first poster each time it starts. A pause must still change nothing.
 

@@ -90,6 +90,43 @@ def test_a_known_title_takes_its_posters_on_the_chosen_schedule() -> None:
     assert changed.content.poster.path == "/p1.jpg"
 
 
+def test_a_title_starts_from_its_first_poster_each_time_it_starts() -> None:
+    settings = _settings(_protection(), PlayingSettings(minutes_per_poster=5))
+    engine = Engine(
+        timing=Timing(first_minute=timedelta(0), minute=timedelta(seconds=1)),
+        random_source=Random(1),
+    )
+    engine.set_idle({}, settings)
+    title = _known_title()
+    start = DAY
+    engine.pick(title, start)
+    content = engine.state(start).content
+    assert content.poster is not None and content.poster.path == "/p0.jpg"
+    for offset in range(1, 6):
+        content = engine.state(start + timedelta(seconds=offset)).content
+    poster = content.poster
+    assert poster is not None
+    assert poster.path == "/p1.jpg"
+
+    engine.end_pick()
+    assert engine.state(start + timedelta(seconds=7)).content.state is DisplayState.NOTICE
+    next_evening = start + timedelta(days=1)
+    engine.pick(title, next_evening)
+    restarted = engine.state(next_evening).content
+    assert restarted.poster is not None and restarted.poster.path == "/p0.jpg"
+
+    engine.end_pick()
+    assert engine.state(next_evening + timedelta(seconds=1)).content.state is DisplayState.NOTICE
+    unknown_at = next_evening + timedelta(seconds=2)
+    start_unknown(engine, unknown_at)
+    engine.state(unknown_at)
+    unknown = engine.state(unknown_at + timedelta(seconds=10)).content
+    assert unknown.state is DisplayState.NOTICE
+    engine.pick(title, unknown_at + timedelta(seconds=20))
+    after_unknown = engine.state(unknown_at + timedelta(seconds=20)).content
+    assert after_unknown.poster is not None and after_unknown.poster.path == "/p0.jpg"
+
+
 def test_turning_other_posters_off_keeps_the_main_poster() -> None:
     playing = PlayingSettings(other_posters=False, minutes_per_poster=5)
     engine = Engine(
