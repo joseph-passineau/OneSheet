@@ -286,4 +286,35 @@ Then the owner tries two things with the real TMDB:
 
 ## Review
 
-*Filled in by the reviewer.*
+**Changes needed** (2026-12-19). The plan was followed, no check was weakened, no dependency was added, and no private data was found. Every check passes, and so do the 708 tests on Python 3.11. In the browser, the settings pages and the dark screen match the mockup at 390 px, and the shift, dimming and fades work at 1080 × 1920. Of 43 deliberate breakages, the tests caught 30. Must fixes 1 to 5 were reproduced by running the code.
+
+Fix every **must fix**, one commit each, starting with a test that fails. Never hide anything from a check.
+
+- [ ] **Must fix 1: a night hour with a time zone stops the service for good.** `settings.py`, `ProtectionSettings`. `PUT /api/settings/protection` with `"night_from": "23:00Z"`, or the number `3600`, answers 204. `darkness.py` then compares it with a time without a zone: `TypeError`, and the service stops with exit code 1. The value is saved, so it stops again at every start. Refuse a time that has a `tzinfo` in `_whole_minutes`. Test 422 for `"23:00Z"`, `"23:00+02:00"` and `3600`, and that a saved page with such a time gives the defaults and a warning.
+- [ ] **Must fix 2: poster turns follow the clock, and don't start over.** `poster_turns.py`. The turn is the difference between two clock times, which the decisions of this epic forbid.
+  - When the clock jumps 3 years forward, the poster changes at once. When it jumps back, the first poster stays until the clock catches up.
+  - A film played again the next evening started with its third poster. A title must start from its first poster each time it starts. A pause must still change nothing.
+
+  Add up the time between updates, at most 5 seconds each. `Darkness` and `PlayCounter` already do this calculation: write it once and use it in all three. Forget the title when nothing plays, or when an unknown title plays. Count the time even when `other_posters` is off. Test both clock jumps and the second evening. The test of the 2 h 10 film must then advance in steps of 5 seconds or less.
+- [ ] **Must fix 3: three posters that can't be downloaded block all the others.** `poster_keeper.py`, `_download_pass`. With six titles whose first three images give 404, the keeper asked for the same three every 10 minutes, and never for the others. After the wait, start with the posters that haven't failed yet, then try the failed ones. Test it with this case.
+- [ ] **Must fix 4: two films with the same name are taken for the same title.** `display_logic.js`, `isSameTitle` and `reusePending`. They compare names. Correct "Dune" of 1984 to "Dune" of 2021: the marquee and footer change at once under the wrong poster. If the new image fails, the wrong poster stays, without a notice. Add an identifier to `DisplayPoster`, made from the kind and the TMDB identifier, and compare it instead, also in `shouldPlayPowerOn`. Test a fade between two posters of one title, and two films with one name.
+- [ ] **Must fix 5: a film that has ended can stay under "Now playing".** `display_logic.js`, `fullFailed`. When the idle poster that follows can't be loaded, nothing is applied: the display keeps the film, its poster and "Now playing" until another view succeeds. Keep the previous screen only if it was an idle poster. Otherwise apply the new marquee and footer, with the notice that shows the title. Test an idle poster that fails after a film, after an unknown title, and after another idle poster.
+- [ ] **Must fix 6: repeated and unused code.**
+  - `settings_idle.js`, `settings_playing.js` and `settings_protection.js` each contain the same loading, saving and error code. Write one `createSettingsPage({ companion, errorElement, page, selector, read, write, refuse })` in `settings.js`.
+  - `web/lifespan.py`: `_run_updater`, `_run_keeper` and `_run_purge` are the same function with another message. Write it once.
+  - `poster_keeper.py` and `idle_updater.py` have nearly the same `notify_change`. Share it beside `wait_for_wake`.
+  - `simulator/command.py`: give `create_image_client` an optional `transport`, and remove `_offline_image_client` and `IMAGE_TIMEOUT_SECONDS`.
+  - `display_logic.js`: nothing uses `decidePoster`, `posterFailureState`, `createPosterState` and `loadState` any more, except their tests. Remove them, and the tests that only cover them.
+- [ ] **Must fix 7: behaviours of the plan that no test protects.** The tests still pass after each of these changes:
+  - `darkness.py`: a title that starts no longer ends the 30 minutes of "Light up".
+  - `poster_keeper.py`: a download that succeeds no longer resets the count of failures in a row.
+  - `poster_keeper.py`, `use_wanted`: a new list no longer clears `failed_until`, or no longer clears `stop_until`. Test each one.
+  - `poster_keeper.py`, `_download_pass`: a change of list no longer interrupts the downloads in progress.
+  - `web/idle_service.py`, `on_state`: a title that starts no longer wakes the keeper, so its other posters aren't downloaded in advance.
+  - `web/routes.py`, `api_light_up`: `notify_change()` is removed.
+  - `display_logic.js`, `fadeFailed`: the next poster is no longer tried again.
+- [ ] **Must fix 8: "Dark screen" is in the glossary twice.** `docs/glossary.md`. Keep one, and put the five new terms in alphabetical order with the others.
+- [ ] **Suggestion 1: keep the light even during a fade.** `display.js`, `fadeToPoster`. Both posters are partly transparent in the middle, so the black behind them shows and the image darkens. Put the new poster on top, fade only that one in, and hide the old one at the end.
+- [ ] **Suggestion 2: don't let the cleanup of the simulator fail.** Found by reading the code. `simulator/command.py`: on Windows, a poster being saved when the simulator stops can make the deletion of the temporary folder raise an error. Use `ignore_cleanup_errors=True`.
+
+**Not verified:** the real TMDB and its images, a real internet cut, a Raspberry Pi, a phone, a Cast player, and how smooth a fade is with large images. The owner's two trials above remain to be done after the fixes.
