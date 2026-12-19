@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import stat
 from pathlib import Path
@@ -53,6 +54,18 @@ def test_save_replaces_the_file_and_leaves_no_temporary_file(tmp_path: Path) -> 
 
     assert store.token == MADE_UP_OTHER
     assert [item.name for item in folder.iterdir()] == [TOKEN_FILE_NAME]
+
+
+def test_a_damaged_file_counts_as_no_key_with_a_warning_without_its_content(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = tmp_path / ".onesheet"
+    folder.mkdir()
+    (folder / TOKEN_FILE_NAME).write_bytes(b"made-up-\xff-secret")
+    with caplog.at_level(logging.WARNING):
+        assert TokenStore(folder, {}).token is None
+    assert "made-up" not in caplog.text
+    assert any(record.levelno == logging.WARNING for record in caplog.records)
 
 
 def test_blank_file_counts_as_no_key(tmp_path: Path) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import tempfile
 from collections.abc import Mapping
@@ -11,6 +12,8 @@ TOKEN_ENV = "ONESHEET_TMDB_TOKEN"
 TOKEN_FILE_NAME = "tmdb-token"
 OWNER_ONLY_MODE = 0o600
 KEY_FROM_ENVIRONMENT_MESSAGE = "This key comes from the computer's environment."
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class TokenFromEnvironmentError(RuntimeError):
@@ -42,7 +45,10 @@ class TokenStore:
             return from_environment
         try:
             content = self.path.read_text(encoding="utf-8")
-        except OSError:
+        except FileNotFoundError:
+            return None
+        except (OSError, UnicodeError):
+            _LOGGER.warning("The saved TMDB key file could not be read.")
             return None
         value = content.strip()
         return value or None
