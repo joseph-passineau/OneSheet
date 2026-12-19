@@ -24,7 +24,7 @@
     0 0 36px color-mix(in srgb, var(--lamp) 40%, transparent);
 }
 
-[data-theme="modern"] .poster,
+[data-theme="modern"] .poster-stack,
 [data-theme="modern"] .notice {
   box-shadow:
     0 0 0 3px #3a342d,

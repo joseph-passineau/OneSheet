@@ -5,6 +5,15 @@
   animation: pixel-shift 2400s linear infinite; /* 40 minutes */
 }
 
+.display.is-shift-off .case {
+  animation: none;
+}
+
+/* Lit parts fade slowly, so a setting change is easy on the eyes. */
+.display.is-dimmed .marquee {
+  opacity: 0.45;
+}
+
 @keyframes pixel-shift {
   0%,
   100% {
