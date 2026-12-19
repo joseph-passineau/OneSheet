@@ -139,6 +139,12 @@
   accent-color: var(--lamp);
 }
 
+.setup-players label span {
+  padding: 0;
+  color: var(--text);
+  font-size: 17px;
+}
+
 .hours {
   display: grid;
   grid-template-columns: 1fr 1fr;

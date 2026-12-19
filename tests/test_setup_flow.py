@@ -131,9 +131,7 @@ def test_five_steps_from_an_empty_folder_reach_the_first_idle_poster(
         }
 
         deadline = time.monotonic() + WAIT_SECONDS
-        while (
-            not poster_folder.exists() or not list(poster_folder.iterdir())
-        ) and time.monotonic() < deadline:
+        while not (poster_folder / "idle.jpg").is_file() and time.monotonic() < deadline:
             time.sleep(POLL_SECONDS)
         assert poster_folder.is_dir()
         assert [item.name for item in poster_folder.iterdir()] == ["idle.jpg"]

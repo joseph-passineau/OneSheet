@@ -11,7 +11,85 @@
 <body>
   <div class="screen">
     <div class="companion">
-      <section data-screen="now">
+      <section data-screen="setup-screen" hidden>
+        <p class="step setup-step">Step 1 of 5</p>
+        <h1>Turn the image</h1>
+        <p>Look at the display. Choose the one that makes its text upright. It changes right away.</p>
+        <fieldset class="choices">
+          <legend>Image</legend>
+          <label><input class="setup-rotation" type="radio" name="setup-rotation" value="right"> <span><b>Turn right</b>A quarter turn clockwise</span></label>
+          <label><input class="setup-rotation" type="radio" name="setup-rotation" value="left"> <span><b>Turn left</b>A quarter turn counterclockwise</span></label>
+          <label><input class="setup-rotation" type="radio" name="setup-rotation" value="none" checked> <span><b>Don't turn</b>The screen is already upright</span></label>
+          <label><input class="setup-rotation" type="radio" name="setup-rotation" value="half"> <span><b>Upside down</b>A half turn</span></label>
+        </fieldset>
+        <button type="button" class="button button--primary setup-screen-next">The text is upright</button>
+        <p class="error setup-screen-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="setup-key" hidden>
+        <p class="step setup-step">Step 2 of 5</p>
+        <h1>Connect to TMDB</h1>
+        <p>Posters and film details come from TMDB, a free movie database. You need your own key.</p>
+        <ol>
+          <li>Create a free account on themoviedb.org.</li>
+          <li>In your account settings, open <b>API</b> and ask for access.</li>
+          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it here.</li>
+        </ol>
+        <label class="field">TMDB key <input class="setup-key" type="password" autocomplete="off"></label>
+        <p class="hint">The key stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
+        <button type="button" class="button button--primary setup-key-next">Check the key and continue</button>
+        <p class="error setup-key-error" role="status" hidden></p>
+        <a class="button setup-back" href="#setup-screen">Back</a>
+      </section>
+
+      <section data-screen="setup-language" hidden>
+        <p class="step setup-step">Step 3 of 5</p>
+        <h1>Poster language</h1>
+        <p>When a poster doesn't exist in this language, the original one is used.</p>
+        <fieldset class="choices">
+          <legend>Language</legend>
+          <label><input class="setup-language" type="radio" name="setup-language" value="en-CA" checked> English (Canada)</label>
+          <label><input class="setup-language" type="radio" name="setup-language" value="fr-CA"> Français (Canada)</label>
+        </fieldset>
+        <button type="button" class="button button--primary setup-language-next">Continue</button>
+        <p class="error setup-language-error" role="status" hidden></p>
+        <a class="button setup-back" href="#setup-key">Back</a>
+      </section>
+
+      <section data-screen="setup-rating" hidden>
+        <p class="step setup-step">Step 4 of 5</p>
+        <h1>Rating limit</h1>
+        <p>Choose the highest rating for the posters shown when nothing is playing.</p>
+        <fieldset class="choices">
+          <legend>Highest rating</legend>
+          <label><input class="setup-rating" type="radio" name="setup-rating" value="G"> G</label>
+          <label><input class="setup-rating" type="radio" name="setup-rating" value="PG" checked> PG</label>
+          <label><input class="setup-rating" type="radio" name="setup-rating" value="PG-13"> PG-13</label>
+          <label><input class="setup-rating" type="radio" name="setup-rating" value="R"> R</label>
+          <label><input class="setup-rating" type="radio" name="setup-rating" value="any"> Any rating</label>
+        </fieldset>
+        <p class="hint">The title that is playing always shows its poster, whatever its rating. With a limit, titles without a rating are hidden.</p>
+        <button type="button" class="button button--primary setup-rating-next">Continue</button>
+        <p class="error setup-rating-error" role="status" hidden></p>
+        <a class="button setup-back" href="#setup-language">Back</a>
+      </section>
+
+      <section data-screen="setup-players" hidden>
+        <p class="step setup-step">Step 5 of 5</p>
+        <h1>Players to follow</h1>
+        <p>The display shows what plays on these devices.</p>
+        <fieldset class="choices">
+          <legend>Found on your network</legend>
+          <div class="setup-players"></div>
+        </fieldset>
+        <p class="hint setup-no-players" hidden>No player found yet. Turn on your TV or your Chromecast.</p>
+        <p class="hint">Missing one? Turn it on and wait a few seconds. You can also add it later.</p>
+        <button type="button" class="button button--primary setup-players-next">Start the show</button>
+        <p class="error setup-players-error" role="status" hidden></p>
+        <a class="button setup-back" href="#setup-rating">Back</a>
+      </section>
+
+      <section data-screen="now" hidden>
         <h1>On the display</h1>
         <div class="now-content"></div>
         <p class="error now-error" role="status" hidden></p>
@@ -164,7 +242,7 @@
         <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
       </section>
 
-      <nav class="tabs">
+      <nav class="tabs" hidden>
         <a href="#now" data-tab="now">Display</a>
         <a href="#settings" data-tab="settings">Settings</a>
       </nav>

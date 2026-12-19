@@ -66,9 +66,19 @@ body {
   margin: 0 0 16px;
 }
 
-.companion .hint {
+.companion ol {
+  margin: 0 0 20px;
+  padding-left: 24px;
+}
+
+.companion .hint,
+.companion .step {
   color: var(--text-quiet);
   font-size: 15px;
+}
+
+.companion .step {
+  margin-bottom: 4px;
 }
 
 /* Buttons and fields are at least 48px high, for thumbs. */
