@@ -18,7 +18,7 @@ import {
   updateStepLabels,
 } from "./setup_context.js";
 import { createPlayersPanel } from "./setup_players.js";
-import { clearProgress, readProgress, setCheckedValue } from "./setup_state.js";
+import { checkedValue, clearProgress, readProgress, setCheckedValue } from "./setup_state.js";
 
 async function requestJson(url) {
   const response = await fetch(url);
@@ -52,12 +52,16 @@ function showStep(ctx, step) {
   else ctx.players.stop();
 }
 
-function onRotationChange(ctx, input) {
-  if (!input.checked) return;
+function saveRotation(ctx, rotation) {
   clearError(ctx.refs.screenError);
-  ctx.controller.screenSave = putSettings("screen", { rotation: input.value }).catch((error) => {
+  return putSettings("screen", { rotation }).catch((error) => {
     showError(ctx.refs.screenError, error, SAVE_ERROR);
   });
+}
+
+function onRotationChange(ctx, input) {
+  if (!input.checked) return;
+  ctx.controller.screenSave = saveRotation(ctx, input.value);
 }
 
 function bindRotation(ctx) {
@@ -67,6 +71,10 @@ function bindRotation(ctx) {
 }
 
 async function onScreenNext(ctx) {
+  if (ctx.refs.screenError && !ctx.refs.screenError.hidden) {
+    const rotation = checkedValue(ctx.companion, ".setup-rotation");
+    if (rotation !== null) ctx.controller.screenSave = saveRotation(ctx, rotation);
+  }
   if (ctx.controller.screenSave) await ctx.controller.screenSave;
   if (ctx.refs.screenError && !ctx.refs.screenError.hidden) return;
   completeStep(ctx, "screen");

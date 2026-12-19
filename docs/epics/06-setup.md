@@ -326,6 +326,6 @@ Fix them in order, one commit each, with a test that fails without the fix.
   - `token_store.py`, `save`: writing straight into the file instead of renaming.
   - `web/diagnostics_routes.py`: with `carry = b""`, so a key split between two blocks of a log isn't found; and without `_cleanup_future`, so the file stays when the phone leaves early.
 - [x] **Suggestion 1: say that the PIN or the key was saved.** `settings_access.js`. The field is emptied and nothing else changes, so it looks like nothing happened. Show "PIN saved." or "Key saved." under the button.
-- [ ] **Suggestion 2: let "The text is upright" try again.** `setup.js`, `onScreenNext`. If saving the direction failed, the button does nothing until another direction is chosen. Save the chosen direction again instead.
+- [x] **Suggestion 2: let "The text is upright" try again.** `setup.js`, `onScreenNext`. If saving the direction failed, the button does nothing until another direction is chosen. Save the chosen direction again instead.
 
 **Not verified:** a real phone, Raspberry Pi, Chromium in full screen, Cast player, TMDB key or network cut. Must fix 9 was reproduced with the page's own code, not with two phones.

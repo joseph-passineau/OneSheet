@@ -127,6 +127,36 @@ test("rotation applies at each tap and screen buttons keep the choice", async ()
   assert.deepEqual(shown, ["setup-key", "setup-language"]);
 });
 
+test("the upright button tries saving the chosen direction again after a failure", async () => {
+  const dom = setupDom();
+  const screenPuts = [];
+  let fail = true;
+  const fetch = async (url, options = {}) => {
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/settings/screen") {
+      screenPuts.push(JSON.parse(options.body));
+      if (fail) {
+        return { ok: false, status: 500, json: async () => ({ detail: "Could not save." }) };
+      }
+      return jsonResponse({});
+    }
+    return jsonResponse({});
+  };
+  const { controller, shown } = makeController(dom, fetch);
+  await controller.load();
+  controller.begin();
+  choose(dom.rotation, "right");
+  await flush();
+  assert.equal(dom.screenError.hidden, false);
+  assert.equal(screenPuts.length, 1);
+  fail = false;
+  dom.screenNext.fire("click");
+  await flush();
+  assert.deepEqual(screenPuts, [{ rotation: "right" }, { rotation: "right" }]);
+  assert.equal(dom.screenError.hidden, true);
+  assert.deepEqual(shown, ["setup-key"]);
+});
+
 test("language and rating save when left with their main button", async () => {
   const calls = [];
   const { dom, controller, shown } = await openSetup(calls);
