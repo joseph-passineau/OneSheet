@@ -25,9 +25,18 @@ WAIT_SLICE_SECONDS = 0.01
 class FakeRecorder:
     instances: list[FakeRecorder] = []
 
-    def __init__(self, *, fail_times: int = 0, block_start: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        fail_times: int = 0,
+        block_start: bool = False,
+        error_type: type[Exception] = OSError,
+        exit_error: Exception | None = None,
+    ) -> None:
         self.fail_times = fail_times
         self.block_start = block_start
+        self.error_type = error_type
+        self.exit_error = exit_error
         self.attempts = 0
         self.enter_started = threading.Event()
         self.entered = threading.Event()
@@ -42,7 +51,7 @@ class FakeRecorder:
         self.enter_started.set()
         self.attempts += 1
         if self.attempts <= self.fail_times:
-            raise OSError("address not ready")
+            raise self.error_type("address not ready")
         if self.block_start:
             self.release.wait(WAIT_SECONDS)
         self.entered.set()
@@ -51,6 +60,8 @@ class FakeRecorder:
     def __exit__(self, *_exc_info: object) -> None:
         self.exit_thread = threading.get_ident()
         self.stopped.set()
+        if self.exit_error is not None:
+            raise self.exit_error
 
 
 def _tracker(address: list[str | None]) -> AddressTracker:
@@ -116,8 +127,10 @@ def test_a_new_address_stops_the_old_recorder_and_starts_another() -> None:
         source.stop()
 
 
+@pytest.mark.parametrize("error_type", [OSError, RuntimeError])
 def test_a_start_failing_twice_is_logged_and_retried_thirty_seconds_later(
     caplog: pytest.LogCaptureFixture,
+    error_type: type[Exception],
 ) -> None:
     FakeRecorder.instances.clear()
     address: list[str | None] = [FIRST_ADDRESS]
@@ -133,7 +146,7 @@ def test_a_start_failing_twice_is_logged_and_retried_thirty_seconds_later(
         clock[0] += timeout
         return False
 
-    recorder = FakeRecorder(fail_times=TWO_WARNINGS)
+    recorder = FakeRecorder(fail_times=TWO_WARNINGS, error_type=error_type)
     source = PlayerSource(
         tracker,
         lambda: recorder,
@@ -148,8 +161,45 @@ def test_a_start_failing_twice_is_logged_and_retried_thirty_seconds_later(
             source.stop()
     assert recorder.attempts == THREE_ATTEMPTS
     assert waits[:THREE_ATTEMPTS] == [30.0, 30.0, None]
-    assert caplog.text.count("Could not start listening to players") == TWO_WARNINGS
+    failures = [
+        record
+        for record in caplog.records
+        if "Could not start listening to players" in record.getMessage()
+    ]
+    assert len(failures) == TWO_WARNINGS
+    assert all(record.exc_info is not None for record in failures)
     assert recorder.stopped.is_set()
+
+
+def test_a_stop_error_is_logged_with_its_trace_and_the_source_keeps_going(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    FakeRecorder.instances.clear()
+    address: list[str | None] = [FIRST_ADDRESS]
+    tracker = _tracker(address)
+    first = FakeRecorder(exit_error=RuntimeError("cannot stop"))
+    second = FakeRecorder()
+    recorders = iter([first, second])
+    source = PlayerSource(tracker, lambda: next(recorders))
+    with caplog.at_level(logging.ERROR):
+        source.start()
+        try:
+            assert first.entered.wait(WAIT_SECONDS)
+            address[0] = SECOND_ADDRESS
+            tracker.refresh()
+            assert first.stopped.wait(WAIT_SECONDS)
+            _wait_until(lambda: len(FakeRecorder.instances) == TWO_INSTANCES)
+            assert second.entered.wait(WAIT_SECONDS)
+        finally:
+            source.stop()
+    failures = [
+        record
+        for record in caplog.records
+        if "Could not stop listening to players cleanly" in record.getMessage()
+    ]
+    assert len(failures) == 1
+    assert failures[0].exc_info is not None
+    assert second.stopped.is_set()
 
 
 def test_a_stop_during_a_start_stops_the_recorder_once_the_start_finishes() -> None:

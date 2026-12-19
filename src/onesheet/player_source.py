@@ -116,8 +116,8 @@ class PlayerSource:
         try:
             recorder = self._make_recorder()
             recorder.__enter__()
-        except OSError as error:
-            _LOGGER.warning("Could not start listening to players: %s", error)
+        except Exception as error:
+            _LOGGER.exception("Could not start listening to players: %s", error)
             return None
         if self._stopping.is_set():
             self._stop_recorder(recorder)
@@ -127,5 +127,5 @@ class PlayerSource:
     def _stop_recorder(self, recorder: Recorder) -> None:
         try:
             recorder.__exit__(None, None, None)
-        except OSError as error:
-            _LOGGER.warning("Could not stop listening to players cleanly: %s", error)
+        except Exception as error:
+            _LOGGER.exception("Could not stop listening to players cleanly: %s", error)

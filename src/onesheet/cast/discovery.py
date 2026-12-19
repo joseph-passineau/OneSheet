@@ -59,20 +59,34 @@ class PlayerRecorder:
 
     def __enter__(self) -> PlayerRecorder:
         self._zeroconf = Zeroconf()
-        listener = _DiscoveryListener(self._player_discovered)
-        self._browser = CastBrowser(
-            listener,
-            self._zeroconf,
-            known_hosts=self._addresses,
-        )
-        self._browser.start_discovery()
-        self._update_thread = threading.Thread(
-            target=self._update_loop,
-            name="onesheet-probe-updates",
-            daemon=True,
-        )
-        self._update_thread.start()
+        try:
+            listener = _DiscoveryListener(self._player_discovered)
+            self._browser = CastBrowser(
+                listener,
+                self._zeroconf,
+                known_hosts=self._addresses,
+            )
+            self._browser.start_discovery()
+            self._update_thread = threading.Thread(
+                target=self._update_loop,
+                name="onesheet-probe-updates",
+                daemon=True,
+            )
+            self._update_thread.start()
+        except BaseException:
+            self._close_after_failed_enter()
+            raise
         return self
+
+    def _close_after_failed_enter(self) -> None:
+        try:
+            if self._browser is not None:
+                self._browser.stop_discovery()
+        except Exception:
+            _LOGGER.exception("Could not stop discovery after a failed start")
+        finally:
+            if self._zeroconf is not None:
+                self._zeroconf.close()
 
     def __exit__(self, *_exc_info: object) -> None:
         self._stop_updates.set()
