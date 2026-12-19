@@ -17,10 +17,10 @@ Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi
 ## Before starting
 
 - [ ] Epic 06 is reviewed and merged.
-- [ ] The owner has approved this epic, and:
-  - [ ] [0014](../adr/0014-install-layout.md), what the command installs and where
-  - [ ] [0015](../adr/0015-automatic-updates.md), automatic updates
-  - [ ] the new "Updates" page of the mockup
+- [x] The owner has approved this epic (2026-12-19), and:
+  - [x] [0014](../adr/0014-install-layout.md), what the command installs and where
+  - [x] [0015](../adr/0015-automatic-updates.md), automatic updates
+  - [x] the new "Updates" page of the mockup
 
 No new dependency of the application is needed.
 

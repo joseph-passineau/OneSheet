@@ -17,5 +17,5 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0011](0011-posters-on-the-device.md) | Keep posters on the device | Accepted |
 | [0012](0012-key-and-pin.md) | Where the TMDB key and the PIN are kept | Accepted |
 | [0013](0013-rotation-in-the-page.md) | Turn the image in the page | Accepted |
-| [0014](0014-install-layout.md) | One command installs a ready-made release | Proposed |
-| [0015](0015-automatic-updates.md) | Automatic updates that undo themselves | Proposed |
+| [0014](0014-install-layout.md) | One command installs a ready-made release | Accepted |
+| [0015](0015-automatic-updates.md) | Automatic updates that undo themselves | Accepted |

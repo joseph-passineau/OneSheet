@@ -1,6 +1,6 @@
 # 0015: automatic updates that undo themselves
 
-**Status:** Proposed, 2026-12-19
+**Status:** Accepted, 2026-12-19
 
 ## Context
 

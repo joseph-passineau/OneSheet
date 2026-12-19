@@ -1,6 +1,6 @@
 # 0014: one command installs a ready-made release
 
-**Status:** Proposed, 2026-12-19
+**Status:** Accepted, 2026-12-19
 
 ## Context
 
