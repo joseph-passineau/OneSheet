@@ -329,3 +329,9 @@ Fix them in order, one commit each, with a test that fails without the fix.
 - [x] **Suggestion 2: let "The text is upright" try again.** `setup.js`, `onScreenNext`. If saving the direction failed, the button does nothing until another direction is chosen. Save the chosen direction again instead.
 
 **Not verified:** a real phone, Raspberry Pi, Chromium in full screen, Cast player, TMDB key or network cut. Must fix 9 was reproduced with the page's own code, not with two phones.
+
+### Fixes checked
+
+**Accepted** (2026-12-19). The thirteen must fixes and both suggestions work. Every check passes, and so do the 913 tests on Python 3.11 and 3.13. Every bug of the review was replayed and is gone. The tests caught 30 of 31 new breakages, including every one listed in must fix 13; the last one would only leave an extra session, without effect. In the browser, setup, the first PIN, the retry of the direction and the download work.
+
+Two small things are left for [epic 07](07-install-and-guide.md#task-6-updates-page), since neither stops anyone.
