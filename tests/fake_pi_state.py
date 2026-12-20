@@ -1,0 +1,110 @@
+"""Shared state and archive helpers for the made-up Raspberry Pi commands."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tarfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
+
+STATE_ENV = "FAKE_PI_STATE"
+SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
+OS_RELEASE_PATH = "/etc/os-release"
+DRIVE_LENGTH = 2
+REPLACE_ATTEMPTS = 50
+PACKAGING = Path(__file__).resolve().parent.parent / "packaging"
+PACKAGING_FILES = ("setup.sh", "uninstall", "onesheet.service", "onesheet-kiosk")
+
+
+@dataclass(frozen=True)
+class Archive:
+    folder: Path
+    path: Path
+    sha256: str
+    version: str
+
+
+def build_archive(tmp_path: Path, version: str = "1.0.0") -> Archive:
+    folder = tmp_path / "archive"
+    folder.mkdir(parents=True)
+    for name in PACKAGING_FILES:
+        source = PACKAGING / name
+        if source.exists():
+            (folder / name).write_bytes(source.read_bytes())
+    (folder / "VERSION").write_text(f"{version}\n", encoding="utf-8", newline="\n")
+    requirements = "demo==1.0.0 \\\n    --hash=sha256:abcd\n"
+    (folder / "requirements.txt").write_text(requirements, encoding="utf-8", newline="\n")
+    wheels = folder / "wheels"
+    wheels.mkdir()
+    (wheels / f"onesheet-{version}-py3-none-any.whl").write_bytes(b"wheel")
+    (wheels / "demo-1.0.0-py3-none-any.whl").write_bytes(b"demo wheel")
+    archive_path = tmp_path / f"onesheet-{version}-arm64.tar.gz"
+    with tarfile.open(archive_path, "w:gz") as archive:
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                archive.add(path, arcname=path.relative_to(folder).as_posix())
+    sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    return Archive(folder=folder, path=archive_path, sha256=sha, version=version)
+
+
+def state_path() -> Path:
+    return Path(os.environ[STATE_ENV])
+
+
+def load_state() -> dict[str, Any]:
+    return cast(dict[str, Any], json.loads(state_path().read_text(encoding="utf-8")))
+
+
+def save_state(state: dict[str, Any]) -> None:
+    path = state_path()
+    temporary = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    temporary.write_text(json.dumps(state), encoding="utf-8")
+    for attempt in range(REPLACE_ATTEMPTS):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if attempt == REPLACE_ATTEMPTS - 1:
+                raise
+            time.sleep(0.01)
+
+
+def out(*values: object, end: str = "\n") -> None:
+    sys.stdout.write(" ".join(str(value) for value in values) + end)
+
+
+def err(text: str) -> None:
+    sys.stderr.write(text + "\n")
+
+
+def to_msys(value: str) -> str:
+    if os.name != "nt":
+        return value
+    text = Path(value).as_posix()
+    if len(text) >= DRIVE_LENGTH and text[1] == ":":
+        return "/" + text[0].lower() + text[2:]
+    return text
+
+
+def native_path(value: str) -> Path:
+    if os.name == "nt" and len(value) > DRIVE_LENGTH and value.startswith("/") and value[2] == "/":
+        return Path(value[1].upper() + ":" + value[2:])
+    return Path(value)
+
+
+def maybe_fail(state: dict[str, Any], name: str, args: list[str]) -> None:
+    joined = " ".join(args)
+    for index, rule in enumerate(state.get("fail_next", [])):
+        if rule.get("command") != name:
+            continue
+        if any(part not in joined for part in rule.get("contains", [])):
+            continue
+        state["fail_next"].pop(index)
+        save_state(state)
+        err(f"made-up failure in {name}")
+        raise SystemExit(int(rule.get("code", 1)))

@@ -25,11 +25,9 @@ from fake_pi_actions import (
     command_tee,
     command_uname,
     command_venv_python,
-    err,
-    load_state,
-    maybe_fail,
-    save_state,
 )
+from fake_pi_kiosk import command_chromium, command_flock, command_sleep
+from fake_pi_state import err, load_state, maybe_fail, save_state
 
 
 def command_sysctl(_state: dict[str, Any], _args: list[str]) -> None:
@@ -56,6 +54,9 @@ HANDLERS = {
     "reboot": command_reboot,
     "python3": command_python3,
     "venv_python": command_venv_python,
+    "chromium": command_chromium,
+    "flock": command_flock,
+    "sleep": command_sleep,
 }
 
 

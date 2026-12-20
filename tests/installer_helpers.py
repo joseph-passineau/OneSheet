@@ -2,22 +2,20 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
-import tarfile
-from dataclasses import dataclass
+import time
 from pathlib import Path
 from typing import Any, cast
 
+from fake_pi_state import build_archive
+
 REPO = Path(__file__).resolve().parent.parent
-PACKAGING = REPO / "packaging"
 INSTALL_SCRIPT = REPO / "site" / "install.sh"
 FAKE_SCRIPT = Path(__file__).resolve().parent / "fake_pi_command.py"
-PACKAGING_FILES = ("setup.sh", "uninstall", "onesheet.service", "onesheet-kiosk")
 PYTHON_WRAPPERS = (
     "uname",
     "id",
@@ -37,6 +35,9 @@ PYTHON_WRAPPERS = (
     "rm",
     "reboot",
     "python3",
+    "chromium",
+    "flock",
+    "sleep",
 )
 
 
@@ -61,37 +62,6 @@ def msys_path(path: Path) -> str:
     return text
 
 
-@dataclass(frozen=True)
-class Archive:
-    folder: Path
-    path: Path
-    sha256: str
-    version: str
-
-
-def build_archive(tmp_path: Path, version: str = "1.0.0") -> Archive:
-    folder = tmp_path / "archive"
-    folder.mkdir(parents=True)
-    for name in PACKAGING_FILES:
-        source = PACKAGING / name
-        if source.exists():
-            shutil.copy2(source, folder / name)
-    (folder / "VERSION").write_text(f"{version}\n", encoding="utf-8", newline="\n")
-    requirements = "demo==1.0.0 \\\n    --hash=sha256:abcd\n"
-    (folder / "requirements.txt").write_text(requirements, encoding="utf-8", newline="\n")
-    wheels = folder / "wheels"
-    wheels.mkdir()
-    (wheels / f"onesheet-{version}-py3-none-any.whl").write_bytes(b"wheel")
-    (wheels / "demo-1.0.0-py3-none-any.whl").write_bytes(b"demo wheel")
-    archive_path = tmp_path / f"onesheet-{version}-arm64.tar.gz"
-    with tarfile.open(archive_path, "w:gz") as archive:
-        for path in sorted(folder.rglob("*")):
-            if path.is_file():
-                archive.add(path, arcname=path.relative_to(folder).as_posix())
-    sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-    return Archive(folder=folder, path=archive_path, sha256=sha, version=version)
-
-
 class FakePi:
     def __init__(
         self,
@@ -106,6 +76,8 @@ class FakePi:
         self.home.mkdir()
         self.temp = tmp_path / "tmp"
         self.temp.mkdir()
+        self.runtime = tmp_path / "runtime"
+        self.runtime.mkdir()
         self.fake_bin = tmp_path / "bin"
         self.fake_bin.mkdir()
         self.state_path = tmp_path / "state.json"
@@ -155,9 +127,6 @@ class FakePi:
         sudo = self.fake_bin / "sudo"
         sudo.write_text('#!/bin/sh\nexec "$@"\n', encoding="utf-8", newline="\n")
         sudo.chmod(0o755)
-        sleep = self.fake_bin / "sleep"
-        sleep.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
-        sleep.chmod(0o755)
         self.set_has_desktop(True)
 
     def set_has_desktop(self, present: bool) -> None:
@@ -193,6 +162,8 @@ class FakePi:
         env["HOME"] = msys_path(self.home)
         env["TMPDIR"] = msys_path(self.temp)
         env["FAKE_PI_STATE"] = str(self.state_path)
+        env["XDG_RUNTIME_DIR"] = msys_path(self.runtime)
+        env["REAL_BASH"] = bash_path()
         env["USER"] = "pi"
         env["LANG"] = "C.UTF-8"
         return env
@@ -224,6 +195,32 @@ class FakePi:
 
     def run_setup(self) -> subprocess.CompletedProcess[str]:
         return self.run_script(self.archive.folder / "setup.sh")
+
+    def start_script(
+        self,
+        script: Path | str,
+        args: list[str] | None = None,
+    ) -> subprocess.Popen[str]:
+        command = [bash_path(), str(script), *(args or [])]
+        return subprocess.Popen(
+            command,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=self.environment(),
+            cwd=REPO,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+    def wait_for_state(self, predicate: Any, timeout: float = 5.0) -> dict[str, Any]:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            state = self.state()
+            if predicate(state):
+                return state
+            time.sleep(0.02)
+        raise AssertionError("the fake state did not reach the wanted condition")
 
     def run_uninstall(
         self,

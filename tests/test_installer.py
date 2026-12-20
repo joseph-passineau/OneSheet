@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from installer_helpers import PACKAGING, FakePi, call_names, called
+from fake_pi_state import PACKAGING
+from installer_helpers import FakePi, call_names, called
 
 GUIDE_URL = "https://joseph-passineau.github.io/OneSheet/"
 SYSTEM_REFUSAL = f"OneSheet needs Raspberry Pi OS (64-bit) with desktop. See the guide: {GUIDE_URL}"
@@ -96,6 +97,9 @@ def _assert_version_installed(pi: FakePi, state: dict[str, Any]) -> None:
     assert any("app-requirements.txt" in item for item in app)
     assert pi.version_dir().joinpath("complete").exists()
     assert not pi.version_dir().joinpath("app-requirements.txt").exists()
+    assert (pi.version_dir() / "onesheet-kiosk").read_text(encoding="utf-8") == (
+        PACKAGING / "onesheet-kiosk"
+    ).read_text(encoding="utf-8")
     assert (pi.version_dir() / "bin/python").exists()
     assert (state["sysctl"] or "").strip() == VERSION_LINE
 

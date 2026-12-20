@@ -4,59 +4,21 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-STATE_ENV = "FAKE_PI_STATE"
-SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
-OS_RELEASE_PATH = "/etc/os-release"
-DRIVE_LENGTH = 2
+from fake_pi_state import (
+    err,
+    native_path,
+    out,
+    save_state,
+    to_msys,
+)
 
-
-def state_path() -> Path:
-    return Path(os.environ[STATE_ENV])
-
-
-def load_state() -> dict[str, Any]:
-    return cast(dict[str, Any], json.loads(state_path().read_text(encoding="utf-8")))
-
-
-def save_state(state: dict[str, Any]) -> None:
-    state_path().write_text(json.dumps(state), encoding="utf-8")
-
-
-def out(*values: object, end: str = "\n") -> None:
-    sys.stdout.write(" ".join(str(value) for value in values) + end)
-
-
-def err(text: str) -> None:
-    sys.stderr.write(text + "\n")
-
-
-def to_msys(value: str) -> str:
-    if os.name != "nt":
-        return value
-    text = Path(value).as_posix()
-    if len(text) >= DRIVE_LENGTH and text[1] == ":":
-        return "/" + text[0].lower() + text[2:]
-    return text
-
-
-def maybe_fail(state: dict[str, Any], name: str, args: list[str]) -> None:
-    joined = " ".join(args)
-    for index, rule in enumerate(state.get("fail_next", [])):
-        if rule.get("command") != name:
-            continue
-        if any(part not in joined for part in rule.get("contains", [])):
-            continue
-        state["fail_next"].pop(index)
-        save_state(state)
-        err(f"made-up failure in {name}")
-        raise SystemExit(int(rule.get("code", 1)))
+RASPI_BLANKING_ARGS = 2
 
 
 def command_uname(state: dict[str, Any], _args: list[str]) -> None:
@@ -112,6 +74,11 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
         write_output(output, json.dumps(state["release"]).encode("utf-8"))
         return
     if "/api/health" in url:
+        remaining = int(state.get("health_fail_times", 0))
+        if remaining > 0:
+            state["health_fail_times"] = remaining - 1
+            save_state(state)
+            raise SystemExit(7)
         ready = bool(state["systemd"]["active"] and state.get("health_ready", True))
         body = {"version": state["version"], "playing": False, "ready": ready}
         out(json.dumps(body, separators=(",", ":")))
@@ -123,12 +90,6 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
         return
     err(f"curl: unexpected url {url}")
     raise SystemExit(22)
-
-
-def native_path(value: str) -> Path:
-    if os.name == "nt" and len(value) > DRIVE_LENGTH and value.startswith("/") and value[2] == "/":
-        return Path(value[1].upper() + ":" + value[2:])
-    return Path(value)
 
 
 def command_sha256sum(state: dict[str, Any], args: list[str]) -> None:
@@ -216,9 +177,6 @@ def command_systemctl(state: dict[str, Any], args: list[str]) -> None:
         return
     _systemctl_changes(service, words)
     save_state(state)
-
-
-RASPI_BLANKING_ARGS = 2
 
 
 def command_raspi_config(state: dict[str, Any], args: list[str]) -> None:

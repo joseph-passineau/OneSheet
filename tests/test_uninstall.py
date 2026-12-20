@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from installer_helpers import PACKAGING, FakePi, called
+from fake_pi_state import PACKAGING
+from installer_helpers import FakePi, called
 
 EXISTING_AUTOSTART = "existing line 1\nexisting line 2\n"
 MAX_INSTALL_LINES = 60
