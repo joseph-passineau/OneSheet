@@ -397,3 +397,26 @@ Set epic 06 to "Done" and epic 07 to "Being built" in `docs/epics/README.md`.
 - The guide was looked at through a simple conversion of its pages, not through GitHub's own tool.
 - No real Raspberry Pi, `labwc`, Chromium on ARM, phone or player. In particular, whether a user `autostart` file replaces the system's own, which starts the panel of the desktop.
 - `shellcheck` isn't installed on this PC, so the scripts were only read.
+
+### Check of the fixes
+
+*Checked on 2026-12-20, at `7259d11`.*
+
+**Verdict: changes needed, and close.** Must fixes 1 to 11 and 13 to 17, and the seven suggestions, do what was asked, except for the points below. Tried on a real Linux: the kiosk restarting on `USR1` with its lock kept, the restart question through `curl … | bash`, and the service lines with systemd, including a repair that reloads systemd during the start. In a browser, the notes of a version can be read. Of 40 breakages of the fixes, the tests noticed 38.
+
+- [ ] **Must fix 18: the release can't be built.** `tools/release_checks.py`. It now imports `onesheet.version`, but GitHub builds the archive with the system's Python, where OneSheet isn't installed: `ModuleNotFoundError: No module named 'onesheet'`. Reproduced. It stops both `release.yml` and the ARM runs (`build_command` in `tests/install/run.py`). Run both with `PYTHONPATH=src`: with it, the build gets past this point. Add a test that runs `python -S -m tools.build_release --help` with only `PYTHONPATH=src`, so the installed packages aren't found, and check that both places set it.
+
+- [ ] **Must fix 19: an unfinished repair erases the history at every start.** `update_engine.py`, `recover`. It puts the database back, then deletes the new version, then installs the old service files, and only then removes the unfinished record. If one of these later steps fails, the record stays, and each following start puts the old database back again. Reproduced: a film watched after the repair was gone at the next start. Use the same order as `rollback_update`: the link, the database and the service files; then remove the record, and only then the backup, the repair script and the new version. Once the database is back, a failure of the rest is a warning in the log. Share this code with `_put_back` and `_finish_rollback` instead of keeping two orders. Test it with a deletion that fails, then a second start.
+
+- [ ] **Must fix 20: the image of the ARM runs can't be enlarged.** `tests/install/image_mount.py`. `resize2fs` refuses a disk that was used since its last check: "Please run 'e2fsck -f' first". Reproduced on a made-up disk. Run `e2fsck -f -p` on the partition just before, and accept its exit codes 0 and 1.
+
+- [ ] **Must fix 21: the tests are too slow, and one fails.** The tests take almost 8 minutes on this PC. They took 14 seconds in epic 04. 25 tests of `test_installer.py` and `test_uninstall.py` take 320 seconds of it, because each made-up command starts a new Python.
+  - `test_activate_requires_the_health_version_to_match` waits for the 60 real attempts: 59 seconds alone, with a limit of 60. It failed here on both versions of Python. Let `setup.sh` read the number of attempts from `ONESHEET_HEALTH_ATTEMPTS`, 60 by default, and use 2 in this test.
+  - Use the real `cat`, `ln`, `mv`, `readlink`, `sha256sum` and others when they only touch the test's own folder. Write the simplest made-up commands (`uname`, `id`, `df`, `sleep`, `sync`, `dpkg`) in shell. Keep Python for those that need it.
+  - The whole suite should take less than 2 minutes on this PC. Don't remove a test, and don't raise a limit to get there. Give the time in the Report.
+
+- [ ] **Must fix 22: two breakages that no test notices.**
+  - `test_rollback_removes_the_new_database_wal_and_shm_files` opens the database before looking for the `-wal` and `-shm` files, and SQLite removes them by itself. Look for the files first.
+  - On `USR1`, the kiosk can forget to close the old browser: two would run. Check that the first browser is stopped before the second starts.
+
+**Still not verified:** no GitHub workflow has run, and nothing was tried on a Raspberry Pi. `shellcheck` was run by the coder, not here.
