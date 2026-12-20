@@ -67,6 +67,22 @@ def test_every_action_in_the_install_workflow_is_pinned() -> None:
         assert ACTION_USE.search(line), line
 
 
+def test_the_workflow_allows_chromium_sandbox_before_the_arm_suite() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    sysctl_path = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"
+    command = "sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
+    assert f"if [ -f {sysctl_path} ]; then" in text
+    assert f"cat {sysctl_path}" in text
+    assert command in text
+    assert (
+        text.index(f"cat {sysctl_path}") < text.index(command) < text.index("tests/install/run.py")
+    )
+    kiosk = (ROOT / "packaging" / "onesheet-kiosk").read_text(encoding="utf-8")
+    assert "--no-sandbox" not in kiosk
+    for path in INSTALL_FOLDER.glob("*.py"):
+        assert "--no-sandbox" not in path.read_text(encoding="utf-8")
+
+
 def test_the_arm_origin_uses_the_real_github_address_from_the_app() -> None:
     run_text = RUN.read_text(encoding="utf-8")
     origin_text = FAKE_ORIGIN.read_text(encoding="utf-8")
