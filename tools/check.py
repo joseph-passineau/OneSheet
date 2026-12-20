@@ -5,9 +5,27 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 PYTHON_MODULE = [sys.executable, "-m"]
 BIOME = ["node", "node_modules/@biomejs/biome/bin/biome"]
+SHELL_CHECK_FOLDERS = (Path("site"), Path("packaging"))
+
+
+def shell_scripts() -> list[str]:
+    scripts: list[str] = []
+    for folder in SHELL_CHECK_FOLDERS:
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.rglob("*")):
+            if not path.is_file():
+                continue
+            with path.open("r", encoding="utf-8", errors="ignore") as file:
+                first = file.readline()
+            if first.startswith("#!") and "sh" in first:
+                scripts.append(str(path))
+    return scripts
+
 
 CHECKS = {
     "format": [*PYTHON_MODULE, "ruff", "format", "--check"],
@@ -32,9 +50,15 @@ def main() -> int:
     if shutil.which("node") is None:
         print("Node.js is missing. Install it, then run: npm ci")
         return 1
+    checks = dict(CHECKS)
+    shellcheck = shutil.which("shellcheck")
+    if shellcheck is None:
+        print("SKIPPED shell scripts: shellcheck is not installed. See https://www.shellcheck.net/")
+    else:
+        checks["shell scripts"] = [shellcheck, *shell_scripts()]
 
     with ThreadPoolExecutor() as executor:
-        results = dict(zip(CHECKS, executor.map(run_check, CHECKS.values()), strict=True))
+        results = dict(zip(checks, executor.map(run_check, checks.values()), strict=True))
 
     for name, result in results.items():
         if result.returncode == 0:

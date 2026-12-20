@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOME_DIR="$HOME"
+SERVICES_DIR="$HOME_DIR/.config/systemd/user"
+AUTOSTART_FILE="$HOME_DIR/.config/labwc/autostart"
+AUTOSTART_START="# OneSheet kiosk start"
+AUTOSTART_END="# OneSheet kiosk end"
+SYSCTL_FILE="/etc/sysctl.d/90-onesheet.conf"
+LOG_DIR="$HOME_DIR/.onesheet/logs"
+LOG_FILE="$LOG_DIR/install.log"
+USER_NAME="${USER:-$(id -un)}"
+REMOVE_DATA=0
+
+exec 3>&1
+mkdir -p "$LOG_DIR"
+exec >>"$LOG_FILE" 2>&1
+
+say() {
+  printf '%s\n' "$*" >&3
+}
+
+on_exit() {
+  local status=$?
+  if [ "$status" -ne 0 ]; then
+    printf 'OneSheet could not be removed completely; the details are in %s.\n' "$LOG_FILE" >&3
+  fi
+}
+trap on_exit EXIT
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --remove-data) REMOVE_DATA=1 ;;
+    *)
+      printf 'Use: uninstall [--remove-data]\n' >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+reload=0
+for unit in onesheet.service onesheet-update.service; do
+  if [ -f "$SERVICES_DIR/$unit" ]; then
+    systemctl --user disable --now "$unit" >/dev/null 2>&1 || true
+    rm -f "$SERVICES_DIR/$unit"
+    reload=1
+  fi
+done
+if [ "$reload" -eq 1 ]; then
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [ -f "$AUTOSTART_FILE" ] && grep -qF "$AUTOSTART_START" "$AUTOSTART_FILE"; then
+  tmp="$(mktemp)"
+  awk -v start="$AUTOSTART_START" -v end="$AUTOSTART_END" '
+    $0 == start { inside = 1; next }
+    $0 == end { inside = 0; next }
+    !inside { print }
+  ' "$AUTOSTART_FILE" > "$tmp"
+  if grep -q '[^[:space:]]' "$tmp"; then
+    cp "$tmp" "$AUTOSTART_FILE"
+  else
+    rm -f "$AUTOSTART_FILE"
+  fi
+  rm -f "$tmp"
+fi
+
+if [ -f "$ROOT/blanking-off" ]; then
+  sudo raspi-config nonint do_blanking 0 >/dev/null 2>&1 || true
+fi
+if [ -f "$ROOT/linger-enabled" ]; then
+  sudo loginctl disable-linger "$USER_NAME" >/dev/null 2>&1 || true
+fi
+sudo rm -f "$SYSCTL_FILE"
+
+exec >/dev/null 2>&1
+if [ "$REMOVE_DATA" -eq 1 ]; then
+  printf 'Remove all OneSheet settings and history too? [y/N] ' >&3
+  answer=""
+  read -r answer || answer=""
+  answer="${answer%$'\r'}"
+  case "$answer" in
+    y | Y | yes | YES) rm -rf "$HOME_DIR/.onesheet" ;;
+  esac
+fi
+
+cd /
+rm -rf "$ROOT"
+say "OneSheet is removed"
