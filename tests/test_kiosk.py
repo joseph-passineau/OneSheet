@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, cast
 
@@ -19,7 +20,7 @@ STILL_ACTIVE = 259
 
 
 def _process_alive(pid: int) -> bool:
-    if os.name == "nt":
+    if sys.platform == "win32":
         kernel32: Any = ctypes.windll.kernel32
         handle = kernel32.OpenProcess(0x1000, False, pid)
         if not handle:

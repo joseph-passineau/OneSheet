@@ -31,6 +31,7 @@ CHECKS = {
     "format": [*PYTHON_MODULE, "ruff", "format", "--check"],
     "lint": [*PYTHON_MODULE, "ruff", "check"],
     "types": [*PYTHON_MODULE, "mypy"],
+    "types on Linux": [*PYTHON_MODULE, "mypy", "--platform", "linux"],
     "duplication": [*PYTHON_MODULE, "pylint", "src", "tests", "tools"],
     "tests": [*PYTHON_MODULE, "pytest", "--quiet"],
     "private data": [*PYTHON_MODULE, "tools.check_private"],
