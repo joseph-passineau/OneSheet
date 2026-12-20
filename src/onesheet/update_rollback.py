@@ -14,6 +14,7 @@ from onesheet.update_files import (
     remove_work_folder,
     restore_database,
 )
+from onesheet.update_repair import remove_repair_script
 from onesheet.updates import UpdateResult, UpdateStatus, error_status
 
 if TYPE_CHECKING:
@@ -64,6 +65,7 @@ def _finish_rollback(updater: Updater, pending: PendingUpdate) -> None:
     try:
         remove_pending(updater.pending_path)
         remove_work_folder(updater.work_folder)
+        remove_repair_script(updater.install_root)
     except OSError as error:
         _LOGGER.warning("The rollback files could not all be removed: %s", error)
     if pending.new_version != pending.old_version:

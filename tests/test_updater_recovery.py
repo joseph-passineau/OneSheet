@@ -100,6 +100,7 @@ def test_a_power_cut_between_steps_five_and_seven_is_repaired(
     assert not (fixture["versions"] / NEW).exists()
     assert not _pending(fixture["home"]).exists()
     assert not (fixture["home"] / ".onesheet" / "update").exists()
+    assert not (fixture["install_root"] / "repair-update").exists()
     assert result_file(fixture["home"])["status"] == "undone"
 
 
@@ -201,7 +202,8 @@ def test_the_updater_service_is_only_started_by_hand() -> None:
     assert "[Install]" not in service
     assert "WantedBy" not in service
     main_service = (PACKAGING / "onesheet.service").read_text(encoding="utf-8")
-    assert "onesheet.updater --recover" in main_service
+    assert "ExecStartPre=-%h/.local/share/onesheet/repair-update" in main_service
+    assert "current/bin/python -m onesheet.updater --recover" not in main_service
     assert "onesheet-update.service" not in main_service
 
 

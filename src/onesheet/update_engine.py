@@ -49,6 +49,7 @@ from onesheet.update_network import (
     read_release,
     run_setup,
 )
+from onesheet.update_repair import remove_repair_script, write_repair_script
 from onesheet.update_rollback import rollback_update
 from onesheet.updates import (
     ReleaseInfo,
@@ -178,6 +179,8 @@ class Updater:
         status = UpdateStatus.UNDONE
         try:
             write_pending(self.pending_path, pending)
+            old_python = Path(pending.old_target).resolve() / "bin" / "python"
+            write_repair_script(self.install_root, old_python)
             self._service().stop()
             backup_database(Path(pending.database), Path(pending.backup))
             self._links().set_current(Path(pending.new_target))
@@ -195,6 +198,7 @@ class Updater:
 
     def _complete(self, release: ReleaseInfo, pending: PendingUpdate) -> UpdateResult:
         remove_pending(self.pending_path)
+        remove_repair_script(self.install_root)
         try:
             if pending.kiosk_changed:
                 self._service().restart_browser()
@@ -235,6 +239,7 @@ class Updater:
                 _LOGGER.error("The unfinished update record is damaged: %s", error)
                 return None
             if pending is None:
+                remove_repair_script(self.install_root)
                 return None
             _LOGGER.warning(
                 "Repairing interrupted update %s to %s",
@@ -244,6 +249,7 @@ class Updater:
             self._restore_pending_files(pending)
             remove_pending(self.pending_path)
             remove_work_folder(self.work_folder)
+            remove_repair_script(self.install_root)
             return self._finish(UpdateStatus.UNDONE, pending.old_version, pending.new_version)
         except (OSError, sqlite3.Error):
             _LOGGER.exception("The interrupted update could not be repaired")
