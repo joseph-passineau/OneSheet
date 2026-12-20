@@ -102,6 +102,12 @@ def enlarge_image(image: Path, extra_bytes: int = IMAGE_EXTRA_BYTES) -> None:
     )
 
 
+def check_filesystem(partition: str) -> None:
+    completed = subprocess.run(["e2fsck", "-f", "-p", partition], check=False)
+    if completed.returncode not in (0, 1):
+        raise RuntimeError(f"e2fsck could not repair {partition}.")
+
+
 @dataclass
 class Rootfs:
     image: Path
@@ -122,6 +128,7 @@ class Rootfs:
         partitions = sorted(str(path) for path in Path("/dev").glob(f"{Path(loop).name}p*"))
         if not partitions:
             raise RuntimeError("The image has no partitions.")
+        check_filesystem(partitions[-1])
         subprocess.run(["resize2fs", partitions[-1]], check=True)
         subprocess.run(["mount", partitions[-1], str(root)], check=True)
         if len(partitions) > 1:

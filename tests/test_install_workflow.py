@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import re
+import runpy
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL_FOLDER = ROOT / "tests" / "install"
@@ -82,6 +87,31 @@ def test_the_arm_services_trust_the_made_up_certificate_and_sysctl_is_writable()
     assert "DefaultEnvironment=SSL_CERT_FILE={SSL_CERTIFICATE_BUNDLE}" in system_text
     assert 'environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "yes"' in system_text
     assert 'root / "etc" / "systemd" / "user.conf"' in system_text
+
+
+def test_the_arm_image_repairs_the_filesystem_before_enlarging_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    namespace = runpy.run_path(str(IMAGE_MOUNT))
+    check_filesystem = cast(Callable[[str], None], namespace["check_filesystem"])
+    calls: list[list[str]] = []
+    codes = [1, 2]
+
+    class Done:
+        def __init__(self, code: int) -> None:
+            self.returncode = code
+
+    def run(command: list[str], **_kwargs: Any) -> Done:
+        calls.append(command)
+        return Done(codes.pop(0))
+
+    monkeypatch.setattr("subprocess.run", run)
+    check_filesystem("sda2")
+    assert calls == [["e2fsck", "-f", "-p", "sda2"]]
+    with pytest.raises(RuntimeError):
+        check_filesystem("sda2")
+    source = IMAGE_MOUNT.read_text(encoding="utf-8")
+    assert source.index("check_filesystem(partitions[-1])") < source.index("resize2fs")
 
 
 def test_the_arm_image_runs_on_a_fresh_enlarged_copy_and_only_the_xz_is_cached() -> None:
