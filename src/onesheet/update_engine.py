@@ -41,14 +41,15 @@ from onesheet.update_network import (
     HEALTH_TIMEOUT_SECONDS,
     POLL_SECONDS,
     STAY_UP_SECONDS,
+    HealthChecks,
     UpdateStopError,
     download_archive,
     extract_archive,
-    health_ready,
     playing,
     read_release,
     run_setup,
 )
+from onesheet.update_rollback import rollback_update
 from onesheet.updates import (
     ReleaseInfo,
     UpdateResult,
@@ -212,19 +213,7 @@ class Updater:
         pending: PendingUpdate,
         status: UpdateStatus = UpdateStatus.UNDONE,
     ) -> UpdateResult:
-        _LOGGER.warning("Rolling back version %s to %s", pending.new_version, pending.old_version)
-        try:
-            self._service().stop()
-            self._restore_pending_files(pending)
-            self._service().start()
-            remove_pending(self.pending_path)
-            remove_work_folder(self.work_folder)
-            if not self._wait_healthy(pending.old_version, self.health_timeout):
-                _LOGGER.warning("The old version did not answer after rolling back")
-        except (OSError, sqlite3.Error) as error:
-            _LOGGER.exception("The rollback failed")
-            status = error_status(error)
-        return self._finish(status, pending.old_version, pending.new_version)
+        return rollback_update(self, pending, status)
 
     def _restore_pending_files(self, pending: PendingUpdate) -> None:
         self._links().set_current(Path(pending.old_target))
@@ -262,26 +251,16 @@ class Updater:
         finally:
             lock.release()
 
+    def _health_checks(self) -> HealthChecks:
+        return HealthChecks(
+            self.client, self.health_url, self.clock, self.sleep, self.poll_interval
+        )
+
     def _wait_healthy(self, version: str, timeout: float) -> bool:
-        deadline = self.clock() + timeout
-        while True:
-            if health_ready(self.client, self.health_url, version):
-                return True
-            now = self.clock()
-            if now >= deadline:
-                return False
-            self.sleep(min(self.poll_interval, max(0.0, deadline - now)))
+        return self._health_checks().wait(version, timeout)
 
     def _stays_up(self, version: str) -> bool:
-        deadline = self.clock() + self.stay_up_seconds
-        while self.clock() < deadline:
-            if not health_ready(self.client, self.health_url, version):
-                return False
-            remaining = deadline - self.clock()
-            if remaining <= 0:
-                break
-            self.sleep(min(self.poll_interval, remaining))
-        return health_ready(self.client, self.health_url, version)
+        return self._health_checks().stays_up(version, self.stay_up_seconds)
 
     def _finish(
         self,

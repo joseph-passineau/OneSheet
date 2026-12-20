@@ -8,6 +8,8 @@ import os
 import shutil
 import subprocess
 import tarfile
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
@@ -173,6 +175,40 @@ def health_ready(client: httpx.Client, health_url: str, version: str) -> bool:
         )
     except (httpx.HTTPError, ValueError):
         return False
+
+
+@dataclass(frozen=True)
+class HealthChecks:
+    """Poll the service health route for the new version and then the old one."""
+
+    client: httpx.Client
+    health_url: str
+    clock: Callable[[], float]
+    sleep: Callable[[float], None]
+    poll_interval: float
+
+    def wait(self, version: str, timeout: float) -> bool:
+        """Wait until the version answers ready, or the timeout passes."""
+        deadline = self.clock() + timeout
+        while True:
+            if health_ready(self.client, self.health_url, version):
+                return True
+            now = self.clock()
+            if now >= deadline:
+                return False
+            self.sleep(min(self.poll_interval, max(0.0, deadline - now)))
+
+    def stays_up(self, version: str, seconds: float) -> bool:
+        """Check the version answers ready throughout the proof time."""
+        deadline = self.clock() + seconds
+        while self.clock() < deadline:
+            if not health_ready(self.client, self.health_url, version):
+                return False
+            remaining = deadline - self.clock()
+            if remaining <= 0:
+                break
+            self.sleep(min(self.poll_interval, remaining))
+        return health_ready(self.client, self.health_url, version)
 
 
 def read_release_notes(client: httpx.Client, releases_api_url: str) -> str:

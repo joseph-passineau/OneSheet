@@ -277,3 +277,7 @@ def make_updater(
 def result_file(home: Path) -> dict[str, Any]:
     path = home / ".onesheet" / "update-result.json"
     return cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
+
+
+def log_text(home: Path) -> str:
+    return (home / ".onesheet" / "logs" / "update.log").read_text(encoding="utf-8")

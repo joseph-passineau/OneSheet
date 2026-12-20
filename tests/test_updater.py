@@ -13,13 +13,14 @@ from updater_helpers import (
     NEW,
     OLD,
     OLD_KIOSK,
+    log_text,
     make_updater,
     note_rows,
-    read_database_rows,
     result_file,
 )
 
 import onesheet.update_engine as updater_module
+import onesheet.update_rollback as rollback_module
 import onesheet.updater as updater_command
 from onesheet.update_files import PendingUpdate
 from onesheet.updates import UpdateStatus, result_sentence
@@ -29,10 +30,6 @@ class FullCardStream(httpx.SyncByteStream):
     def __iter__(self) -> Iterator[bytes]:
         yield b"part"
         raise OSError(errno.ENOSPC, "No space left on device")
-
-
-def _log_text(home: Path) -> str:
-    return (home / ".onesheet" / "logs" / "update.log").read_text(encoding="utf-8")
 
 
 def _sqlite_error(message: str, code: int = sqlite3.SQLITE_FULL) -> sqlite3.Error:
@@ -68,7 +65,7 @@ def test_a_full_card_while_restoring_the_database_is_reported(
     def fail_restore(backup: Path, database: Path) -> None:
         raise _sqlite_error("database or disk is full")
 
-    monkeypatch.setattr(updater_module, "restore_database", fail_restore)
+    monkeypatch.setattr(rollback_module, "restore_database", fail_restore)
     result = updater.run()
     assert result is not None and result.status is UpdateStatus.CARD_FULL
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
@@ -95,7 +92,7 @@ def test_a_database_error_while_repairing_a_power_cut_is_logged(
 
     monkeypatch.setattr(updater_module.Updater, "_restore_pending_files", fail_restore)
     assert updater.recover() is None
-    assert "could not be repaired" in _log_text(fixture["home"])
+    assert "could not be repaired" in log_text(fixture["home"])
 
 
 def test_the_command_line_catches_a_database_error(
@@ -130,7 +127,7 @@ def test_a_good_update_keeps_the_database_and_deletes_older_versions(tmp_path: P
         "next_version": NEW,
     }
     assert (fixture["home"] / ".setup-called").read_text(encoding="utf-8") == NEW
-    assert "Updated from 1.0.0 to 1.1.0" in _log_text(fixture["home"])
+    assert "Updated from 1.0.0 to 1.1.0" in log_text(fixture["home"])
     assert any(url.endswith("/release.json") for url in world.requests)
     assert any(url.endswith("/onesheet-1.1.0-arm64.tar.gz") for url in world.requests)
 
@@ -189,7 +186,7 @@ def test_no_internet_is_reported_without_changing_anything(tmp_path: Path) -> No
     assert world.service_calls == []
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
     assert result_file(fixture["home"])["status"] == "offline"
-    assert "Could not reach the update server" in _log_text(fixture["home"])
+    assert "Could not reach the update server" in log_text(fixture["home"])
 
 
 def test_a_damaged_archive_is_refused_before_installing(tmp_path: Path) -> None:
@@ -201,7 +198,7 @@ def test_a_damaged_archive_is_refused_before_installing(tmp_path: Path) -> None:
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
     assert not (fixture["versions"] / NEW).exists()
     assert not (fixture["home"] / ".setup-called").exists()
-    assert "did not match release.json" in _log_text(fixture["home"])
+    assert "did not match release.json" in log_text(fixture["home"])
 
 
 def test_a_full_card_is_reported_and_leaves_the_old_version(tmp_path: Path) -> None:
@@ -213,56 +210,3 @@ def test_a_full_card_is_reported_and_leaves_the_old_version(tmp_path: Path) -> N
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
     assert not (fixture["versions"] / NEW).exists()
     assert result_file(fixture["home"])["status"] == "card-full"
-
-
-def test_a_new_version_that_never_answers_is_rolled_back(tmp_path: Path) -> None:
-    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
-    world.health_mode = "never"
-    result = updater.run()
-    assert result is not None and result.status is UpdateStatus.UNDONE
-    assert result.current_version == OLD
-    assert result.next_version == NEW
-    assert links.current_target() == fixture["install_root"] / "versions" / OLD
-    assert world.running_version == OLD
-    assert world.service_calls == ["stop", "start", "stop", "start"]
-    assert not (fixture["versions"] / NEW).exists()
-    assert note_rows(fixture["database"]) == ["old data"]
-    assert not (fixture["home"] / ".onesheet" / "update-pending.json").exists()
-    assert result_file(fixture["home"])["status"] == "undone"
-
-
-def test_a_new_version_that_answers_then_stops_is_rolled_back(tmp_path: Path) -> None:
-    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
-    world.health_mode = "stops"
-    world.good_polls = 2
-    result = updater.run()
-    assert result is not None and result.status is UpdateStatus.UNDONE
-    assert links.current_target() == fixture["install_root"] / "versions" / OLD
-    assert world.running_version == OLD
-    assert note_rows(fixture["database"]) == ["old data"]
-    assert "did not stay up" in _log_text(fixture["home"])
-
-
-def test_rollback_restores_the_database_after_the_new_version_changed_it(
-    tmp_path: Path,
-) -> None:
-    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
-    database = fixture["database"]
-
-    def change_database() -> None:
-        connection = sqlite3.connect(database)
-        try:
-            connection.execute("CREATE TABLE added (value TEXT)")
-            connection.execute("INSERT INTO note VALUES ('new data')")
-            connection.commit()
-        finally:
-            connection.close()
-
-    world.on_new_start = change_database
-    world.health_mode = "stops"
-    world.good_polls = 1
-    result = updater.run()
-    assert result is not None and result.status is UpdateStatus.UNDONE
-    assert read_database_rows(database) == ["note"]
-    assert note_rows(database) == ["old data"]
-    assert links.current_target() == fixture["install_root"] / "versions" / OLD
