@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 import tarfile
 from collections.abc import Callable
 from pathlib import Path
@@ -29,6 +32,7 @@ REQUIREMENTS = (
     "    --hash=sha256:bbbb\n"
 )
 DEBIAN_13 = 'ID=debian\nVERSION_ID="13"\nVERSION_CODENAME=trixie\n'
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _make_root(tmp_path: Path, version: str = "1.0.0") -> Path:
@@ -85,6 +89,30 @@ def json_version(root: Path) -> str:
     return (
         (root / "pyproject.toml").read_text(encoding="utf-8").split('version = "')[1].split('"')[0]
     )
+
+
+def test_the_release_builder_runs_without_installed_packages() -> None:
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = "src"
+    result = subprocess.run(
+        [sys.executable, "-S", "-m", "tools.build_release", "--help"],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Build the OneSheet release archive" in result.stdout
+
+
+def test_both_build_places_put_src_on_pythonpath() -> None:
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "PYTHONPATH=src python3 -m tools.build_release" in release
+    run = (ROOT / "tests" / "install" / "run.py").read_text(encoding="utf-8")
+    assert "PYTHONPATH=src /usr/bin/python3 -m tools.build_release" in run
 
 
 def test_a_release_archive_contains_only_the_runtime_and_packaging(tmp_path: Path) -> None:

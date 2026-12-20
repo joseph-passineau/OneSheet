@@ -122,7 +122,7 @@ def build_command(info: dict[str, str]) -> str:
     for slot, version in builds:
         lines += [
             f"cd /opt/onesheet-test/repos/{slot}",
-            f"/usr/bin/python3 -m tools.build_release --tag v{version} "
+            f"PYTHONPATH=src /usr/bin/python3 -m tools.build_release --tag v{version} "
             f"--output /opt/onesheet-test/releases/{version}",
         ]
     return "\n".join(lines)
