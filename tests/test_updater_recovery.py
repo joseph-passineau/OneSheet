@@ -198,6 +198,8 @@ def test_the_updater_service_is_only_started_by_hand() -> None:
     service = (PACKAGING / "onesheet-update.service").read_text(encoding="utf-8")
     assert "Type=oneshot" in service
     assert "python -m onesheet.updater" in service
+    assert "TimeoutStartSec=infinity" in service
+    assert "10min" not in service
     assert "onesheet.updater --recover" not in service
     assert "[Install]" not in service
     assert "WantedBy" not in service

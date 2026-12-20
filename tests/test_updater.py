@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import errno
 import sqlite3
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -24,6 +25,8 @@ import onesheet.update_rollback as rollback_module
 import onesheet.updater as updater_command
 from onesheet.update_files import PendingUpdate
 from onesheet.updates import UpdateStatus, result_sentence
+
+SETUP_TIMEOUT_SECONDS = 1800
 
 
 class FullCardStream(httpx.SyncByteStream):
@@ -187,6 +190,26 @@ def test_no_internet_is_reported_without_changing_anything(tmp_path: Path) -> No
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
     assert result_file(fixture["home"])["status"] == "offline"
     assert "Could not reach the update server" in log_text(fixture["home"])
+
+
+def test_a_setup_step_that_runs_too_long_is_stopped_before_the_service(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
+    calls: list[dict[str, object]] = []
+
+    def expire(command: list[str], **kwargs: object) -> object:
+        calls.append(kwargs)
+        raise subprocess.TimeoutExpired(command, 1)
+
+    monkeypatch.setattr(subprocess, "run", expire)
+    result = updater.run()
+    assert result is not None and result.status is UpdateStatus.FAILED
+    assert result_sentence(result) == "The update could not finish. Try again."
+    assert calls and calls[0]["timeout"] == SETUP_TIMEOUT_SECONDS
+    assert world.service_calls == []
+    assert links.current_target() == fixture["install_root"] / "versions" / OLD
+    assert result_file(fixture["home"])["status"] == "failed"
 
 
 def test_a_damaged_archive_is_refused_before_installing(tmp_path: Path) -> None:

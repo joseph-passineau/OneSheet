@@ -36,6 +36,7 @@ HTTP_OK = 200
 HEALTH_TIMEOUT_SECONDS = 120.0
 STAY_UP_SECONDS = 30.0
 POLL_SECONDS = 1.0
+SETUP_TIMEOUT_SECONDS = 30 * 60
 
 _LOGGER = logging.getLogger("onesheet.updater")
 
@@ -143,16 +144,21 @@ def run_setup(bash: str, folder: Path, home: Path, version: str) -> None:
         bash_folder = Path(bash).parent.as_posix()
         existing = environment.get("PATH", "")
         environment["PATH"] = f"{bash_folder}:/usr/bin:/bin:{existing}"
-    completed = subprocess.run(
-        [bash, str(folder / "setup.sh"), "--update"],
-        cwd=folder,
-        env=environment,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            [bash, str(folder / "setup.sh"), "--update"],
+            cwd=folder,
+            env=environment,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=SETUP_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        _LOGGER.warning("setup.sh took more than 30 minutes and was stopped")
+        raise UpdateStopError(UpdateStatus.FAILED) from None
     if completed.stdout:
         _LOGGER.debug("setup.sh output: %s", completed.stdout.strip())
     if completed.returncode != 0:
