@@ -42,11 +42,17 @@ wait_for_health() {
   done
 }
 
+reload_kiosk() {
+  cleanup
+  exec "$ROOT/current/onesheet-kiosk" --run
+}
+
 run_kiosk() {
   mkdir -p "$PROFILE_DIR"
   printf '%s\n' "$$" > "$PID_FILE"
   trap 'cleanup; exit 0' TERM INT
   trap cleanup EXIT
+  trap reload_kiosk USR1
   wait_for_health
   while true; do
     chromium --kiosk "$DISPLAY_URL" --user-data-dir="$PROFILE_DIR" \

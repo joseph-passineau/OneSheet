@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import shutil
+import signal
 import sqlite3
 import subprocess
 from collections.abc import Mapping
@@ -24,6 +25,9 @@ RESULT_FILE = "update-result.json"
 LOCK_FILE = "update.lock"
 BACKUP_FILE = "onesheet.db.backup"
 UPDATE_LOG_NAME = "update.log"
+KIOSK_PID_FILE = "onesheet-kiosk.pid"
+DEFAULT_RELOAD_SIGNAL = 10
+RELOAD_SIGNAL = getattr(signal, "SIGUSR1", DEFAULT_RELOAD_SIGNAL)
 
 if os.name == "nt":
     _lock_module = cast(Any, import_module("msvcrt"))
@@ -111,22 +115,15 @@ class SystemService:
         self._systemctl("start")
 
     def restart_browser(self) -> None:
-        current = self.root / "current"
-        kiosk = current / "onesheet-kiosk"
-        if not kiosk.exists():
+        runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+        try:
+            pid = int((runtime / KIOSK_PID_FILE).read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
             return
-        subprocess.run(
-            [str(kiosk), "--exit"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        subprocess.Popen(
-            [str(kiosk)],
-            start_new_session=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        try:
+            os.kill(pid, RELOAD_SIGNAL)
+        except OSError as error:
+            _LOGGER.warning("The kiosk browser could not be restarted: %s", error)
 
 
 class VersionLinks:

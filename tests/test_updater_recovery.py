@@ -18,7 +18,9 @@ from web_app_helpers import make_service_app
 import onesheet.update_engine as updater_module
 from onesheet.update_files import (
     PENDING_FILE,
+    RELOAD_SIGNAL,
     PendingUpdate,
+    SystemService,
     UpdateLock,
     read_pending,
     write_pending,
@@ -207,6 +209,19 @@ def test_the_updater_service_is_only_started_by_hand() -> None:
     assert "ExecStartPre=-%h/.local/share/onesheet/repair-update" in main_service
     assert "current/bin/python -m onesheet.updater --recover" not in main_service
     assert "onesheet-update.service" not in main_service
+
+
+def test_restarting_the_browser_only_signals_the_running_kiosk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    (runtime / "onesheet-kiosk.pid").write_text("4242\n", encoding="utf-8")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    killed: list[tuple[int, int]] = []
+    monkeypatch.setattr("os.kill", lambda pid, number: killed.append((pid, number)))
+    SystemService(tmp_path).restart_browser()
+    assert killed == [(4242, RELOAD_SIGNAL)]
 
 
 def test_setup_update_only_does_the_steps_without_the_administrator(tmp_path: Path) -> None:

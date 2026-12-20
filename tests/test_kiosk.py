@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, cast
 
-from installer_helpers import REPO, FakePi
+from installer_helpers import REPO, FakePi, bash_path
 
 KIOSK = REPO / "packaging" / "onesheet-kiosk"
 DISPLAY_URL = "http://127.0.0.1/display"
@@ -96,6 +96,38 @@ def test_a_stopped_browser_starts_again_after_three_seconds(tmp_path: Path) -> N
         chromium_indexes = [index for index, call in enumerate(calls) if call[0] == "chromium"]
         between = calls[chromium_indexes[0] + 1 : chromium_indexes[1]]
         assert any(call[0] == "sleep" and "3" in call for call in between)
+    finally:
+        _stop_kiosk(pi, process)
+
+
+def test_a_usr1_signal_reloads_the_current_kiosk_and_keeps_the_lock(tmp_path: Path) -> None:
+    pi = FakePi(tmp_path)
+    current = pi.home / ".local" / "share" / "onesheet" / "current"
+    current.mkdir(parents=True)
+    installed = current / "onesheet-kiosk"
+    installed.write_bytes(KIOSK.read_bytes())
+    installed.chmod(0o755)
+    pi.update_state(chromium_block=True, sleep_delay=0.02)
+    process = pi.start_script(KIOSK)
+    try:
+        pi.wait_for_state(lambda item: len(cast(list[object], item.get("chromium_calls", []))) >= 1)
+        pid_file = pi.runtime / "onesheet-kiosk.pid"
+        pid = pid_file.read_text(encoding="utf-8").strip()
+        sent = subprocess.run(
+            [bash_path(), "-c", f"kill -USR1 {pid}"],
+            env=pi.environment(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert sent.returncode == 0, sent.stderr
+        pi.wait_for_state(
+            lambda item: len(cast(list[object], item.get("chromium_calls", []))) >= BROWSER_RUNS
+        )
+        assert pid_file.read_text(encoding="utf-8").strip() == pid
+        assert process.poll() is None
+        second = pi.run_script(KIOSK)
+        assert second.returncode != 0
     finally:
         _stop_kiosk(pi, process)
 
