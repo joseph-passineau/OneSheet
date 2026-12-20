@@ -63,6 +63,8 @@ from onesheet.updates import (
 from onesheet.version import package_version
 
 _LOGGER = logging.getLogger("onesheet.updater")
+LOCK_WAIT_SECONDS = 2.0
+LOCK_RETRY_SECONDS = 0.05
 
 
 @dataclass(frozen=True)
@@ -117,11 +119,21 @@ class Updater:
     def _links(self) -> LinkControl:
         return self.links if self.links is not None else VersionLinks(self.install_root)
 
+    def _acquire_lock(self, lock: UpdateLock) -> bool:
+        deadline = self.clock() + LOCK_WAIT_SECONDS
+        while True:
+            if lock.acquire():
+                return True
+            now = self.clock()
+            if now >= deadline:
+                return False
+            self.sleep(min(LOCK_RETRY_SECONDS, deadline - now))
+
     def run(self) -> UpdateResult | None:
         """Run one update, returning None when another one is already running."""
         configure_logging(self.home, file_name=UPDATE_LOG_NAME)
         lock = UpdateLock(self.data_folder / LOCK_FILE)
-        if not lock.acquire():
+        if not self._acquire_lock(lock):
             _LOGGER.warning("Another update is already running")
             return None
         try:
@@ -234,7 +246,7 @@ class Updater:
         """Repair an interrupted update before the service starts."""
         configure_logging(self.home, file_name=UPDATE_LOG_NAME)
         lock = UpdateLock(self.data_folder / LOCK_FILE)
-        if not lock.acquire():
+        if not self._acquire_lock(lock):
             _LOGGER.info("An update is still running; leaving its files alone")
             return None
         try:

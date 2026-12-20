@@ -12,7 +12,9 @@ import pytest
 from updater_archive import NEW, OLD
 from updater_helpers import make_updater, note_rows, result_file
 
+import onesheet.update_engine as updater_module
 import onesheet.update_network as network_module
+from onesheet.update_files import UpdateLock
 from onesheet.update_network import (
     UpdateStopError,
     download_archive,
@@ -24,6 +26,7 @@ HEALTH_URL = "http://127.0.0.1/api/health"
 RELEASE_URL = "https://github.com/made-up/OneSheet/releases/latest/download/release.json"
 MADE_UP_VERSION = "1.0.0"
 PROOF_SECONDS = 30.0
+LOCK_ATTEMPTS = 2
 
 
 def _health_client(body: object) -> httpx.Client:
@@ -81,6 +84,26 @@ def test_a_card_with_too_little_space_stops_before_downloading(
     assert world.service_calls == []
     assert not any("onesheet-" in url for url in world.requests)
     assert result_file(fixture["home"])["status"] == "card-full"
+
+
+def test_an_update_waits_for_a_momentary_lock_before_giving_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, _world, _links, _fixture, clock, _client = make_updater(tmp_path)
+    original = UpdateLock.acquire
+    attempts: list[float] = []
+
+    def transient(self: UpdateLock) -> bool:
+        attempts.append(clock.now)
+        if len(attempts) == 1:
+            return False
+        return original(self)
+
+    monkeypatch.setattr(UpdateLock, "acquire", transient)
+    result = updater.run()
+    assert result is not None and result.status is UpdateStatus.DONE
+    assert len(attempts) == LOCK_ATTEMPTS
+    assert attempts[1] == updater_module.LOCK_RETRY_SECONDS
 
 
 def test_rollback_removes_the_new_database_wal_and_shm_files(tmp_path: Path) -> None:

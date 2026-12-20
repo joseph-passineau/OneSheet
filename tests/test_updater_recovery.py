@@ -185,13 +185,14 @@ def test_recovery_leaves_the_files_alone_while_an_update_holds_the_lock(
 
 
 def test_two_updaters_cannot_run_at_once(tmp_path: Path) -> None:
-    updater, world, _links, fixture, _clock, _client = make_updater(tmp_path)
+    updater, world, _links, fixture, clock, _client = make_updater(tmp_path)
     lock = UpdateLock(fixture["home"] / ".onesheet" / "update.lock")
     assert lock.acquire()
     try:
         assert updater.run() is None
     finally:
         lock.release()
+    assert clock.now == updater_module.LOCK_WAIT_SECONDS
     assert world.requests == []
     assert world.service_calls == []
     assert not (fixture["home"] / ".onesheet" / "update-result.json").exists()
