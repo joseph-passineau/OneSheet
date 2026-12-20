@@ -5,7 +5,40 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from fake_pi_wrappers import PYTHON_COMMANDS, VENV_TEMPLATE, WRAPPERS
+from fake_pi_wrappers import PYTHON_COMMANDS, VERSION_COMPARE, WRAPPERS
+
+VENV_TEMPLATE = (
+    r"""#!/bin/bash
+. "$FAKE_PI_LIB"
+start_command venv_python "$@"
+if [ "${1:-}" = "-m" ] && [ "${2:-}" = "pip" ]; then
+  line=""
+  for arg in "$@"; do
+    if [ -n "$line" ]; then line="$line"$'\t'"$arg"; else line="$arg"; fi
+  done
+  printf '%s\n' "$line" >> "$FAKE_PI_DATA/pip_calls"
+  exit 0
+fi
+if [ "${1:-}" = "-m" ] && [ "${2:-}" = "onesheet.version" ]; then
+"""
+    + VERSION_COMPARE
+    + r"""fi
+if [ "${1:-}" = "-m" ] && [ "${2:-}" = "onesheet" ]; then
+  for arg in "$@"; do
+    if [ "$arg" = "--version" ]; then
+      if [ "$(fake_value version_fail 0)" = "1" ]; then
+        printf 'made-up failure starting the new version\n' >&2
+        exit 1
+      fi
+      printf '%s\n' "$(fake_value version_output '')"
+      exit 0
+    fi
+  done
+fi
+printf 'venv python: unexpected %s\n' "$*" >&2
+exit 1
+"""
+)
 
 LIBRARY = r"""start_command() {
   local name="$1"; shift

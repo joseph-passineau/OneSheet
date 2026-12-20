@@ -31,12 +31,13 @@ def command_sync(_state: dict[str, Any], _args: list[str]) -> None:
 
 
 def command_chromium(state: dict[str, Any], args: list[str]) -> None:
+    if state.get("chromium_alive"):
+        state["chromium_overlap"] = True
     calls = state.setdefault("chromium_calls", [])
     calls.append(args)
     state["chromium_alive"] = True
     state["chromium_pid"] = os.getpid()
     count = len(calls)
-    save_state(state)
     exit_after = int(state.get("chromium_exit_after", 0))
     if count <= exit_after or not state.get("chromium_block"):
         state["chromium_alive"] = False
@@ -50,6 +51,7 @@ def command_chromium(state: dict[str, Any], args: list[str]) -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    save_state(state)
     try:
         time.sleep(60)
     finally:

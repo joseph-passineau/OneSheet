@@ -120,6 +120,6 @@ def test_rollback_removes_the_new_database_wal_and_shm_files(tmp_path: Path) -> 
     result = updater.run()
     assert result is not None and result.status is UpdateStatus.UNDONE
     assert links.current_target() == fixture["install_root"] / "versions" / OLD
-    assert note_rows(database) == ["old data"]
     assert not Path(f"{database}-wal").exists()
     assert not Path(f"{database}-shm").exists()
+    assert note_rows(database) == ["old data"]

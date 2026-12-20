@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from fake_pi_overrides import to_msys
 from fake_pi_state import (
     err,
     native_path,
     out,
     save_state,
     set_blanking,
-    to_msys,
 )
 
 from onesheet.version import normalize_version, versions_match

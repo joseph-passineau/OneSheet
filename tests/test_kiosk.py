@@ -121,9 +121,10 @@ def test_a_usr1_signal_reloads_the_current_kiosk_and_keeps_the_lock(tmp_path: Pa
             check=False,
         )
         assert sent.returncode == 0, sent.stderr
-        pi.wait_for_state(
+        state = pi.wait_for_state(
             lambda item: len(cast(list[object], item.get("chromium_calls", []))) >= BROWSER_RUNS
         )
+        assert state.get("chromium_overlap") is not True
         assert pid_file.read_text(encoding="utf-8").strip() == pid
         assert process.poll() is None
         second = pi.run_script(KIOSK)

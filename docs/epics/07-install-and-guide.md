@@ -415,7 +415,7 @@ Set epic 06 to "Done" and epic 07 to "Being built" in `docs/epics/README.md`.
   - Use the real `cat`, `ln`, `mv`, `readlink`, `sha256sum` and others when they only touch the test's own folder. Write the simplest made-up commands (`uname`, `id`, `df`, `sleep`, `sync`, `dpkg`) in shell. Keep Python for those that need it.
   - The whole suite should take less than 2 minutes on this PC. Don't remove a test, and don't raise a limit to get there. Give the time in the Report.
 
-- [ ] **Must fix 22: two breakages that no test notices.**
+- [x] **Must fix 22: two breakages that no test notices.**
   - `test_rollback_removes_the_new_database_wal_and_shm_files` opens the database before looking for the `-wal` and `-shm` files, and SQLite removes them by itself. Look for the files first.
   - On `USR1`, the kiosk can forget to close the old browser: two would run. Check that the first browser is stopped before the second starts.
 

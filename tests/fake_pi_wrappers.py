@@ -229,6 +229,37 @@ fi
 printf 'curl: unexpected url %s\n' "$url" >&2
 exit 22
 """,
+    "chromium": r"""start_command chromium "$@"
+if [ "$(fake_value chromium_alive 0)" = "1" ]; then
+  printf '1\n' > "$FAKE_PI_DATA/chromium_overlap"
+fi
+line=""
+for arg in "$@"; do
+  if [ -n "$line" ]; then line="$line"$'\t'"$arg"; else line="$arg"; fi
+done
+printf '%s\n' "$line" >> "$FAKE_PI_DATA/chromium_calls"
+count=$(( $(fake_value chromium_count 0) + 1 ))
+printf '%s\n' "$count" > "$FAKE_PI_DATA/chromium_count"
+printf '%s\n' "$$" > "$FAKE_PI_DATA/chromium_pid"
+exit_after="$(fake_value chromium_exit_after 0)"
+blocked="$(fake_value chromium_block 0)"
+if [ "$count" -le "$exit_after" ] || [ "$blocked" != "1" ]; then
+  printf '0\n' > "$FAKE_PI_DATA/chromium_alive"
+  exit 0
+fi
+printf '1\n' > "$FAKE_PI_DATA/chromium_alive"
+child=""
+stop_chromium() {
+  printf '0\n' > "$FAKE_PI_DATA/chromium_alive"
+  if [ -n "$child" ]; then kill "$child" 2>/dev/null || true; fi
+  exit 0
+}
+trap stop_chromium TERM INT
+"$REAL_SLEEP" 60 &
+child=$!
+wait "$child" || true
+stop_chromium
+""",
     "python3": r"""start_command python3 "$@"
 if [ "${1:-}" = "-m" ] && [ "${2:-}" = "venv" ]; then
   dest="$3"; mkdir -p "$dest/bin"
@@ -245,37 +276,4 @@ exit "${PIPESTATUS[0]}"
 """,
 }
 
-VENV_TEMPLATE = (
-    r"""#!/bin/bash
-. "$FAKE_PI_LIB"
-start_command venv_python "$@"
-if [ "${1:-}" = "-m" ] && [ "${2:-}" = "pip" ]; then
-  line=""
-  for arg in "$@"; do
-    if [ -n "$line" ]; then line="$line"$'\t'"$arg"; else line="$arg"; fi
-  done
-  printf '%s\n' "$line" >> "$FAKE_PI_DATA/pip_calls"
-  exit 0
-fi
-if [ "${1:-}" = "-m" ] && [ "${2:-}" = "onesheet.version" ]; then
-"""
-    + VERSION_COMPARE
-    + r"""fi
-if [ "${1:-}" = "-m" ] && [ "${2:-}" = "onesheet" ]; then
-  for arg in "$@"; do
-    if [ "$arg" = "--version" ]; then
-      if [ "$(fake_value version_fail 0)" = "1" ]; then
-        printf 'made-up failure starting the new version\n' >&2
-        exit 1
-      fi
-      printf '%s\n' "$(fake_value version_output '')"
-      exit 0
-    fi
-  done
-fi
-printf 'venv python: unexpected %s\n' "$*" >&2
-exit 1
-"""
-)
-
-PYTHON_COMMANDS = ("chromium", "flock")
+PYTHON_COMMANDS = ("flock",)

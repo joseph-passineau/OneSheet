@@ -11,8 +11,9 @@ import time
 from pathlib import Path
 from typing import Any, cast
 
+from fake_pi_overrides import apply_overrides, write_overrides
 from fake_pi_shell import real_tools, write_commands
-from fake_pi_state import apply_overrides, build_archive, write_overrides
+from fake_pi_state import build_archive
 
 REPO = Path(__file__).resolve().parent.parent
 INSTALL_SCRIPT = REPO / "site" / "install.sh"
