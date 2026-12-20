@@ -17,6 +17,7 @@ from fake_pi_state import (
     native_path,
     out,
     save_state,
+    set_blanking,
     to_msys,
 )
 
@@ -208,8 +209,12 @@ def command_systemctl(state: dict[str, Any], args: list[str]) -> None:
 
 
 def command_raspi_config(state: dict[str, Any], args: list[str]) -> None:
+    if args[:RASPI_BLANKING_ARGS] == ["nonint", "get_blanking"]:
+        out("0" if state.get("blanking") else "1")
+        return
     if args[:RASPI_BLANKING_ARGS] == ["nonint", "do_blanking"] and len(args) > RASPI_BLANKING_ARGS:
-        state["blanking"] = args[RASPI_BLANKING_ARGS] != "1"
+        state["blanking"] = args[RASPI_BLANKING_ARGS] == "0"
+        set_blanking(state, bool(state["blanking"]))
         save_state(state)
         return
     raise SystemExit(1)

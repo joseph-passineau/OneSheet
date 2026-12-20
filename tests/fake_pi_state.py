@@ -22,6 +22,7 @@ REPLACE_ATTEMPTS = 50
 READ_ATTEMPTS = 50
 STATE_RETRY_SECONDS = 0.01
 PACKAGING = Path(__file__).resolve().parent.parent / "packaging"
+SWAYIDLE_LINE = "swayidle -w timeout 600 'wlopm --off \\*' resume 'wlopm --on \\*' &"
 PACKAGING_FILES = (
     "setup.sh",
     "uninstall",
@@ -113,6 +114,21 @@ def native_path(value: str) -> Path:
     if os.name == "nt" and len(value) > DRIVE_LENGTH and value.startswith("/") and value[2] == "/":
         return Path(value[1].upper() + ":" + value[2:])
     return Path(value)
+
+
+def set_blanking(state: dict[str, Any], enabled: bool) -> None:
+    path = Path(str(state.get("home", ""))) / ".config" / "labwc" / "autostart"
+    if enabled:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8", newline="\n") as file:
+            file.write(SWAYIDLE_LINE + "\n")
+        return
+    if not path.exists():
+        return
+    lines = [
+        line for line in path.read_text(encoding="utf-8").splitlines() if "swayidle" not in line
+    ]
+    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8", newline="\n")
 
 
 def maybe_fail(state: dict[str, Any], name: str, args: list[str]) -> None:

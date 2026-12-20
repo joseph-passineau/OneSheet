@@ -40,6 +40,13 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+if [ -f "$ROOT/current/onesheet-kiosk" ]; then
+  "$ROOT/current/onesheet-kiosk" --exit >/dev/null 2>&1 || true
+fi
+if [ -f "$ROOT/blanking-state" ] && [ "$(cat "$ROOT/blanking-state")" = "0" ]; then
+  sudo raspi-config nonint do_blanking 0 >/dev/null 2>&1 || true
+fi
+
 reload=0
 for unit in onesheet.service onesheet-update.service; do
   if [ -f "$SERVICES_DIR/$unit" ]; then
@@ -67,9 +74,6 @@ if [ -f "$AUTOSTART_FILE" ] && grep -qF "$AUTOSTART_START" "$AUTOSTART_FILE"; th
   rm -f "$tmp"
 fi
 
-if [ -f "$ROOT/blanking-off" ]; then
-  sudo raspi-config nonint do_blanking 0 >/dev/null 2>&1 || true
-fi
 if [ -f "$ROOT/linger-enabled" ]; then
   sudo loginctl disable-linger "$USER_NAME" >/dev/null 2>&1 || true
 fi

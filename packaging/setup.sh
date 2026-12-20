@@ -171,9 +171,12 @@ install_services() {
 }
 
 disable_blanking() {
-  if [ ! -f "$ROOT/blanking-off" ]; then
+  if [ ! -f "$ROOT/blanking-state" ]; then
+    local before=""
+    before="$(sudo raspi-config nonint get_blanking)"
+    printf '%s\n' "$before" > "$ROOT/blanking-state.new"
     sudo raspi-config nonint do_blanking 1
-    : > "$ROOT/blanking-off"
+    mv "$ROOT/blanking-state.new" "$ROOT/blanking-state"
     CHANGED=1
   fi
   say "Screen blanking is off"

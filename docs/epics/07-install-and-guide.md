@@ -351,7 +351,7 @@ Then, the owner:
 
 - [x] **Must fix 13: the restart is never offered.** `setup.sh`, `finish`. With `curl … | bash`, the input is the script, not the keyboard, so `[ -t 0 ]` is always false. Ask and read through `/dev/tty` when it can be opened, otherwise don't ask.
 
-- [ ] **Must fix 14: uninstalling doesn't put everything back.** `packaging/uninstall`.
+- [x] **Must fix 14: uninstalling doesn't put everything back.** `packaging/uninstall`.
   - `do_blanking 0` runs after the cleaning and adds a `swayidle` line to the same `autostart` file, even if the blanking was already off before OneSheet. Save the state before the installation (`raspi-config nonint get_blanking`), turn it on again only if it was on, and do it before the cleaning. Make the fake `raspi-config` write that line like the real one.
   - The kiosk keeps running until the restart. Close it first with `onesheet-kiosk --exit`.
 
