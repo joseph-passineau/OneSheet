@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from arm_report import record_command
+from arm_log import record_command
 from certificate import make_certificate
 from desktop_session import wait_for_desktop_session
 from image_mount import Rootfs

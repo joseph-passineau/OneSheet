@@ -7,7 +7,7 @@ import subprocess
 import time
 from typing import Any, Protocol
 
-from arm_report import say
+from arm_log import say
 
 DESKTOP_TIMEOUT = 120.0
 DESKTOP_PATHS = ("/run/user/1000/bus", "/run/user/1000/wayland-0")

@@ -1,51 +1,21 @@
-"""Progress lines, last command details and failure artifacts for the ARM test runner."""
+"""Failure details and artifacts for the ARM test runner."""
 
 from __future__ import annotations
 
 import shlex
 import shutil
 import subprocess
-import sys
-import time
 from pathlib import Path
 from typing import Any
 
-START = time.monotonic()
+import image_system
+from arm_log import last_command, say
+
 TAIL_LINES = 100
 ONESHEET_LOGS = ("install.log", "update.log", "onesheet.log")
 REPORT_ERRORS = (OSError, RuntimeError, subprocess.SubprocessError)
-_LAST_COMMAND: dict[str, dict[str, Any] | None] = {"record": None}
-
-
-def say(text: str) -> None:
-    sys.stdout.write(text + "\n")
-    sys.stdout.flush()
-
-
-def step(name: str) -> None:
-    elapsed = time.monotonic() - START
-    say(f"[{time.strftime('%H:%M:%S')} +{elapsed:.1f}s] {name}")
-
-
-def record_command(
-    command: list[str],
-    *,
-    returncode: int | None,
-    stdout: str,
-    stderr: str,
-    exception: str = "",
-) -> None:
-    _LAST_COMMAND["record"] = {
-        "command": command,
-        "returncode": returncode,
-        "stdout": stdout,
-        "stderr": stderr,
-        "exception": exception,
-    }
-
-
-def last_command() -> dict[str, Any] | None:
-    return _LAST_COMMAND["record"]
+JOURNAL_COMMAND = ["journalctl", "-b", "--no-pager"]
+JOURNAL_TIMEOUT = 60.0
 
 
 def _print_nspawn_tail(log_path: Path | None) -> None:
@@ -59,7 +29,7 @@ def _print_nspawn_tail(log_path: Path | None) -> None:
 
 
 def _print_last_command() -> None:
-    record = _LAST_COMMAND["record"]
+    record = last_command()
     if record is None:
         say("No container command was tried.")
         return
@@ -92,9 +62,34 @@ def _copy_file(source: Path, destination: Path) -> None:
         say(f"Could not copy {source}: {error}")
 
 
-def _collect_journal(rootfs_root: Path, artifacts: Path) -> None:
+def _container_running(machine: Any | None) -> bool:
+    process = getattr(machine, "process", None) if machine is not None else None
+    return process is not None and process.poll() is None
+
+
+def _write_journal(destination: Path, stdout: str, stderr: str) -> None:
+    text = stdout
+    if stderr:
+        text += ("\n" if text and not text.endswith("\n") else "") + stderr
+    destination.write_text(text, encoding="utf-8")
+
+
+def _collect_container_journal(destination: Path) -> None:
+    try:
+        completed = image_system.container_run(
+            image_system.MACHINE,
+            JOURNAL_COMMAND,
+            timeout=JOURNAL_TIMEOUT,
+            check=False,
+        )
+    except REPORT_ERRORS as error:
+        destination.write_text(f"journalctl failed: {error}\n", encoding="utf-8")
+        return
+    _write_journal(destination, completed.stdout, completed.stderr)
+
+
+def _collect_folder_journal(rootfs_root: Path, destination: Path) -> None:
     journal_dir = rootfs_root / "var" / "log" / "journal"
-    destination = artifacts / "journal.txt"
     try:
         completed = subprocess.run(
             ["journalctl", f"--directory={journal_dir}", "--no-pager"],
@@ -107,16 +102,22 @@ def _collect_journal(rootfs_root: Path, artifacts: Path) -> None:
     except OSError as error:
         destination.write_text(f"journalctl failed: {error}\n", encoding="utf-8")
         return
-    text = completed.stdout
-    if completed.stderr:
-        text += ("\n" if text and not text.endswith("\n") else "") + completed.stderr
-    destination.write_text(text, encoding="utf-8")
+    _write_journal(destination, completed.stdout, completed.stderr)
+
+
+def _collect_journal(rootfs_root: Path, artifacts: Path, machine: Any | None) -> None:
+    destination = artifacts / "journal.txt"
+    if _container_running(machine):
+        _collect_container_journal(destination)
+        return
+    _collect_folder_journal(rootfs_root, destination)
 
 
 def collect_artifacts(
     rootfs_root: Path | None,
     artifacts: Path,
     log_path: Path | None,
+    machine: Any | None,
 ) -> None:
     artifacts.mkdir(parents=True, exist_ok=True)
     if log_path is not None:
@@ -127,7 +128,7 @@ def collect_artifacts(
     for name in ONESHEET_LOGS:
         _copy_file(logs / name, artifacts / name)
     copy_pictures(rootfs_root, artifacts)
-    _collect_journal(rootfs_root, artifacts)
+    _collect_journal(rootfs_root, artifacts, machine)
 
 
 def report_failure(
@@ -142,7 +143,7 @@ def report_failure(
     _print_nspawn_tail(log_path)
     _print_last_command()
     try:
-        collect_artifacts(rootfs_root, artifacts, log_path)
+        collect_artifacts(rootfs_root, artifacts, log_path, machine)
     except REPORT_ERRORS as error:
         say(f"Could not collect all failure details: {error}")
 

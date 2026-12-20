@@ -13,7 +13,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from arm_report import copy_pictures, report_failure_safely, step
+from arm_log import step
+from arm_report import copy_pictures, report_failure_safely
 from image_mount import (
     Rootfs,
     enlarge_image,
