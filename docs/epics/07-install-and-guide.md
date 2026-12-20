@@ -410,7 +410,7 @@ Set epic 06 to "Done" and epic 07 to "Being built" in `docs/epics/README.md`.
 
 - [ ] **Must fix 20: the image of the ARM runs can't be enlarged.** `tests/install/image_mount.py`. `resize2fs` refuses a disk that was used since its last check: "Please run 'e2fsck -f' first". Reproduced on a made-up disk. Run `e2fsck -f -p` on the partition just before, and accept its exit codes 0 and 1.
 
-- [ ] **Must fix 21: the tests are too slow, and one fails.** The tests take almost 8 minutes on this PC. They took 14 seconds in epic 04. 25 tests of `test_installer.py` and `test_uninstall.py` take 320 seconds of it, because each made-up command starts a new Python.
+- [x] **Must fix 21: the tests are too slow, and one fails.** The tests take almost 8 minutes on this PC. They took 14 seconds in epic 04. 25 tests of `test_installer.py` and `test_uninstall.py` take 320 seconds of it, because each made-up command starts a new Python.
   - `test_activate_requires_the_health_version_to_match` waits for the 60 real attempts: 59 seconds alone, with a limit of 60. It failed here on both versions of Python. Let `setup.sh` read the number of attempts from `ONESHEET_HEALTH_ATTEMPTS`, 60 by default, and use 2 in this test.
   - Use the real `cat`, `ln`, `mv`, `readlink`, `sha256sum` and others when they only touch the test's own folder. Write the simplest made-up commands (`uname`, `id`, `df`, `sleep`, `sync`, `dpkg`) in shell. Keep Python for those that need it.
   - The whole suite should take less than 2 minutes on this PC. Don't remove a test, and don't raise a limit to get there. Give the time in the Report.

@@ -11,35 +11,12 @@ import time
 from pathlib import Path
 from typing import Any, cast
 
-from fake_pi_state import build_archive
+from fake_pi_shell import real_tools, write_commands
+from fake_pi_state import apply_overrides, build_archive, write_overrides
 
 REPO = Path(__file__).resolve().parent.parent
 INSTALL_SCRIPT = REPO / "site" / "install.sh"
 FAKE_SCRIPT = Path(__file__).resolve().parent / "fake_pi_command.py"
-PYTHON_WRAPPERS = (
-    "uname",
-    "id",
-    "cat",
-    "df",
-    "curl",
-    "sha256sum",
-    "dpkg",
-    "apt-get",
-    "tee",
-    "sysctl",
-    "loginctl",
-    "systemctl",
-    "raspi-config",
-    "ln",
-    "readlink",
-    "rm",
-    "reboot",
-    "python3",
-    "chromium",
-    "flock",
-    "sleep",
-    "sync",
-)
 
 
 def bash_path() -> str:
@@ -84,6 +61,8 @@ class FakePi:
         self.fake_bin = tmp_path / "bin"
         self.fake_bin.mkdir()
         self.state_path = tmp_path / "state.json"
+        self.data_dir = self.state_path.with_name(self.state_path.name + ".d")
+        self.calls_path = self.state_path.with_name(self.state_path.name + ".calls")
         self._write_wrappers()
         self.set_state(self.default_state(version))
         if autostart is not None:
@@ -120,14 +99,7 @@ class FakePi:
     def _write_wrappers(self) -> None:
         executable = msys_path(Path(sys.executable))
         script = msys_path(FAKE_SCRIPT)
-        for name in PYTHON_WRAPPERS:
-            path = self.fake_bin / name
-            path.write_text(
-                f'#!/bin/sh\nexec "{executable}" "{script}" "{name}" "$@"\n',
-                encoding="utf-8",
-                newline="\n",
-            )
-            path.chmod(0o755)
+        write_commands(self.fake_bin, executable, script)
         sudo = self.fake_bin / "sudo"
         sudo.write_text('#!/bin/sh\nexec "$@"\n', encoding="utf-8", newline="\n")
         sudo.chmod(0o755)
@@ -151,12 +123,14 @@ class FakePi:
 
     def set_state(self, state: dict[str, Any]) -> None:
         self.state_path.write_text(json.dumps(state), encoding="utf-8")
+        write_overrides(state, self.data_dir)
 
     def state(self) -> dict[str, Any]:
         for attempt in range(STATE_READ_ATTEMPTS):
             try:
                 text = self.state_path.read_text(encoding="utf-8")
-                return cast(dict[str, Any], json.loads(text))
+                state = cast(dict[str, Any], json.loads(text))
+                return apply_overrides(state, self.data_dir, self.calls_path)
             except PermissionError:
                 if attempt == STATE_READ_ATTEMPTS - 1:
                     raise
@@ -174,8 +148,14 @@ class FakePi:
         env["HOME"] = msys_path(self.home)
         env["TMPDIR"] = msys_path(self.temp)
         env["FAKE_PI_STATE"] = str(self.state_path)
+        env["FAKE_PI_DATA"] = msys_path(self.data_dir)
+        env["FAKE_PI_CALLS"] = msys_path(self.calls_path)
+        env["FAKE_PI_LIB"] = msys_path(self.fake_bin / "fake_pi_lib.sh")
+        env["FAKE_PI_VENV_TEMPLATE"] = msys_path(self.fake_bin / "fake_pi_venv_python.sh")
         env["XDG_RUNTIME_DIR"] = msys_path(self.runtime)
         env["REAL_BASH"] = bash_path()
+        env["REAL_PYTHON"] = msys_path(Path(sys.executable))
+        env.update(real_tools(bash_path()))
         env["USER"] = "pi"
         env["LANG"] = "C.UTF-8"
         return env
@@ -261,6 +241,8 @@ class FakePi:
         return self.home / ".config" / "systemd" / "user" / "onesheet.service"
 
     def clear_calls(self) -> None:
+        self.calls_path.write_text("", encoding="utf-8", newline="\n")
+        (self.data_dir / "pip_calls").write_text("", encoding="utf-8", newline="\n")
         state = self.state()
         state["calls"] = []
         state["pip_calls"] = []

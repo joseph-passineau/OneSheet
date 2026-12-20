@@ -27,7 +27,7 @@ from fake_pi_actions import (
     command_venv_python,
 )
 from fake_pi_kiosk import command_chromium, command_flock, command_sleep, command_sync
-from fake_pi_state import err, load_state, maybe_fail, save_state
+from fake_pi_state import err, load_state, maybe_fail, record_call
 
 
 def command_sysctl(_state: dict[str, Any], _args: list[str]) -> None:
@@ -69,9 +69,8 @@ def main() -> None:
                 reconfigure(newline="\n")
     name = sys.argv[1]
     args = sys.argv[2:]
+    record_call(name, args)
     state = load_state()
-    state.setdefault("calls", []).append([name, *args])
-    save_state(state)
     maybe_fail(state, name, args)
     handler = HANDLERS.get(name)
     if handler is None:

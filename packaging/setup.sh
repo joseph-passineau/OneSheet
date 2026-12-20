@@ -199,8 +199,9 @@ activate() {
   if [ "$RESTART_NEEDED" -eq 1 ]; then
     systemctl --user restart onesheet.service
   fi
+  local attempts="${ONESHEET_HEALTH_ATTEMPTS:-60}"
   local attempt=0 health="" health_version="" ready=0
-  while [ "$attempt" -lt 60 ]; do
+  while [ "$attempt" -lt "$attempts" ]; do
     health="$(curl -fsS --max-time 2 http://127.0.0.1/api/health 2>/dev/null || true)"
     case "$health" in
       *'"ready":true'*)
@@ -212,7 +213,7 @@ activate() {
         ;;
     esac
     attempt=$((attempt + 1))
-    if [ "$attempt" -lt 60 ]; then
+    if [ "$attempt" -lt "$attempts" ]; then
       sleep 1
     fi
   done
