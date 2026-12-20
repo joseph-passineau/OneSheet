@@ -39,6 +39,16 @@ It says **The PIN was removed.** The companion no longer asks for a PIN. You can
 
 Open the companion, go to **Settings**, **Screen**, and choose the turn that makes the text upright. The display changes right away. You can also change it in the companion at any time.
 
+## To see the desktop
+
+The display fills the screen with OneSheet. To close it and see the desktop, plug in a keyboard and open a terminal on the Pi. Type this line and press Enter:
+
+```sh
+~/.local/share/onesheet/current/onesheet-kiosk --exit
+```
+
+The browser closes and the desktop shows. Restart the Raspberry Pi to start OneSheet full screen again.
+
 ## How to send a report
 
 If nothing here helps, send a diagnostics report. Open the companion, go to **Settings**, **Diagnostics**, and tap **Download the file**.

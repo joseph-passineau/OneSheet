@@ -355,7 +355,7 @@ Then, the owner:
   - `do_blanking 0` runs after the cleaning and adds a `swayidle` line to the same `autostart` file, even if the blanking was already off before OneSheet. Save the state before the installation (`raspi-config nonint get_blanking`), turn it on again only if it was on, and do it before the cleaning. Make the fake `raspi-config` write that line like the real one.
   - The kiosk keeps running until the restart. Close it first with `onesheet-kiosk --exit`.
 
-- [ ] **Must fix 15: the guide is wrong or incomplete in two places.**
+- [x] **Must fix 15: the guide is wrong or incomplete in two places.**
   - `what-you-need.md` lists the Zero 2 W and asks for 1 GB of memory. It has 512 MB. Remove it from the list, and say "Raspberry Pi 3, 4 or 5".
   - Task 4 asks the guide to explain `onesheet-kiosk --exit`. Add it to "If something is wrong", with the full command: "To see the desktop".
 

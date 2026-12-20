@@ -9,7 +9,7 @@ You need a few things before you start. None of them takes long to get ready.
 
 ## The Raspberry Pi
 
-- A Raspberry Pi 3, 4, 5 or Zero 2 W with 64-bit support and at least 1 GB of memory. Older 32-bit models don't work.
+- A Raspberry Pi 3, 4 or 5 with 64-bit support. Older 32-bit models don't work.
 - A microSD card for the Pi, 16 GB or larger.
 - A power supply for your Pi.
 - A screen that can stand upright, with its cable.

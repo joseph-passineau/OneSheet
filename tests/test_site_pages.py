@@ -68,6 +68,16 @@ def test_the_site_pages_and_titles_exist() -> None:
     assert "live demo" in (SITE / "index.md").read_text(encoding="utf-8").lower()
 
 
+def test_the_guide_needs_the_right_boards_and_explains_the_desktop_command() -> None:
+    needed = (SITE / "what-you-need.md").read_text(encoding="utf-8")
+    assert "Raspberry Pi 3, 4 or 5" in needed
+    assert "Zero 2 W" not in needed
+    assert "1 GB" not in needed
+    wrong = (SITE / "if-something-is-wrong.md").read_text(encoding="utf-8")
+    assert "To see the desktop" in wrong
+    assert "~/.local/share/onesheet/current/onesheet-kiosk --exit" in wrong
+
+
 def test_the_site_has_the_tmdb_notice_and_no_outside_files() -> None:
     layout = (SITE / "_layouts" / "default.html").read_text(encoding="utf-8")
     assert "This application uses TMDB and the TMDB APIs but is not endorsed" in layout
