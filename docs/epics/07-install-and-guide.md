@@ -458,3 +458,11 @@ The epic is done once the ARM runs are green on GitHub and their pictures look r
   - Print a line with the time at the start of each step, to see which one is slow.
 
 Do suggestions 8 to 10 in the same round.
+
+### Second runs on GitHub
+
+*Read on 2026-12-20, pull request 10, at `20cfaaf`.* Must fixes 24 to 26 work. The checks and the site pass. The Raspberry Pi system now starts, the release archives are built, and the installer runs until "Port 80 is allowed for OneSheet". Then `install.log` ends with `Failed to connect to user scope bus via local transport: No such file or directory`, the first `systemctl --user` in `install_user_files`. The step times show the whole run took 2 minutes.
+
+- [ ] **Must fix 27: the install starts before `pi` is logged in.** `tests/install/image_system.py`, `Machine._wait_boot`, and `tests/install/run.py`. The test counts on LightDM's automatic login to start `pi`'s session and the headless `labwc` screen, but it only waits for `/bin/true` to work in the container. It never checks the session. On a real Raspberry Pi, the person is logged in to the desktop when they paste the command. After the container starts, wait up to 120 seconds for `/run/user/1000/bus` and `/run/user/1000/wayland-0` to exist, as the step "Wait for pi's desktop session". If they don't come, fail with "The desktop session of pi did not start", after printing `systemctl status lightdm`, `loginctl list-sessions` and `journalctl -b -u lightdm --no-pager`, all run inside the container. Never enable linger, or start `user@1000.service` by hand, to get around it: the installer's linger step would then go untested. If LightDM can't start in the container, say so in the Report with its journal lines, and stop there.
+
+- [ ] **Must fix 28: the journal saved after a failure is empty.** `tests/install/arm_report.py`, `_collect_journal`. The run saved `-- No entries --` and "No journal files were found", so the container's journal isn't in `/var/log/journal` of the image. Get it from inside the container while it still runs: `journalctl -b --no-pager` with `container_run`, written to `artifacts/journal.txt`, before the container stops. Keep reading the folder only if the container has already stopped. A test checks that the report asks the container first.
