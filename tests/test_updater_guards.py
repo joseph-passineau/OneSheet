@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from updater_archive import NEW, OLD
-from updater_helpers import make_updater, note_rows
+from updater_helpers import make_updater, note_rows, result_file
 
 import onesheet.update_network as network_module
 from onesheet.update_network import (
@@ -16,7 +18,7 @@ from onesheet.update_network import (
     download_archive,
     health_ready,
 )
-from onesheet.updates import ReleaseInfo, UpdateStatus
+from onesheet.updates import ReleaseInfo, UpdateStatus, result_sentence
 
 HEALTH_URL = "http://127.0.0.1/api/health"
 RELEASE_URL = "https://github.com/made-up/OneSheet/releases/latest/download/release.json"
@@ -66,6 +68,19 @@ def test_the_download_stops_when_the_archive_passes_the_size_limit(
     with pytest.raises(UpdateStopError) as error:
         download_archive(client, release, RELEASE_URL, tmp_path / "update")
     assert error.value.status is UpdateStatus.FAILED
+
+
+def test_a_card_with_too_little_space_stops_before_downloading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, world, _links, fixture, _clock, _client = make_updater(tmp_path)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: SimpleNamespace(free=1024))
+    result = updater.run()
+    assert result is not None and result.status is UpdateStatus.CARD_FULL
+    assert result_sentence(result) == "Not enough space on the card to update."
+    assert world.service_calls == []
+    assert not any("onesheet-" in url for url in world.requests)
+    assert result_file(fixture["home"])["status"] == "card-full"
 
 
 def test_rollback_removes_the_new_database_wal_and_shm_files(tmp_path: Path) -> None:

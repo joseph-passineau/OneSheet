@@ -38,6 +38,7 @@ HEALTH_TIMEOUT_SECONDS = 120.0
 STAY_UP_SECONDS = 30.0
 POLL_SECONDS = 1.0
 SETUP_TIMEOUT_SECONDS = 30 * 60
+MIN_FREE_BYTES = 1024 * 1024 * 1024
 HEADING_PREFIX_PATTERN = re.compile(r"(?m)^#+\s*")
 
 _LOGGER = logging.getLogger("onesheet.updater")
@@ -74,6 +75,13 @@ def playing(client: httpx.Client, health_url: str) -> bool:
         return isinstance(data, dict) and data.get("playing") is True
     except (httpx.HTTPError, ValueError):
         return False
+
+
+def ensure_free_space(folder: Path) -> None:
+    """Refuse an update when the card has less than 1 GB free."""
+    if shutil.disk_usage(folder).free < MIN_FREE_BYTES:
+        _LOGGER.warning("Not enough free space on the card for an update")
+        raise UpdateStopError(UpdateStatus.CARD_FULL)
 
 
 def download_archive(

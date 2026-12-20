@@ -44,6 +44,7 @@ from onesheet.update_network import (
     HealthChecks,
     UpdateStopError,
     download_archive,
+    ensure_free_space,
     extract_archive,
     playing,
     read_release,
@@ -139,6 +140,7 @@ class Updater:
                 return self._finish(UpdateStatus.NOTHING_NEWER, current, release.version)
             if playing(self.client, self.health_url):
                 return self._finish(UpdateStatus.PLAYING, current, release.version)
+            ensure_free_space(self.home)
             archive = download_archive(self.client, release, self.release_url, self.work_folder)
             folder = extract_archive(archive, release, self.work_folder)
             run_setup(self.bash, folder, self.home, release.version)
