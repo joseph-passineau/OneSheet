@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,10 @@ MADE_UP_VERSION = "1.0.0"
 NEW_VERSION = "1.1.0"
 RELEASE_URL = "https://github.test/OneSheet/releases/latest/download/release.json"
 RELEASES_API_URL = "https://api.github.test/repos/OneSheet/releases/latest"
+COMPANION_CSS = (
+    Path(__file__).resolve().parent.parent / "src" / "onesheet" / "web" / "static" / "companion.css"
+)
+NOTES_STYLE = re.compile(r"\.updates-available-notes\s*\{[^}]*white-space:\s*pre-line")
 
 
 def _release_json(version: str = NEW_VERSION, archive: bytes = b"archive") -> dict[str, object]:
@@ -149,6 +154,31 @@ def test_looking_for_a_version_shows_its_number_and_github_notes_as_plain_text(
     }
     assert RELEASE_URL in requested
     assert RELEASES_API_URL in requested
+
+
+def test_release_notes_keep_their_lines_without_markdown_heading_marks(
+    tmp_path: Path,
+) -> None:
+    raw = (
+        "### Install from the phone\n\n"
+        "- One line on the Raspberry Pi. Fixes #12\n\n"
+        "### Watch and pick\n"
+        "- The poster follows what plays."
+    )
+    app, _requested, _started = _make_app(tmp_path, AppSetup(notes=raw))
+    with TestClient(app) as client:
+        body = client.post("/api/updates/check").json()
+    assert body["available"]["notes"] == (
+        "Install from the phone\n\n"
+        "- One line on the Raspberry Pi. Fixes #12\n\n"
+        "Watch and pick\n"
+        "- The poster follows what plays."
+    )
+
+
+def test_the_update_notes_style_keeps_line_breaks() -> None:
+    css = COMPANION_CSS.read_text(encoding="utf-8")
+    assert NOTES_STYLE.search(css)
 
 
 def test_looking_for_a_version_says_when_there_is_nothing_newer(tmp_path: Path) -> None:

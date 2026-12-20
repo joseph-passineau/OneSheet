@@ -327,7 +327,7 @@ Then, the owner:
 
   Delete the old result in the install route, before starting the service. Wait 60 seconds, not 3, before saying that it didn't start.
 
-- [ ] **Must fix 8: the notes of a version can't be read.** `settings_updates.js`, `companion.css`. The line breaks are lost, and the signs of the changelog show: "### Install from the phone - One line on… - After a restart…". Keep the line breaks (`white-space: pre-line`), and have the service remove the `#` at the start of titles. Still plain text, never HTML.
+- [x] **Must fix 8: the notes of a version can't be read.** `settings_updates.js`, `companion.css`. The line breaks are lost, and the signs of the changelog show: "### Install from the phone - One line on… - After a restart…". Keep the line breaks (`white-space: pre-line`), and have the service remove the `#` at the start of titles. Still plain text, never HTML.
 
 - [ ] **Must fix 9: the display can lose its browser after an update.** `update_files.py`, `restart_browser`. The new kiosk is started from `onesheet-update.service`. When that service ends, systemd stops everything it started, so the browser closes, and it was outside the desktop's session anyway. (From systemd's documented behaviour, not reproduced here.) Let the running kiosk do it: on a signal such as `USR1`, it closes the browser and replaces itself with `exec "$ROOT/current/onesheet-kiosk" --run`. `restart_browser` only sends the signal. Keep the lock during the `exec`, and test it.
 

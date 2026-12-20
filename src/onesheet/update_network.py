@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -37,6 +38,7 @@ HEALTH_TIMEOUT_SECONDS = 120.0
 STAY_UP_SECONDS = 30.0
 POLL_SECONDS = 1.0
 SETUP_TIMEOUT_SECONDS = 30 * 60
+HEADING_PREFIX_PATTERN = re.compile(r"(?m)^#+\s*")
 
 _LOGGER = logging.getLogger("onesheet.updater")
 
@@ -235,4 +237,4 @@ def read_release_notes(client: httpx.Client, releases_api_url: str) -> str:
     if not isinstance(data, dict):
         return ""
     body = data.get("body")
-    return body if isinstance(body, str) else ""
+    return HEADING_PREFIX_PATTERN.sub("", body) if isinstance(body, str) else ""
