@@ -15,7 +15,7 @@ from typing import Any
 
 from arm_log import record_command
 from certificate import make_certificate
-from desktop_session import wait_for_desktop_session
+from desktop_session import mask_service, wait_for_desktop_session
 from image_mount import Rootfs
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
@@ -71,7 +71,7 @@ def _copy_test_files(
         target_uv.chmod(0o755)
 
 
-def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
+def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> str:
     disable_fstab(root)
     ca_folder = root / "usr" / "local" / "share" / "ca-certificates"
     ca_folder.mkdir(parents=True, exist_ok=True)
@@ -80,24 +80,18 @@ def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
     lines = hosts.read_text(encoding="utf-8").splitlines()
     lines.append("127.0.0.1 " + " ".join(HOSTS))
     hosts.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    password = subprocess.check_output(
+    password_hash = subprocess.check_output(
         ["openssl", "passwd", "-6", "onesheet-test"], text=True
     ).strip()
     for folder in (rootfs.boot, root / "boot" / "firmware"):
         if folder.is_dir():
-            (folder / "userconf.txt").write_text(f"pi:{password}\n", encoding="utf-8")
+            (folder / "userconf.txt").write_text(f"pi:{password_hash}\n", encoding="utf-8")
     _write_private(
         root / "etc" / "sudoers.d" / "010_onesheet-test",
         "pi ALL=(ALL) NOPASSWD: ALL\n",
         0o440,
     )
-    lightdm = root / "etc" / "lightdm" / "lightdm.conf.d" / "50-onesheet-test.conf"
-    _write_private(
-        lightdm,
-        "[LightDM]\nlogind-check-graphical=false\n\n"
-        "[Seat:*]\nautologin-user=pi\nautologin-user-timeout=0\nautologin-session=labwc\n",
-        0o644,
-    )
+    mask_service(root, "lightdm.service")
     environment = root / "etc" / "environment"
     text = environment.read_text(encoding="utf-8") if environment.exists() else ""
     text += "\nWLR_BACKENDS=headless\nWLR_RENDERER=pixman\nWLR_LIBINPUT_NO_DEVICES=1\n"
@@ -113,20 +107,17 @@ def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
     user_conf.write_text(conf_text, encoding="utf-8")
     (root / "var" / "log" / "journal").mkdir(parents=True, exist_ok=True)
     (root / "etc" / "machine-id").write_text(secrets.token_hex(16) + "\n", encoding="utf-8")
-    home = root / "home" / "pi"
-    home.mkdir(parents=True, exist_ok=True)
-    os_any: Any = os
-    os_any.chown(home, 1000, 1000)
+    return password_hash
 
 
-def prepare_rootfs(rootfs: Rootfs, test_folder: Path, uv_binary: Path | None) -> None:
+def prepare_rootfs(rootfs: Rootfs, test_folder: Path, uv_binary: Path | None) -> str:
     root = rootfs.root
     test_target = root / "opt" / "onesheet-test"
     _copy_test_files(root, test_folder, test_target, uv_binary)
     cert_dir = test_target / "certs"
     cert_dir.mkdir(exist_ok=True)
     cert, _key = make_certificate(cert_dir)
-    _configure_system(root, rootfs, cert)
+    return _configure_system(root, rootfs, cert)
 
 
 def _output(value: str | bytes | None) -> str:

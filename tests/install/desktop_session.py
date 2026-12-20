@@ -1,10 +1,11 @@
-"""Wait for pi's desktop session in the ARM container and print LightDM details."""
+"""Set up pi, start its desktop session in the ARM container and wait for it."""
 
 from __future__ import annotations
 
 import shlex
 import subprocess
 import time
+from pathlib import Path
 from typing import Any, Protocol
 
 from arm_log import say
@@ -12,6 +13,17 @@ from arm_log import say
 DESKTOP_TIMEOUT = 120.0
 DESKTOP_PATHS = ("/run/user/1000/bus", "/run/user/1000/wayland-0")
 DESKTOP_ERROR = "The desktop session of pi did not start"
+USERCONF_SCRIPT = "/usr/lib/userconf-pi/userconf"
+PI_USER = "pi"
+PI_UID = "1000"
+USER_ERROR = f"The user {PI_USER} was not created with uid {PI_UID}."
+LABWC = "/usr/bin/labwc"
+LOGIN_UNIT = "onesheet-labwc"
+DESKTOP_ENVIRONMENT = (
+    "WLR_BACKENDS=headless",
+    "WLR_RENDERER=pixman",
+    "WLR_LIBINPUT_NO_DEVICES=1",
+)
 DIAGNOSTIC_COMMANDS = (
     ("systemctl status lightdm", ["systemctl", "status", "lightdm"]),
     ("loginctl list-sessions", ["loginctl", "list-sessions"]),
@@ -32,6 +44,56 @@ class ContainerRunner(Protocol):
         timeout: float = ...,
         check: bool = ...,
     ) -> subprocess.CompletedProcess[str]: ...
+
+
+def mask_service(root: Path, name: str) -> None:
+    link = root / "etc" / "systemd" / "system" / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to("/dev/null")
+
+
+def set_up_user(machine: str, password_hash: str, run_container: ContainerRunner) -> None:
+    run_container(
+        machine,
+        [USERCONF_SCRIPT, PI_USER, password_hash],
+        timeout=120.0,
+        check=True,
+    )
+    completed = run_container(
+        machine,
+        ["id", "-u", PI_USER],
+        timeout=30.0,
+        check=True,
+    )
+    if completed.stdout.strip() != PI_UID:
+        raise RuntimeError(USER_ERROR)
+
+
+def start_desktop(machine: str) -> None:
+    command = [
+        "systemd-run",
+        "--machine",
+        machine,
+        "--uid",
+        PI_USER,
+        "--property=PAMName=login",
+        f"--unit={LOGIN_UNIT}",
+        "--collect",
+        "--quiet",
+    ]
+    command += [f"--setenv={item}" for item in DESKTOP_ENVIRONMENT]
+    command += ["--", LABWC]
+    completed = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(f"Could not start pi's desktop session: {completed.stderr}")
 
 
 def _session_ready(machine: str, run_container: ContainerRunner) -> bool:

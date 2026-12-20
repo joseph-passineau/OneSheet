@@ -16,6 +16,7 @@ IMAGE_SYSTEM = INSTALL_FOLDER / "image_system.py"
 DESKTOP_SESSION = INSTALL_FOLDER / "desktop_session.py"
 RUN = INSTALL_FOLDER / "run.py"
 EXPECTED_STARTS = 3
+EXPECTED_RESTARTS = EXPECTED_STARTS - 1
 EXPECTED_PROBES = 2
 
 
@@ -93,19 +94,113 @@ def test_a_missing_desktop_session_prints_lightdm_details_and_fails(
     assert "stderr for systemctl" in output
 
 
-def test_the_arm_lightdm_config_disables_the_graphical_seat_check() -> None:
+def test_the_arm_image_masks_lightdm_and_removes_its_test_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _image_system, desktop_session = _modules(monkeypatch)
+    calls: list[tuple[Path, str]] = []
+
+    def fake_symlink(self: Path, target: str) -> None:
+        calls.append((self, target))
+        self.write_text(target, encoding="utf-8")
+
+    monkeypatch.setattr(Path, "symlink_to", fake_symlink)
+    desktop_session.mask_service(tmp_path, "lightdm.service")
+    link = tmp_path / "etc" / "systemd" / "system" / "lightdm.service"
+    assert calls == [(link, "/dev/null")]
     source = IMAGE_SYSTEM.read_text(encoding="utf-8")
-    assert '"[LightDM]\\nlogind-check-graphical=false\\n\\n"' in source
-    assert '"[Seat:*]\\nautologin-user=pi' in source
-    assert source.index('"[LightDM]') < source.index('"[Seat:*]')
+    assert "50-onesheet-test.conf" not in source
+    assert 'mask_service(root, "lightdm.service")' in source
+    assert "autologin-user" not in source
 
 
-def test_the_arm_runner_waits_for_the_desktop_session_after_each_start() -> None:
+def test_the_arm_user_setup_runs_userconf_and_requires_uid_1000(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_system, desktop_session = _modules(monkeypatch)
+    calls: list[tuple[str, list[str]]] = []
+
+    def fake_container_run(name: str, argv: list[str], **_kwargs: Any) -> Any:
+        calls.append((name, argv))
+        stdout = "1000\n" if argv == ["id", "-u", "pi"] else ""
+        return SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+    desktop_session.set_up_user(image_system.MACHINE, "hash-line", fake_container_run)
+    assert calls == [
+        (
+            image_system.MACHINE,
+            ["/usr/lib/userconf-pi/userconf", "pi", "hash-line"],
+        ),
+        (image_system.MACHINE, ["id", "-u", "pi"]),
+    ]
+
+
+def test_the_arm_user_setup_fails_when_pi_is_not_uid_1000(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_system, desktop_session = _modules(monkeypatch)
+
+    def fake_container_run(_name: str, argv: list[str], **_kwargs: Any) -> Any:
+        stdout = "1001\n" if argv == ["id", "-u", "pi"] else ""
+        return SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+    with pytest.raises(RuntimeError, match="uid 1000"):
+        desktop_session.set_up_user(image_system.MACHINE, "hash", fake_container_run)
+
+
+def test_the_arm_desktop_starts_labwc_as_a_login_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _image_system, desktop_session = _modules(monkeypatch)
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **_kwargs: Any) -> SimpleNamespace:
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(desktop_session.subprocess, "run", fake_run)
+    desktop_session.start_desktop("onesheet-test")
+    command = calls[0]
+    assert command[:6] == [
+        "systemd-run",
+        "--machine",
+        "onesheet-test",
+        "--uid",
+        "pi",
+        "--property=PAMName=login",
+    ]
+    assert "--setenv=WLR_BACKENDS=headless" in command
+    assert "--setenv=WLR_RENDERER=pixman" in command
+    assert "--setenv=WLR_LIBINPUT_NO_DEVICES=1" in command
+    assert command[-2:] == ["--", "/usr/bin/labwc"]
+
+
+def test_a_desktop_that_does_not_start_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    _image_system, desktop_session = _modules(monkeypatch)
+
+    def fake_run(_command: list[str], **_kwargs: Any) -> SimpleNamespace:
+        return SimpleNamespace(returncode=1, stdout="", stderr="login error")
+
+    monkeypatch.setattr(desktop_session.subprocess, "run", fake_run)
+    with pytest.raises(RuntimeError, match="login error"):
+        desktop_session.start_desktop("onesheet-test")
+
+
+def test_the_arm_runner_sets_up_pi_starts_the_desktop_and_waits_after_each_start() -> None:
     run_text = RUN.read_text(encoding="utf-8")
     starts = run_text.count("machine.start()")
     assert starts == EXPECTED_STARTS
-    assert starts == run_text.count("_wait_for_desktop_session(machine)")
+    assert run_text.count("_start_pi_session(machine)") == EXPECTED_RESTARTS
+    assert run_text.count("_start_pi_session(machine, password_hash)") == 1
+    assert "password_hash = prepare_rootfs(" in run_text
+    assert 'step("Set up the pi user")' in run_text
+    assert 'step("Start pi\'s desktop session")' in run_text
     assert 'step("Wait for pi\'s desktop session")' in run_text
+    assert "LightDM's automatic login and Raspberry Pi's first-start setup are not tested" in (
+        run_text
+    )
+    assert "they need text consoles that a container doesn't have" in run_text
+    assert "Raspberry Pi OS, not of OneSheet" in run_text
     sources = "\n".join(
         path.read_text(encoding="utf-8") for path in (IMAGE_SYSTEM, DESKTOP_SESSION, RUN)
     )

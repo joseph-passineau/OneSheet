@@ -15,6 +15,7 @@ from pathlib import Path
 
 from arm_log import step
 from arm_report import copy_pictures, report_failure_safely
+from desktop_session import set_up_user, start_desktop
 from image_mount import (
     Rootfs,
     enlarge_image,
@@ -23,7 +24,7 @@ from image_mount import (
     read_image_settings,
     say,
 )
-from image_system import Machine, container_run, prepare_rootfs, start_origin
+from image_system import MACHINE, Machine, container_run, prepare_rootfs, start_origin
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
 IGNORED = (
@@ -130,7 +131,15 @@ def build_command(info: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def _wait_for_desktop_session(machine: Machine) -> None:
+# LightDM's automatic login and Raspberry Pi's first-start setup are not tested:
+# they need text consoles that a container doesn't have. They are part of
+# Raspberry Pi OS, not of OneSheet.
+def _start_pi_session(machine: Machine, password_hash: str | None = None) -> None:
+    if password_hash is not None:
+        step("Set up the pi user")
+        set_up_user(MACHINE, password_hash, container_run)
+    step("Start pi's desktop session")
+    start_desktop(MACHINE)
     step("Wait for pi's desktop session")
     machine.wait_for_desktop_session()
 
@@ -149,7 +158,7 @@ def run_phases(
     step("Boot after the install")
     machine.stop()
     machine.start()
-    _wait_for_desktop_session(machine)
+    _start_pi_session(machine)
     start_origin(machine, release_url, releases_api_url)
     step("Run the after-boot phase")
     output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
@@ -157,7 +166,7 @@ def run_phases(
     step("Power cut the container")
     machine.kill_hard()
     machine.start()
-    _wait_for_desktop_session(machine)
+    _start_pi_session(machine)
     start_origin(machine, release_url, releases_api_url)
     try:
         step("Run the after-power-cut phase")
@@ -167,7 +176,9 @@ def run_phases(
         copy_pictures(rootfs.root, artifacts)
 
 
-def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace) -> dict[str, str]:
+def setup_image(
+    repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace
+) -> tuple[dict[str, str], str]:
     current = project_version(repo)
     next_version = bump_minor(current)
     info = {
@@ -179,7 +190,7 @@ def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace
     test_folder.mkdir()
     (test_folder / "info.json").write_text(json.dumps(info), encoding="utf-8")
     uv_path = Path(args.uv).expanduser() if args.uv else None
-    prepare_rootfs(rootfs, test_folder, uv_path)
+    password_hash = prepare_rootfs(rootfs, test_folder, uv_path)
     repos = rootfs.root / "opt" / "onesheet-test" / "repos"
     copy_repo(repo, repos / "current", current)
     copy_repo(repo, repos / "next", next_version)
@@ -187,18 +198,19 @@ def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace
     latest = rootfs.root / "opt" / "onesheet-test" / "latest"
     latest.write_text(current, encoding="utf-8")
     latest.chmod(0o666)
-    return info
+    return info, password_hash
 
 
 def _start_and_build(
     machine: Machine,
     info: dict[str, str],
+    password_hash: str,
     release_url: str,
     releases_api_url: str,
 ) -> None:
     step("Start the container")
     machine.start()
-    _wait_for_desktop_session(machine)
+    _start_pi_session(machine, password_hash)
     step("Build the release archives")
     container_run(
         "onesheet-test",
@@ -237,8 +249,8 @@ def run_suite(repo: Path, args: argparse.Namespace) -> int:
         rootfs = Rootfs.mount(image, work)
         machine = Machine(rootfs.root)
         step("Prepare the image")
-        info = setup_image(repo, rootfs, work, args)
-        _start_and_build(machine, info, release_url, releases_api_url)
+        info, password_hash = setup_image(repo, rootfs, work, args)
+        _start_and_build(machine, info, password_hash, release_url, releases_api_url)
         run_phases(machine, rootfs, artifacts, release_url, releases_api_url)
     except BaseException as error:
         report_failure_safely(
