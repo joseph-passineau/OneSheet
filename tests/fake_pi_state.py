@@ -17,8 +17,16 @@ SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
 OS_RELEASE_PATH = "/etc/os-release"
 DRIVE_LENGTH = 2
 REPLACE_ATTEMPTS = 50
+READ_ATTEMPTS = 50
+STATE_RETRY_SECONDS = 0.01
 PACKAGING = Path(__file__).resolve().parent.parent / "packaging"
-PACKAGING_FILES = ("setup.sh", "uninstall", "onesheet.service", "onesheet-kiosk")
+PACKAGING_FILES = (
+    "setup.sh",
+    "uninstall",
+    "onesheet.service",
+    "onesheet-kiosk",
+    "onesheet-update.service",
+)
 
 
 @dataclass(frozen=True)
@@ -57,7 +65,15 @@ def state_path() -> Path:
 
 
 def load_state() -> dict[str, Any]:
-    return cast(dict[str, Any], json.loads(state_path().read_text(encoding="utf-8")))
+    for attempt in range(READ_ATTEMPTS):
+        try:
+            text = state_path().read_text(encoding="utf-8")
+            return cast(dict[str, Any], json.loads(text))
+        except PermissionError:
+            if attempt == READ_ATTEMPTS - 1:
+                raise
+            time.sleep(STATE_RETRY_SECONDS)
+    raise AssertionError("unreachable")
 
 
 def save_state(state: dict[str, Any]) -> None:

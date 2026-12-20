@@ -111,7 +111,7 @@ set_port() {
   say "Port 80 is allowed for OneSheet"
 }
 
-install_services() {
+install_user_files() {
   mkdir -p "$SERVICES_DIR"
   local reload=0 unit name
   for unit in "$SCRIPT_DIR"/*.service; do
@@ -138,6 +138,9 @@ install_services() {
     systemctl --user enable onesheet.service
     CHANGED=1
   fi
+}
+
+enable_linger() {
   local linger=""
   linger="$(loginctl show-linger "$USER_NAME" 2>/dev/null || true)"
   if [ "$linger" != "Linger=yes" ]; then
@@ -145,6 +148,11 @@ install_services() {
     : > "$ROOT/linger-enabled"
     CHANGED=1
   fi
+}
+
+install_services() {
+  install_user_files
+  enable_linger
   say "The OneSheet services are installed"
 }
 
@@ -234,7 +242,18 @@ finish() {
   fi
 }
 
+run_update() {
+  install_version
+  check_version
+  install_user_files
+  setup_full_screen
+}
+
 main() {
+  if [ "${1:-}" = "--update" ]; then
+    run_update
+    return 0
+  fi
   install_packages
   install_version
   check_version

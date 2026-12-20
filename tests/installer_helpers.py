@@ -53,6 +53,8 @@ def bash_path() -> str:
 
 
 WINDOWS_DRIVE_LENGTH = 2
+STATE_READ_ATTEMPTS = 50
+STATE_RETRY_SECONDS = 0.01
 
 
 def msys_path(path: Path) -> str:
@@ -149,7 +151,15 @@ class FakePi:
         self.state_path.write_text(json.dumps(state), encoding="utf-8")
 
     def state(self) -> dict[str, Any]:
-        return cast(dict[str, Any], json.loads(self.state_path.read_text(encoding="utf-8")))
+        for attempt in range(STATE_READ_ATTEMPTS):
+            try:
+                text = self.state_path.read_text(encoding="utf-8")
+                return cast(dict[str, Any], json.loads(text))
+            except PermissionError:
+                if attempt == STATE_READ_ATTEMPTS - 1:
+                    raise
+                time.sleep(STATE_RETRY_SECONDS)
+        raise AssertionError("unreachable")
 
     def update_state(self, **changes: Any) -> None:
         state = self.state()
@@ -193,8 +203,8 @@ class FakePi:
     def run_install(self, args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
         return self.run_script(INSTALL_SCRIPT, args)
 
-    def run_setup(self) -> subprocess.CompletedProcess[str]:
-        return self.run_script(self.archive.folder / "setup.sh")
+    def run_setup(self, args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
+        return self.run_script(self.archive.folder / "setup.sh", args)
 
     def start_script(
         self,
