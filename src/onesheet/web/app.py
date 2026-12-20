@@ -37,7 +37,7 @@ from onesheet.web.address import AddressTracker
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
-from onesheet.web.origin import register_origin_middleware
+from onesheet.web.origin import register_web_middleware
 from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
     HTTP_PORT,
@@ -258,7 +258,7 @@ def create_app(
         },
     )
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
-    register_origin_middleware(app)
+    register_web_middleware(app)
     settings_context = SettingsContext(
         settings_store=settings_store,
         history=history,

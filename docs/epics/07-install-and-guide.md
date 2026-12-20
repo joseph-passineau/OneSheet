@@ -319,7 +319,7 @@ Then, the owner:
 
 - [x] **Must fix 5: systemd can stop the updater in the middle.** `packaging/onesheet-update.service`. `TimeoutStartSec=10min` covers the download, the installation on a slow card and 2 to 5 minutes of proof. If it ends between "stop" and "start", OneSheet stays off. Use `TimeoutStartSec=infinity`, and give `run_setup` its own limit of 30 minutes, before anything is stopped. Its end gives "The update could not finish. Try again."
 
-- [ ] **Must fix 6: after an update, the pages keep the old scripts.** `web/app.py`. `/static` and the pages are sent without `Cache-Control`, so a browser may reuse old files. Reproduced with files 30 days old: the page reloaded as 1.1.0, with the scripts and styles of 1.0.0. The kiosk keeps its profile folder, so even a restart may not help. Send `Cache-Control: no-cache` with the pages and everything in `/static`. The `ETag` already there keeps it fast. Test the header.
+- [x] **Must fix 6: after an update, the pages keep the old scripts.** `web/app.py`. `/static` and the pages are sent without `Cache-Control`, so a browser may reuse old files. Reproduced with files 30 days old: the page reloaded as 1.1.0, with the scripts and styles of 1.0.0. The kiosk keeps its profile folder, so even a restart may not help. Send `Cache-Control: no-cache` with the pages and everything in `/static`. The `ETag` already there keeps it fast. Test the header.
 
 - [ ] **Must fix 7: the Updates page gives a wrong result after "Install".** `settings_updates.js`, `update_routes.py`. Reproduced:
   - The result of the previous update is still in the file. One second after the button, the page shows "Updated to 1.1.0." and stops looking, while 1.2.0 is being installed.

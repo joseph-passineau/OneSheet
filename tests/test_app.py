@@ -23,6 +23,7 @@ from onesheet.web.routes import companion_address
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 HTTP_NOT_FOUND = 404
+HTTP_NOT_MODIFIED = 304
 HTTP_UNPROCESSABLE = 422
 HTTP_FORBIDDEN = 403
 HTTP_BAD_GATEWAY = 502
@@ -47,6 +48,19 @@ def test_pages_docs_off_and_events_routes_exist() -> None:
         assert client.get("/docs").status_code == HTTP_NOT_FOUND
         assert client.get("/redoc").status_code == HTTP_NOT_FOUND
         assert client.get("/openapi.json").status_code == HTTP_NOT_FOUND
+
+
+def test_pages_and_static_files_must_be_revalidated_with_their_etag(tmp_path: Path) -> None:
+    app = make_service_app(tmp_path)
+    with TestClient(app) as client:
+        for path in ("/", "/display", "/static/display.js", "/static/companion.css"):
+            response = client.get(path)
+            assert response.status_code == HTTP_OK
+            assert response.headers["cache-control"] == "no-cache"
+        first = client.get("/static/display.js")
+        second = client.get("/static/display.js", headers={"If-None-Match": first.headers["etag"]})
+        assert second.status_code == HTTP_NOT_MODIFIED
+        assert second.headers["cache-control"] == "no-cache"
 
 
 def test_code_svg_follows_the_address_and_port() -> None:
