@@ -26,6 +26,10 @@ def command_sleep(state: dict[str, Any], _args: list[str]) -> None:
         time.sleep(delay)
 
 
+def command_sync(_state: dict[str, Any], _args: list[str]) -> None:
+    return
+
+
 def command_chromium(state: dict[str, Any], args: list[str]) -> None:
     calls = state.setdefault("chromium_calls", [])
     calls.append(args)

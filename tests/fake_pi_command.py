@@ -21,13 +21,12 @@ from fake_pi_actions import (
     command_reboot,
     command_rm,
     command_sha256sum,
-    command_sync,
     command_systemctl,
     command_tee,
     command_uname,
     command_venv_python,
 )
-from fake_pi_kiosk import command_chromium, command_flock, command_sleep
+from fake_pi_kiosk import command_chromium, command_flock, command_sleep, command_sync
 from fake_pi_state import err, load_state, maybe_fail, save_state
 
 

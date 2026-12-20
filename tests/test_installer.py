@@ -71,6 +71,16 @@ def test_the_installer_syncs_before_marking_a_version_complete() -> None:
     assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
 
 
+@pytest.mark.parametrize("setting", ["release_missing", "archive_missing"])
+def test_a_missing_release_file_is_not_blamed_on_the_network(tmp_path: Path, setting: str) -> None:
+    pi = FakePi(tmp_path)
+    pi.update_state(**{setting: True})
+    result = pi.run_install()
+    assert result.returncode != 0
+    assert "This version can't be downloaded. Try again later." in result.stderr
+    assert "Wi-Fi" not in result.stderr
+
+
 def test_version_option_downloads_that_release(tmp_path: Path) -> None:
     pi = FakePi(tmp_path, version="1.0.0-rc1")
     result = pi.run_install(["--version", "1.0.0-rc1"])

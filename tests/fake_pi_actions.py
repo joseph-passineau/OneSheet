@@ -95,7 +95,13 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
         raise SystemExit(6)
     output = args[args.index("-o") + 1] if "-o" in args else None
     url = args[-1]
-    if url.endswith("/release.json"):
+    release_file = url.endswith("/release.json")
+    archive_name = state["release"]["name"]
+    missing = state.get("release_missing") if release_file else state.get("archive_missing")
+    if (release_file or url.endswith(archive_name)) and missing:
+        err("curl: (22) The requested URL returned error: 404")
+        raise SystemExit(22)
+    if release_file:
         write_output(output, json.dumps(state["release"]).encode("utf-8"))
         return
     if "/api/health" in url:
@@ -112,9 +118,7 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
         body = {"version": state["version"], "playing": False, "ready": ready}
         out(json.dumps(body, separators=(",", ":")))
         return
-    if url.endswith(state["release"]["name"]):
-        if state.get("archive_missing"):
-            raise SystemExit(22)
+    if url.endswith(archive_name):
         write_output(output, Path(state["archive_source"]).read_bytes())
         return
     err(f"curl: unexpected url {url}")
@@ -253,10 +257,6 @@ def command_rm(state: dict[str, Any], args: list[str]) -> None:
 def command_reboot(state: dict[str, Any], _args: list[str]) -> None:
     state["rebooted"] = True
     save_state(state)
-
-
-def command_sync(_state: dict[str, Any], _args: list[str]) -> None:
-    return
 
 
 def _write_venv_python(directory: Path) -> None:
