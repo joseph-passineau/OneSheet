@@ -12,7 +12,8 @@ from fake_pi_state import PACKAGING
 from fastapi.testclient import TestClient
 from installer_helpers import FakePi
 from runner_helpers import FakeClock
-from updater_helpers import NEW, OLD, make_updater, note_rows, result_file
+from updater_archive import NEW, OLD
+from updater_helpers import make_updater, note_rows, result_file
 from web_app_helpers import make_service_app
 
 import onesheet.update_engine as updater_module
@@ -235,11 +236,20 @@ def test_setup_update_only_does_the_steps_without_the_administrator(tmp_path: Pa
     assert (pi.version_dir() / "onesheet-kiosk").read_text(encoding="utf-8") == (
         PACKAGING / "onesheet-kiosk"
     ).read_text(encoding="utf-8")
+    version_dir = pi.version_dir()
+    assert (version_dir / "onesheet.service").read_text(encoding="utf-8") == (
+        PACKAGING / "onesheet.service"
+    ).read_text(encoding="utf-8")
+    assert (version_dir / "onesheet-update.service").read_text(encoding="utf-8") == (
+        PACKAGING / "onesheet-update.service"
+    ).read_text(encoding="utf-8")
+    assert (version_dir / "uninstall").exists()
+    assert "# OneSheet kiosk start" in (version_dir / "autostart").read_text(encoding="utf-8")
     services = pi.home / ".config/systemd/user"
-    assert (services / "onesheet.service").exists()
-    assert (services / "onesheet-update.service").exists()
+    assert not services.exists()
+    assert not pi.autostart_path().exists()
+    assert not (pi.home / ".local/share/onesheet/uninstall").exists()
     assert not pi.link_file().exists()
-    assert pi.autostart_path().exists()
     names = [call[0] for call in state["calls"]]
     for forbidden in ("apt-get", "tee", "loginctl", "raspi-config"):
         assert forbidden not in names

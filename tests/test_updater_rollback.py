@@ -6,9 +6,8 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from updater_archive import NEW, OLD
 from updater_helpers import (
-    NEW,
-    OLD,
     log_text,
     make_updater,
     note_rows,

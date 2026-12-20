@@ -15,6 +15,7 @@ from onesheet.update_files import (
     restore_database,
 )
 from onesheet.update_repair import remove_repair_script
+from onesheet.update_user_files import install_version_files
 from onesheet.updates import UpdateResult, UpdateStatus, error_status
 
 if TYPE_CHECKING:
@@ -23,18 +24,11 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger("onesheet.updater")
 
 
-def rollback_update(
+def _put_back(
     updater: Updater,
     pending: PendingUpdate,
-    status: UpdateStatus = UpdateStatus.UNDONE,
-) -> UpdateResult:
-    """Restore the old link and database, start it, then delete the new version."""
-    _LOGGER.warning("Rolling back version %s to %s", pending.new_version, pending.old_version)
-    try:
-        updater._service().stop()
-    except (OSError, sqlite3.Error) as error:
-        _LOGGER.exception("The service could not be stopped for the rollback")
-        status = error_status(error)
+    status: UpdateStatus,
+) -> tuple[bool, bool, UpdateStatus]:
     link_back = False
     try:
         updater._links().set_current(Path(pending.old_target))
@@ -49,6 +43,29 @@ def rollback_update(
     except (OSError, sqlite3.Error) as error:
         _LOGGER.exception("The database could not be restored")
         status = error_status(error)
+    if link_back:
+        try:
+            install_version_files(updater.home, updater.install_root, Path(pending.old_target))
+            updater._service().daemon_reload()
+        except OSError as error:
+            _LOGGER.exception("The old version's service files could not be installed")
+            status = error_status(error)
+    return link_back, database_back, status
+
+
+def rollback_update(
+    updater: Updater,
+    pending: PendingUpdate,
+    status: UpdateStatus = UpdateStatus.UNDONE,
+) -> UpdateResult:
+    """Restore the old link and database, start it, then delete the new version."""
+    _LOGGER.warning("Rolling back version %s to %s", pending.new_version, pending.old_version)
+    try:
+        updater._service().stop()
+    except (OSError, sqlite3.Error) as error:
+        _LOGGER.exception("The service could not be stopped for the rollback")
+        status = error_status(error)
+    link_back, database_back, status = _put_back(updater, pending, status)
     try:
         updater._service().start()
     except (OSError, sqlite3.Error) as error:

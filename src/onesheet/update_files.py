@@ -42,6 +42,8 @@ class ServiceControl(Protocol):
 
     def restart_browser(self) -> None: ...
 
+    def daemon_reload(self) -> None: ...
+
 
 class LinkControl(Protocol):
     def current_target(self) -> Path | None: ...
@@ -92,9 +94,9 @@ class SystemService:
         self.home = home
         self.root = home / ".local" / "share" / "onesheet"
 
-    def _systemctl(self, action: str) -> None:
+    def _systemctl(self, *args: str) -> None:
         completed = subprocess.run(
-            ["systemctl", "--user", action, "onesheet.service"],
+            ["systemctl", "--user", *args],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -104,15 +106,18 @@ class SystemService:
         if completed.returncode != 0:
             _LOGGER.warning(
                 "systemctl --user %s failed: %s",
-                action,
+                " ".join(args),
                 completed.stderr.strip() or completed.stdout.strip(),
             )
 
     def stop(self) -> None:
-        self._systemctl("stop")
+        self._systemctl("stop", "onesheet.service")
 
     def start(self) -> None:
-        self._systemctl("start")
+        self._systemctl("start", "onesheet.service")
+
+    def daemon_reload(self) -> None:
+        self._systemctl("daemon-reload")
 
     def restart_browser(self) -> None:
         runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")

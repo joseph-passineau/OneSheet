@@ -10,10 +10,8 @@ from pathlib import Path
 
 import httpx
 import pytest
+from updater_archive import NEW, OLD, OLD_KIOSK
 from updater_helpers import (
-    NEW,
-    OLD,
-    OLD_KIOSK,
     log_text,
     make_updater,
     note_rows,

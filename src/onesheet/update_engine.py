@@ -51,6 +51,7 @@ from onesheet.update_network import (
 )
 from onesheet.update_repair import remove_repair_script, write_repair_script
 from onesheet.update_rollback import rollback_update
+from onesheet.update_user_files import install_version_files
 from onesheet.updates import (
     ReleaseInfo,
     UpdateResult,
@@ -183,6 +184,8 @@ class Updater:
             write_repair_script(self.install_root, old_python)
             self._service().stop()
             backup_database(Path(pending.database), Path(pending.backup))
+            install_version_files(self.home, self.install_root, Path(pending.new_target))
+            self._service().daemon_reload()
             self._links().set_current(Path(pending.new_target))
             self._service().start()
             healthy = self._wait_healthy(release.version, self.health_timeout)
@@ -247,6 +250,8 @@ class Updater:
                 pending.new_version,
             )
             self._restore_pending_files(pending)
+            install_version_files(self.home, self.install_root, Path(pending.old_target))
+            self._service().daemon_reload()
             remove_pending(self.pending_path)
             remove_work_folder(self.work_folder)
             remove_repair_script(self.install_root)

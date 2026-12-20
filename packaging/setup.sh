@@ -77,6 +77,20 @@ install_version() {
       cp "$SCRIPT_DIR/onesheet-kiosk" "$VERSION_DIR/onesheet-kiosk"
       chmod +x "$VERSION_DIR/onesheet-kiosk"
     fi
+    local unit
+    for unit in "$SCRIPT_DIR"/*.service; do
+      [ -e "$unit" ] || continue
+      cp "$unit" "$VERSION_DIR/"
+    done
+    if [ -f "$SCRIPT_DIR/uninstall" ]; then
+      cp "$SCRIPT_DIR/uninstall" "$VERSION_DIR/uninstall"
+      chmod +x "$VERSION_DIR/uninstall"
+    fi
+    {
+      printf '%s\n' "$AUTOSTART_START"
+      printf '"%s/current/onesheet-kiosk" &\n' "$ROOT"
+      printf '%s\n' "$AUTOSTART_END"
+    } > "$VERSION_DIR/autostart"
     CHANGED=1
   fi
   say "OneSheet ${VERSION} is installed"
@@ -114,7 +128,7 @@ set_port() {
 install_user_files() {
   mkdir -p "$SERVICES_DIR"
   local reload=0 unit name
-  for unit in "$SCRIPT_DIR"/*.service; do
+  for unit in "$VERSION_DIR"/*.service; do
     [ -e "$unit" ] || continue
     name="$(basename "$unit")"
     if [ ! -f "$SERVICES_DIR/$name" ] || ! cmp -s "$unit" "$SERVICES_DIR/$name"; then
@@ -123,10 +137,10 @@ install_user_files() {
       CHANGED=1
     fi
   done
-  if [ -f "$SCRIPT_DIR/uninstall" ]; then
-    if [ ! -f "$ROOT/uninstall" ] || ! cmp -s "$SCRIPT_DIR/uninstall" "$ROOT/uninstall"; then
+  if [ -f "$VERSION_DIR/uninstall" ]; then
+    if [ ! -f "$ROOT/uninstall" ] || ! cmp -s "$VERSION_DIR/uninstall" "$ROOT/uninstall"; then
       mkdir -p "$ROOT"
-      cp "$SCRIPT_DIR/uninstall" "$ROOT/uninstall"
+      cp "$VERSION_DIR/uninstall" "$ROOT/uninstall"
       chmod +x "$ROOT/uninstall"
       CHANGED=1
     fi
@@ -212,11 +226,7 @@ setup_full_screen() {
       !inside { print }
     ' "$AUTOSTART_FILE" > "$desired"
   fi
-  {
-    printf '%s\n' "$AUTOSTART_START"
-    printf '"%s/current/onesheet-kiosk" &\n' "$ROOT"
-    printf '%s\n' "$AUTOSTART_END"
-  } >> "$desired"
+  cat "$VERSION_DIR/autostart" >> "$desired"
   mkdir -p "$(dirname "$AUTOSTART_FILE")"
   if [ ! -f "$AUTOSTART_FILE" ] || ! cmp -s "$desired" "$AUTOSTART_FILE"; then
     cp "$desired" "$AUTOSTART_FILE"
@@ -245,8 +255,6 @@ finish() {
 run_update() {
   install_version
   check_version
-  install_user_files
-  setup_full_screen
 }
 
 main() {

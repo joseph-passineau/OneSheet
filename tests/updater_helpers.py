@@ -3,56 +3,27 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import sqlite3
-import tarfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
 
 import httpx
 from installer_helpers import bash_path
+from updater_archive import (
+    NEW,
+    NEW_KIOSK,
+    OLD,
+    OLD_AUTOSTART,
+    OLD_KIOSK,
+    OLD_SERVICE,
+    OLD_UNINSTALL,
+    make_archive,
+)
 
 from onesheet.update_network import DEFAULT_HEALTH_URL
 from onesheet.updater import Updater
-
-OLD = "1.0.0"
-NEW = "1.1.0"
-OLD_KIOSK = b"old kiosk\n"
-NEW_KIOSK = b"new kiosk\n"
-
-SETUP_SCRIPT = """#!/usr/bin/env bash
-set -euo pipefail
-if [ "${1:-}" != "--update" ]; then
-  echo "the updater must pass --update" >&2
-  exit 9
-fi
-folder="$(cd "$(dirname "$0")" && pwd)"
-version="$(cat "$folder/VERSION")"
-dest="$HOME/.local/share/onesheet/versions/$version"
-mkdir -p "$dest"
-if [ -f "$folder/onesheet-kiosk" ]; then
-  cp "$folder/onesheet-kiosk" "$dest/onesheet-kiosk"
-fi
-printf '%s' "$version" > "$HOME/.setup-called"
-: > "$dest/complete"
-"""
-
-
-def make_archive(version: str = NEW, kiosk: bytes = NEW_KIOSK) -> bytes:
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        for name, data in [
-            ("VERSION", f"{version}\n".encode()),
-            ("setup.sh", SETUP_SCRIPT.encode()),
-            ("onesheet-kiosk", kiosk),
-        ]:
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            info.mode = 0o755
-            archive.addfile(info, io.BytesIO(data))
-    return buffer.getvalue()
 
 
 class FakeClock:
@@ -90,6 +61,7 @@ class FakeWorld:
         self.good_polls = 100
         self.health_calls = 0
         self.service_calls: list[str] = []
+        self.daemon_reloads = 0
         self.browser_restarts = 0
         self.requests: list[str] = []
         self.github_offline = False
@@ -174,6 +146,9 @@ class FakeService:
         self.world.browser_restarts += 1
         self.world.service_calls.append("restart_browser")
 
+    def daemon_reload(self) -> None:
+        self.world.daemon_reloads += 1
+
 
 def prepare_home(
     tmp_path: Path,
@@ -191,6 +166,13 @@ def prepare_home(
         folder.mkdir(parents=True)
         (folder / "complete").write_text("done\n", encoding="utf-8")
     (versions / OLD / "onesheet-kiosk").write_bytes(old_kiosk)
+    for name, content in [
+        ("onesheet.service", OLD_SERVICE),
+        ("onesheet-update.service", OLD_SERVICE),
+        ("uninstall", OLD_UNINSTALL),
+        ("autostart", OLD_AUTOSTART),
+    ]:
+        (versions / OLD / name).write_bytes(content)
     data = home / ".onesheet"
     data.mkdir()
     database = data / "onesheet.db"

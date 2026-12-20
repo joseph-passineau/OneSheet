@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 from installer_helpers import bash_path
-from updater_helpers import NEW, OLD, make_updater
+from updater_archive import NEW, OLD
+from updater_helpers import make_updater
 
 
 class PowerCut(BaseException):
