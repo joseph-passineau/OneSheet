@@ -363,7 +363,7 @@ Then, the owner:
   - The error "Enter the PIN." of the download stays when the page is opened again. Clear it in `loadDiagnostics`.
   - `saveFile` releases the file right after the click, which can cancel the download on some phones. Release it one minute later.
 
-- [ ] **Must fix 17: ten breakages that no test notices.** Add a test for each:
+- [x] **Must fix 17: ten breakages that no test notices.** Add a test for each:
   - The 30 seconds of proof can be removed. In `updater_helpers.py`, the two questions "is something playing" use up `good_polls`, so "answers then stops" really tests a version that never answers. Count only the answers of the new version.
   - The health check can accept another version, or a version that isn't `ready`.
   - The 200 MB limit during the download can be removed.

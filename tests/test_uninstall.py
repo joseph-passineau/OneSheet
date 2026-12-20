@@ -16,9 +16,11 @@ def test_installing_leaves_the_script_short_and_the_service_restarting() -> None
     install = (PACKAGING.parent / "site" / "install.sh").read_text(encoding="utf-8")
     assert len(install.splitlines()) < MAX_INSTALL_LINES
     service = (PACKAGING / "onesheet.service").read_text(encoding="utf-8")
-    assert "Restart=on-failure" in service
-    assert "RestartSec=5" in service
-    assert "StartLimitIntervalSec=0" in service
+    service_lines = service.splitlines()
+    assert "Restart=on-failure" in service_lines
+    assert "RestartSec=5" in service_lines
+    assert "RestartSec=500" not in service_lines
+    assert "StartLimitIntervalSec=0" in service_lines
     assert "ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet --port 80" in service
     assert "network-online" not in service
     assert "Requires=" not in service
@@ -88,6 +90,17 @@ def test_uninstall_closes_the_kiosk_before_removing_files(tmp_path: Path) -> Non
     result = pi.run_uninstall()
     assert result.returncode == 0, result.stderr
     assert marker.read_text(encoding="utf-8") == "--exit"
+
+
+def test_uninstall_keeps_linger_when_onesheet_did_not_enable_it(tmp_path: Path) -> None:
+    pi = FakePi(tmp_path, autostart=EXISTING_AUTOSTART)
+    pi.update_state(linger=True)
+    assert pi.run_install().returncode == 0
+    pi.clear_calls()
+    assert pi.run_uninstall().returncode == 0
+    state = pi.state()
+    assert state["linger"] is True
+    assert not called(state, "loginctl", "disable-linger")
 
 
 def test_uninstall_keeps_data_when_remove_data_is_not_confirmed(tmp_path: Path) -> None:

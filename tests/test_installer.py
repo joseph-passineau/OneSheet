@@ -109,6 +109,7 @@ def _assert_version_installed(pi: FakePi, state: dict[str, Any]) -> None:
     ).read_text(encoding="utf-8")
     assert (pi.version_dir() / "bin/python").exists()
     assert (state["sysctl"] or "").strip() == VERSION_LINE
+    assert called(state, "sysctl", "-p", "/etc/sysctl.d/90-onesheet.conf")
 
 
 def _assert_services_and_desktop(pi: FakePi, state: dict[str, Any]) -> None:

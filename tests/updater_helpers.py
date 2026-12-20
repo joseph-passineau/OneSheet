@@ -89,9 +89,10 @@ def _health_response(world: FakeWorld, request: httpx.Request) -> httpx.Response
         )
     if world.running_version is None:
         raise httpx.ConnectError("service stopped", request=request)
-    world.health_calls += 1
-    if world.running_version == world.release.get("version") and _new_version_unhealthy(world):
-        return httpx.Response(503)
+    if world.running_version == world.release.get("version"):
+        world.health_calls += 1
+        if _new_version_unhealthy(world):
+            return httpx.Response(503)
     return httpx.Response(
         200,
         json={"version": world.running_version, "playing": False, "ready": True},

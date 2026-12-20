@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -79,6 +80,21 @@ test("a matching version clears the old attempt", () => {
   assert.equal(guard.check({ version: "1.0.0" }), false);
   assert.equal(storage.getItem(VERSION_ATTEMPT_KEY), null);
 });
+
+for (const [page, renderCall] of [
+  ["display.js", "controller.accept(view);"],
+  ["companion.js", "nowScreen.renderNow(view);"],
+]) {
+  test(`${page} checks every content view with the page version guard`, () => {
+    const source = readFileSync(`src/onesheet/web/static/${page}`, "utf8");
+    assert.ok(source.includes("pageVersion: readPageVersion()"));
+    assert.ok(source.includes("reload: () => window.location.reload()"));
+    const guarded = new RegExp(
+      `if \\(versionGuard\\.check\\(view\\)\\) return;\\s*${renderCall.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+    );
+    assert.match(source, guarded);
+  });
+}
 
 test("the companion waits while a field is being filled in until it is left", () => {
   let editing = true;
