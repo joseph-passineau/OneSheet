@@ -29,9 +29,7 @@ from onesheet.update_files import (
     delete_older_versions,
     read_pending,
     remove_pending,
-    remove_version,
     remove_work_folder,
-    restore_database,
     write_pending,
     write_result,
 )
@@ -51,7 +49,7 @@ from onesheet.update_network import (
     run_setup,
 )
 from onesheet.update_repair import remove_repair_script, write_repair_script
-from onesheet.update_rollback import rollback_update
+from onesheet.update_rollback import finish_rollback, put_back, rollback_update
 from onesheet.update_user_files import install_version_files
 from onesheet.updates import (
     ReleaseInfo,
@@ -236,12 +234,6 @@ class Updater:
     ) -> UpdateResult:
         return rollback_update(self, pending, status)
 
-    def _restore_pending_files(self, pending: PendingUpdate) -> None:
-        self._links().set_current(Path(pending.old_target))
-        restore_database(Path(pending.backup), Path(pending.database))
-        if pending.new_version != pending.old_version:
-            remove_version(self.versions_folder, pending.new_version)
-
     def recover(self) -> UpdateResult | None:
         """Repair an interrupted update before the service starts."""
         configure_logging(self.home, file_name=UPDATE_LOG_NAME)
@@ -263,12 +255,11 @@ class Updater:
                 pending.old_version,
                 pending.new_version,
             )
-            self._restore_pending_files(pending)
-            install_version_files(self.home, self.install_root, Path(pending.old_target))
-            self._service().daemon_reload()
-            remove_pending(self.pending_path)
-            remove_work_folder(self.work_folder)
-            remove_repair_script(self.install_root)
+            link_back, database_back, _status = put_back(self, pending, UpdateStatus.UNDONE)
+            if not (link_back and database_back):
+                _LOGGER.warning("The interrupted update could not be fully repaired")
+                return None
+            finish_rollback(self, pending)
             return self._finish(UpdateStatus.UNDONE, pending.old_version, pending.new_version)
         except (OSError, sqlite3.Error):
             _LOGGER.exception("The interrupted update could not be repaired")

@@ -88,12 +88,12 @@ def test_a_database_error_while_repairing_a_power_cut_is_logged(
     )
     monkeypatch.setattr(updater_module, "read_pending", lambda _path: pending)
 
-    def fail_restore(self: object, pending_update: object) -> None:
+    def fail_restore(backup: Path, database: Path) -> None:
         raise _sqlite_error("database or disk is full")
 
-    monkeypatch.setattr(updater_module.Updater, "_restore_pending_files", fail_restore)
+    monkeypatch.setattr(rollback_module, "restore_database", fail_restore)
     assert updater.recover() is None
-    assert "could not be repaired" in log_text(fixture["home"])
+    assert "The database could not be restored" in log_text(fixture["home"])
 
 
 def test_the_command_line_catches_a_database_error(
