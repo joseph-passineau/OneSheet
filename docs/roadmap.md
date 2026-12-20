@@ -2,12 +2,12 @@
 
 Each milestone ends with something the friend can run or see.
 
-| Milestone | Status on 2026-12-19 |
+| Milestone | Status on 2026-12-20 |
 |---|---|
 | [1: probe](#milestone-1-probe) | Built. Not yet tried with the friend's players, and nothing waits for it. |
 | [2: now playing](#milestone-2-now-playing) | Done |
 | [3: idle posters](#milestone-3-idle-posters) | Done |
-| [4: install](#milestone-4-install) | Epic 06 is being built. Epic 07 is approved, and comes after it. |
+| [4: install](#milestone-4-install) | Code done: installer, full screen, updates, ARM tests and user guide. Version 1.0.0 is ready to publish and try. |
 
 ## Milestone 1: probe
 
@@ -39,9 +39,9 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 
 ## Milestone 4: install
 
-[Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Built and tested on a PC.
+[Epic 06](epics/06-setup.md): first setup from the phone, screen rotation, start without a key or a network, players, PIN and diagnostics. Done.
 
-[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Tested with the real Raspberry Pi OS in an ARM container on GitHub.
+[Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Built; the ARM tests run on GitHub, and the real Raspberry Pi try comes with the first install.
 
 **Done when** someone follows the guide alone, from an empty card to a working display, and version 1.0.0 is published.
 

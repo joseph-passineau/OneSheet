@@ -9,6 +9,21 @@ Code here is written by one model and reviewed by another, then read by a person
 3. Run `uv run python -m tools.check`. It must pass before each commit, with one commit per task.
 4. A reviewer checks the whole epic once, against this page. The author never approves their own work.
 
+### Shell scripts
+
+The shell scripts in `site/` and `packaging/` are checked by `shellcheck`, as part of `tools.check`. It runs when `shellcheck` is installed on the computer, and always on GitHub, where `check.yml` installs it. When it is missing, `tools.check` says so clearly and skips that one check. Never silence a rule.
+
+### Releases and the ARM tests
+
+- The version is written once, in `pyproject.toml`. The release workflow checks the tag, runs every check and the ARM tests, and builds the archive on a Debian 13 ARM container. `python -m tools.build_release --tag v1.0.0` builds it by hand on a Debian 13 ARM machine: a `tar.gz` with wheels, `requirements.txt`, packaging files and `VERSION`, plus `release.json`.
+- `python -m tools.release_notes --tag v1.0.0 --changelog CHANGELOG.md --notes-file notes.txt` checks the tag and reads its section from `CHANGELOG.md`.
+- The ARM suite in `tests/install/` boots the official Raspberry Pi OS image in `systemd-nspawn` on GitHub's 64-bit ARM runner, with a virtual `labwc` screen (`WLR_BACKENDS=headless`) and `grim` pictures, a made-up GitHub and TMDB served over HTTPS, and runs every install, update and uninstall case. The image version and SHA-256 live only in `tests/install/image.env`.
+- The owner's steps are in [releasing](releasing.md).
+
+### The user guide
+
+The guide is Markdown in `site/`, made by GitHub's `jekyll-build-pages` action and published on GitHub Pages at `https://joseph-passineau.github.io/OneSheet/`. `site/install.sh` is served from the same site. Pictures come from the mockup and simulator, with made-up titles only; the live demo is `docs/mockup/` copied into the site when it is built. `tools/check_pages.py` checks the guide's links, page titles, picture descriptions, pictures and the install command. A pull request builds the site without publishing it; a push to `main` publishes it.
+
 ## Trying TMDB matching
 
 Set `ONESHEET_TMDB_TOKEN` to your TMDB API Read Access Token for one terminal session only. Never put the token in a file of the project.
