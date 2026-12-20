@@ -262,7 +262,7 @@ The site is at `https://joseph-passineau.github.io/OneSheet/`, made from Markdow
 
 ## Finishing
 
-Run every check, then the tests with Python 3.11 and 3.13. Fill in the Report, commit it and stop. Don't push or merge.
+Run every check, which includes the tests, with Python 3.13. Fill in the Report, commit it and stop. Don't push or merge.
 
 Then, the owner:
 
@@ -418,5 +418,12 @@ Set epic 06 to "Done" and epic 07 to "Being built" in `docs/epics/README.md`.
 - [ ] **Must fix 22: two breakages that no test notices.**
   - `test_rollback_removes_the_new_database_wal_and_shm_files` opens the database before looking for the `-wal` and `-shm` files, and SQLite removes them by itself. Look for the files first.
   - On `USR1`, the kiosk can forget to close the old browser: two would run. Check that the first browser is stopped before the second starts.
+
+- [ ] **Must fix 23: support Python 3.13 only.** The owner decided it on 2026-12-20. The installer only accepts Raspberry Pi OS based on Debian 13, which comes with 3.13, so nobody can run OneSheet on 3.11.
+  - `pyproject.toml`: `requires-python = ">=3.13"` and `target-version = "py313"`. Run `uv lock`, without upgrading any package, then apply what `ruff` asks.
+  - `.github/workflows/check.yml`: remove the matrix, and use 3.13.
+  - `runner.py` and `test_runner_start.py`: keep `asyncio.timeout` and the test, which are still right. Reword the two comments that give 3.11 as the reason.
+  - Write the decision in `docs/adr/0014-install-layout.md` and the supported version in `docs/engineering.md`. Leave the reports of the earlier epics as they are.
+  - From now on, the tests run once, as part of `tools.check`. No second run on another version.
 
 **Still not verified:** no GitHub workflow has run, and nothing was tried on a Raspberry Pi. `shellcheck` was run by the coder, not here.
