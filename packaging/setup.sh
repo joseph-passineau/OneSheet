@@ -199,13 +199,16 @@ activate() {
   if [ "$RESTART_NEEDED" -eq 1 ]; then
     systemctl --user restart onesheet.service
   fi
-  local attempt=0 health="" ready=0
+  local attempt=0 health="" health_version="" ready=0
   while [ "$attempt" -lt 60 ]; do
     health="$(curl -fsS --max-time 2 http://127.0.0.1/api/health 2>/dev/null || true)"
     case "$health" in
       *'"ready":true'*)
-        ready=1
-        break
+        health_version="$(printf '%s' "$health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+        if [ -n "$health_version" ] && "$VERSION_DIR/bin/python" -m onesheet.version "$VERSION" "$health_version"; then
+          ready=1
+          break
+        fi
         ;;
     esac
     attempt=$((attempt + 1))

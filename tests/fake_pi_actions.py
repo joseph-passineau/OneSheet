@@ -107,7 +107,6 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
     if "/api/health" in url:
         port = urlparse(url).port or 80
         if port != _service_health_port(state):
-            err("curl: (7) Failed to connect")
             raise SystemExit(7)
         remaining = int(state.get("health_fail_times", 0))
         if remaining > 0:
@@ -115,7 +114,8 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
             save_state(state)
             raise SystemExit(7)
         ready = bool(state["systemd"]["active"] and state.get("health_ready", True))
-        body = {"version": state["version"], "playing": False, "ready": ready}
+        version = state.get("health_version", state["version"])
+        body = {"version": version, "playing": False, "ready": ready}
         out(json.dumps(body, separators=(",", ":")))
         return
     if url.endswith(archive_name):

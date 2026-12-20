@@ -66,6 +66,14 @@ def test_the_restart_question_reads_from_the_terminal_device_not_stdin() -> None
     assert "read -r answer <&4" in setup
 
 
+def test_activate_requires_the_health_version_to_match(tmp_path: Path) -> None:
+    pi = FakePi(tmp_path)
+    pi.update_state(health_version="9.9.9")
+    result = pi.run_install()
+    assert result.returncode != 0
+    assert FAILURE_START in result.stdout
+
+
 def test_the_installer_syncs_before_marking_a_version_complete() -> None:
     setup = (PACKAGING / "setup.sh").read_text(encoding="utf-8")
     assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
