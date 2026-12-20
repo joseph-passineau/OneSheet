@@ -6,6 +6,7 @@ export const DIAGNOSTICS_LOAD_ERROR = "Could not load the diagnostics. Try again
 export const DIAGNOSTICS_DOWNLOAD_ERROR = "Could not make the report. Try again.";
 export const PREPARING_TEXT = "Preparing the file\u2026";
 export const DOWNLOAD_TEXT = "Download the file";
+export const REVOKE_URL_DELAY_MS = 60 * 1000;
 const DEFAULT_REPORT_NAME = "onesheet-report.zip";
 
 export function formatAgo(seconds) {
@@ -54,6 +55,7 @@ function renderPlayers(container, empty, players) {
 
 async function loadDiagnostics(panel) {
   clearError(panel.error);
+  clearError(panel.downloadError);
   try {
     const response = await fetch("/api/diagnostics/players");
     await ensureOk(response, DIAGNOSTICS_LOAD_ERROR);
@@ -76,7 +78,7 @@ function saveFile(blob, name) {
   link.href = url;
   link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_URL_DELAY_MS);
 }
 
 async function downloadReport(panel) {

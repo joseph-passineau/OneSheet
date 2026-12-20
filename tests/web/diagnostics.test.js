@@ -6,6 +6,7 @@ import {
   createDiagnosticsScreen,
   DIAGNOSTICS_LOAD_ERROR,
   formatAgo,
+  REVOKE_URL_DELAY_MS,
 } from "../../src/onesheet/web/static/diagnostics.js";
 import { element, flush, jsonResponse } from "./setup_helpers.js";
 
@@ -130,6 +131,12 @@ test("download fetches the archive, disables the button and saves the file", asy
   const links = installDocument();
   const blob = new Blob(["zip-bytes"]);
   const revoked = [];
+  const timers = [];
+  const originalSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (callback, delay) => {
+    timers.push({ callback, delay });
+    return timers.length;
+  };
   globalThis.URL = {
     createObjectURL: (value) => {
       assert.equal(value, blob);
@@ -148,17 +155,26 @@ test("download fetches the archive, disables the button and saves the file", asy
   };
   const dom = diagnosticsDom();
   createDiagnosticsScreen({ companion: dom.companion, errorElement: dom.error });
-  dom.download.fire("click");
-  assert.equal(dom.download.disabled, true);
-  assert.equal(dom.download.textContent, "Preparing the file\u2026");
-  resolveFetch(reportResponse(blob));
-  await flush();
-  await flush();
-  assert.deepEqual(calls, ["/api/diagnostics"]);
-  assert.equal(dom.download.disabled, false);
-  assert.equal(dom.download.textContent, "Download the file");
-  assert.deepEqual(links, [{ download: "onesheet-2026-12-19.zip", href: "blob:report" }]);
-  assert.deepEqual(revoked, ["blob:report"]);
+  try {
+    dom.download.fire("click");
+    assert.equal(dom.download.disabled, true);
+    assert.equal(dom.download.textContent, "Preparing the file\u2026");
+    resolveFetch(reportResponse(blob));
+    await flush();
+    await flush();
+    assert.deepEqual(calls, ["/api/diagnostics"]);
+    assert.equal(dom.download.disabled, false);
+    assert.equal(dom.download.textContent, "Download the file");
+    assert.deepEqual(links, [{ download: "onesheet-2026-12-19.zip", href: "blob:report" }]);
+    assert.deepEqual(revoked, []);
+    assert.equal(timers.length, 1);
+    assert.equal(timers[0].delay, REVOKE_URL_DELAY_MS);
+    assert.equal(REVOKE_URL_DELAY_MS, 60000);
+    timers[0].callback();
+    assert.deepEqual(revoked, ["blob:report"]);
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+  }
 });
 
 test("a failed download is shown under the button", async () => {
@@ -176,6 +192,25 @@ test("a failed download is shown under the button", async () => {
   assert.equal(dom.download.textContent, "Download the file");
   assert.equal(dom.downloadError.hidden, false);
   assert.equal(dom.downloadError.textContent, "The report could not be made safely.");
+});
+
+test("opening the diagnostics page clears a failed download error", async () => {
+  installDocument();
+  let failDownload = true;
+  globalThis.fetch = async (url) => {
+    if (url === "/api/diagnostics" && failDownload) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    return jsonResponse([]);
+  };
+  const dom = diagnosticsDom();
+  const screen = createDiagnosticsScreen({ companion: dom.companion, errorElement: dom.error });
+  dom.download.fire("click");
+  await flush();
+  assert.equal(dom.downloadError.hidden, false);
+  failDownload = false;
+  await screen.load();
+  assert.equal(dom.downloadError.hidden, true);
 });
 
 test("the template sentence sits above the download button and never mentions a PIN", () => {

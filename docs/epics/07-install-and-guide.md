@@ -359,7 +359,7 @@ Then, the owner:
   - `what-you-need.md` lists the Zero 2 W and asks for 1 GB of memory. It has 512 MB. Remove it from the list, and say "Raspberry Pi 3, 4 or 5".
   - Task 4 asks the guide to explain `onesheet-kiosk --exit`. Add it to "If something is wrong", with the full command: "To see the desktop".
 
-- [ ] **Must fix 16: two leftovers of epic 06.** `diagnostics.js`.
+- [x] **Must fix 16: two leftovers of epic 06.** `diagnostics.js`.
   - The error "Enter the PIN." of the download stays when the page is opened again. Clear it in `loadDiagnostics`.
   - `saveFile` releases the file right after the click, which can cancel the download on some phones. Release it one minute later.
 
