@@ -73,6 +73,7 @@ class CompanionView(BaseModel):
     suggestions: list[CompanionOption] = Field(default_factory=list)
     hint: str | None = None
     can_light_up: bool = False
+    version: str = ""
 
 
 def _title_meta(title: Title) -> str | None:

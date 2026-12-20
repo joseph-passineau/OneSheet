@@ -1,6 +1,6 @@
 /* Draw the display from the live views. */
 
-import { openContentStream } from "./connection.js";
+import { createVersionGuard, openContentStream, readPageVersion } from "./connection.js";
 import {
   createDisplayController,
   createPosterLoader,
@@ -254,8 +254,15 @@ function fitWhenFontLoads() {
 new ResizeObserver(fitDisplay).observe(screenArea);
 fitWhenFontLoads();
 fitDisplay();
+const versionGuard = createVersionGuard({
+  pageVersion: readPageVersion(),
+  reload: () => window.location.reload(),
+});
 openContentStream({
   createSource: () => new EventSource("/events/display"),
-  onView: (view) => controller.accept(view),
+  onView: (view) => {
+    if (versionGuard.check(view)) return;
+    controller.accept(view);
+  },
   schedule: (callback, delay) => window.setTimeout(callback, delay),
 });

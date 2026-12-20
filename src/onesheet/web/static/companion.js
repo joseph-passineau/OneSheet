@@ -1,6 +1,6 @@
 /* The companion page: screens, start and live updates. */
 
-import { openContentStream } from "./connection.js";
+import { createVersionGuard, openContentStream, readPageVersion } from "./connection.js";
 import { createDiagnosticsScreen } from "./diagnostics.js";
 import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
@@ -240,9 +240,26 @@ async function startSetup() {
   showScreen();
 }
 
+function isEditingField() {
+  const active = document.activeElement;
+  return Boolean(active?.matches?.("input, textarea, select, [contenteditable='true']"));
+}
+
+const versionGuard = createVersionGuard({
+  pageVersion: readPageVersion(),
+  reload: () => window.location.reload(),
+  editing: isEditingField,
+});
+document.addEventListener?.("focusout", () => {
+  window.setTimeout(() => versionGuard.leaveField(), 0);
+});
+
 void startSetup();
 openContentStream({
   createSource: () => new EventSource("/events/companion"),
-  onView: nowScreen.renderNow,
+  onView: (view) => {
+    if (versionGuard.check(view)) return;
+    nowScreen.renderNow(view);
+  },
   schedule: (callback, delay) => window.setTimeout(callback, delay),
 });

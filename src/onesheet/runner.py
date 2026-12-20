@@ -63,6 +63,8 @@ class Runner:
         self._active: set[asyncio.Task[MatchResult]] = set()
         self._failure: BaseException | None = None
         self.ready = threading.Event()
+        self.published = threading.Event()
+        self.playing = False
         self._started = False
         self._early_lock = threading.Lock()
         self._early: deque[Entry] = deque()
@@ -115,6 +117,8 @@ class Runner:
             display_view, companion_view = builder(state, now)
         display_changed = self.display.publish(display_view)
         self.companion.publish(companion_view)
+        self.playing = state.choice is not None
+        self.published.set()
         if display_changed:
             _LOGGER.info("Display changed: %r", display_view)
 

@@ -24,6 +24,7 @@ COOKIE_NAME = "onesheet_session"
 PROTECTION_BUSY_MESSAGE = "Try again in a moment."
 OPEN_API_ROUTES = frozenset(
     {
+        "GET /api/health",
         "POST /api/pin/open",
         "GET /api/search",
         "POST /api/pick",

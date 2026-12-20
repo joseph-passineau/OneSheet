@@ -6,7 +6,6 @@ import logging
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -31,6 +30,7 @@ from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
+from onesheet.version import package_version
 from onesheet.web.address import AddressTracker
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.idle_service import IdleService
@@ -71,18 +71,12 @@ class WebOptions:
     token_store: TokenStore | None = None
     log_folder: Path | None = None
     check_key: Callable[[str], str | None] | None = None
+    package_version: str | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
     """Serve display posters from this service's poster folder."""
     return f"/posters{path}" if path.startswith("/") else f"/posters/{path}"
-
-
-def _package_version() -> str:
-    try:
-        return version("onesheet")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def _make_poster_store(
@@ -119,6 +113,14 @@ def _register_routes_and_pin(
     register_diagnostics_routes(app, context)
 
 
+def _resolve_options(options: WebOptions | None) -> tuple[WebOptions, str]:
+    settings = WebOptions() if options is None else options
+    app_version = (
+        package_version() if settings.package_version is None else settings.package_version
+    )
+    return settings, app_version
+
+
 def create_app(
     engine: Engine,
     catalog: ServiceCatalog,
@@ -127,7 +129,7 @@ def create_app(
     options: WebOptions | None = None,
 ) -> FastAPI:
     """Build the application around the engine, catalog and clock."""
-    settings = WebOptions() if options is None else options
+    settings, app_version = _resolve_options(options)
     tracker = settings.address_tracker or AddressTracker()
     connection = (
         open_memory_database()
@@ -186,6 +188,7 @@ def create_app(
                     port=settings.port,
                     settings_store=settings_store,
                     presence=presence,
+                    version=app_version,
                 )
             ),
             on_state=idle.on_state,
@@ -250,7 +253,7 @@ def create_app(
         templates=Jinja2Templates(directory=str(TEMPLATES_FOLDER)),
         poster_url=poster_url,
         port=settings.port,
-        package_version=_package_version(),
+        package_version=app_version,
         settings=settings_context,
         poster_store=poster_store,
         image_client=image_client,

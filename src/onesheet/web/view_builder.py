@@ -28,6 +28,7 @@ class ViewParts:
     port: int
     settings_store: SettingsStore
     presence: CompanionPresence
+    version: str = ""
 
 
 def _safe_settings(store: SettingsStore, last: Settings | None) -> Settings:
@@ -56,7 +57,10 @@ def make_view_builder(parts: ViewParts) -> Any:
                 done=settings.setup.done,
                 phone_present=parts.presence.is_present(now),
             ),
+        ).model_copy(update={"version": parts.version})
+        companion = build_companion_view(state, parts.companion_poster_url, settings).model_copy(
+            update={"version": parts.version}
         )
-        return display, build_companion_view(state, parts.companion_poster_url, settings)
+        return display, companion
 
     return build_views

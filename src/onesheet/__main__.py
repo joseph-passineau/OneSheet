@@ -29,6 +29,7 @@ from onesheet.settings import SettingsStore
 from onesheet.system_time import local_clock
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
+from onesheet.version import package_version
 from onesheet.web.address import AddressTracker, find_network_address
 from onesheet.web.app import WebOptions, create_app
 from onesheet.web.routes import companion_address
@@ -67,6 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--remove-pin",
         action="store_true",
         help="remove the PIN and stop",
+    )
+    parser.add_argument(
+        "--version",
+        action="store_true",
+        help="print the version and stop",
     )
     return parser
 
@@ -202,6 +208,9 @@ def main(
     stream = sys.stdout if stdout is None else stdout
     home_folder = Path.home() if home is None else home
     args = build_parser().parse_args(argv)
+    if args.version:
+        write_line(stream, package_version())
+        return 0
     if args.remove_pin:
         return _remove_pin(home_folder, stream)
     environment = os.environ if env is None else env
