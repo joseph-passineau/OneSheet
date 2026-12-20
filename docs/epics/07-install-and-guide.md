@@ -301,4 +301,101 @@ Then, the owner:
 
 ## Review
 
-*Filled in by the reviewer.*
+*Reviewed once, as a whole, on 2026-12-20, at `7d14c3c`.*
+
+**Verdict: changes needed.** The structure is good: small modules, clear names, real refusals, and nothing hidden from the checks. But an installed OneSheet would not start the show (must fix 1), an update can leave the display off (2 to 5), and the ARM runs can't pass as written (12).
+
+**What was run:** every check passed, and the tests passed on Python 3.11 and 3.13 (1007 each). The code was also broken on purpose in 40 ways: the tests noticed 30. The failures below were reproduced, except where the text says otherwise. The Updates page and the guide were looked at in a browser, at 390 px and on a computer.
+
+### Must fix
+
+- [ ] **Must fix 1: the installed service listens on the wrong port.** `packaging/onesheet.service`. It runs `python -m onesheet` without `--port`, and the default is 8080. `setup.sh`, the kiosk, the updater and the guide all use port 80, so the installation ends with "could not finish" and the screen stays on the desktop. Use `ExecStart=… -m onesheet --port 80`. Keep 8080 as the default for developers. The made-up Raspberry Pi answers on port 80 whatever the service file says: make it read the port of the installed `ExecStart`, so this mistake fails a test.
+
+- [ ] **Must fix 2: a database error leaves OneSheet off.** `update_engine.py`, `updater.py`. Only `OSError` is caught, and `sqlite3.Error` isn't one. With "database or disk is full" during the copy, the service is stopped and never started again, the unfinished record stays, and no result is written. The same happens when restoring. Catch `sqlite3.Error` wherever `OSError` is caught in `_activate`, `_rollback`, `recover` and `main`. Give "Not enough space on the card to update." when SQLite's code is `SQLITE_FULL`.
+
+- [ ] **Must fix 3: going back can stop halfway.** `update_engine.py`, `_rollback`. If deleting the new version fails, `start()` is never reached and the old version stays off. Put the link and the database back, start the old version, and only then delete the new one. A failed deletion is a warning in the log. Whatever fails, always try to start the service. If the database can't be restored, keep the backup and the unfinished record for the next start.
+
+- [ ] **Must fix 4: the repair after a power cut depends on the version that may be broken.** `packaging/onesheet.service`. `ExecStartPre` uses `current/bin/python`, which is the new version after a cut. If that version can't start, the repair can't either, and it fails again every 5 seconds. Any other error of the repair also prevents OneSheet from starting. Before moving the link, write in `~/.local/share/onesheet/` a small script that runs the repair with the Python of the **old** version, by its real path. Start it from the service with `ExecStartPre=-`, so its failure never blocks the start. Remove it when the update ends. Test with a new version whose Python fails.
+
+- [ ] **Must fix 5: systemd can stop the updater in the middle.** `packaging/onesheet-update.service`. `TimeoutStartSec=10min` covers the download, the installation on a slow card and 2 to 5 minutes of proof. If it ends between "stop" and "start", OneSheet stays off. Use `TimeoutStartSec=infinity`, and give `run_setup` its own limit of 30 minutes, before anything is stopped. Its end gives "The update could not finish. Try again."
+
+- [ ] **Must fix 6: after an update, the pages keep the old scripts.** `web/app.py`. `/static` and the pages are sent without `Cache-Control`, so a browser may reuse old files. Reproduced with files 30 days old: the page reloaded as 1.1.0, with the scripts and styles of 1.0.0. The kiosk keeps its profile folder, so even a restart may not help. Send `Cache-Control: no-cache` with the pages and everything in `/static`. The `ETag` already there keeps it fast. Test the header.
+
+- [ ] **Must fix 7: the Updates page gives a wrong result after "Install".** `settings_updates.js`, `update_routes.py`. Reproduced:
+  - The result of the previous update is still in the file. One second after the button, the page shows "Updated to 1.1.0." and stops looking, while 1.2.0 is being installed.
+  - The updater needs a few seconds to start on a Raspberry Pi. After 3 empty answers, the page says "Could not start the update. Try again.", although it is starting.
+
+  Delete the old result in the install route, before starting the service. Wait 60 seconds, not 3, before saying that it didn't start.
+
+- [ ] **Must fix 8: the notes of a version can't be read.** `settings_updates.js`, `companion.css`. The line breaks are lost, and the signs of the changelog show: "### Install from the phone - One line on… - After a restart…". Keep the line breaks (`white-space: pre-line`), and have the service remove the `#` at the start of titles. Still plain text, never HTML.
+
+- [ ] **Must fix 9: the display can lose its browser after an update.** `update_files.py`, `restart_browser`. The new kiosk is started from `onesheet-update.service`. When that service ends, systemd stops everything it started, so the browser closes, and it was outside the desktop's session anyway. (From systemd's documented behaviour, not reproduced here.) Let the running kiosk do it: on a signal such as `USR1`, it closes the browser and replaces itself with `exec "$ROOT/current/onesheet-kiosk" --run`. `restart_browser` only sends the signal. Keep the lock during the `exec`, and test it.
+
+- [ ] **Must fix 10: going back leaves the new version's services.** `setup.sh`, `run_update`. The service files, the `autostart` block and `uninstall` are replaced before the new version has proved itself, and the return to the old version doesn't put them back. A mistake in a new service file would also break the old version. Keep these files in each version folder. The updater installs those of the new version just before the switch, and those of the old one when it goes back, including in the repair after a power cut. Run `systemctl --user daemon-reload` each time.
+
+- [ ] **Must fix 11: a trial version can't be built, installed or updated.** Python writes `1.0.0-rc1` as `1.0.0rc1`.
+  - `tools/release_checks.py` refuses to build it: "has no ready-made wheel". Reproduced.
+  - In `setup.sh`, the name of the wheel and the answer of `--version` wouldn't match either.
+  - `is_newer("1.0.0", "1.0.0-rc1")` is false, so someone on a trial is never offered the final version.
+
+  Compare the versions in one normalized form, in one place, and find the app's wheel by `onesheet-*.whl`. A trial version is older than the final version with the same number. A trial is still never offered.
+
+- [ ] **Must fix 12: the ARM runs can't pass, or could pass without proving enough.** `tests/install/`, `install.yml`.
+  - `fake_origin.py` serves `/OneSheet/releases/…`, but the real address is `/joseph-passineau/OneSheet/releases/…`: it answers 404 to the installer and to the updater. Reproduced. `wait_origin` uses the same wrong address, so it doesn't notice. Take the address from `update_network.py`.
+  - `httpx` uses its own list of certificates (`certifi`), not the system's, so OneSheet will refuse the made-up GitHub and TMDB. Set `SSL_CERT_FILE` for the user services of the container.
+  - `systemd-nspawn` without a private network makes `/proc/sys` read-only, so `sysctl -p` will fail. (From systemd's source, not tried.) Set `SYSTEMD_NSPAWN_API_VFS_WRITABLE=yes` in the test only.
+  - The image is changed by the run, then kept in GitHub's cache: the next run starts from a used system. Work on a copy, and cache only the `.xz`.
+  - The image isn't enlarged, and the installer asks for 1 GB free after three builds. Enlarge the copy before starting it.
+  - A missing picture only prints "picture skipped": it must fail the run.
+  - After the good update, nothing checks that the page reloaded. Check it, for example in the requests received by the service.
+
+- [ ] **Must fix 13: the restart is never offered.** `setup.sh`, `finish`. With `curl … | bash`, the input is the script, not the keyboard, so `[ -t 0 ]` is always false. Ask and read through `/dev/tty` when it can be opened, otherwise don't ask.
+
+- [ ] **Must fix 14: uninstalling doesn't put everything back.** `packaging/uninstall`.
+  - `do_blanking 0` runs after the cleaning and adds a `swayidle` line to the same `autostart` file, even if the blanking was already off before OneSheet. Save the state before the installation (`raspi-config nonint get_blanking`), turn it on again only if it was on, and do it before the cleaning. Make the fake `raspi-config` write that line like the real one.
+  - The kiosk keeps running until the restart. Close it first with `onesheet-kiosk --exit`.
+
+- [ ] **Must fix 15: the guide is wrong or incomplete in two places.**
+  - `what-you-need.md` lists the Zero 2 W and asks for 1 GB of memory. It has 512 MB. Remove it from the list, and say "Raspberry Pi 3, 4 or 5".
+  - Task 4 asks the guide to explain `onesheet-kiosk --exit`. Add it to "If something is wrong", with the full command: "To see the desktop".
+
+- [ ] **Must fix 16: two leftovers of epic 06.** `diagnostics.js`.
+  - The error "Enter the PIN." of the download stays when the page is opened again. Clear it in `loadDiagnostics`.
+  - `saveFile` releases the file right after the click, which can cancel the download on some phones. Release it one minute later.
+
+- [ ] **Must fix 17: ten breakages that no test notices.** Add a test for each:
+  - The 30 seconds of proof can be removed. In `updater_helpers.py`, the two questions "is something playing" use up `good_polls`, so "answers then stops" really tests a version that never answers. Count only the answers of the new version.
+  - The health check can accept another version, or a version that isn't `ready`.
+  - The 200 MB limit during the download can be removed.
+  - Going back can leave the `-wal` and `-shm` files of the new database beside the old one, which can damage it.
+  - `RestartSec=5` can become 500.
+  - `setup.sh` can skip `sysctl -p`, so port 80 only works after a restart.
+  - `uninstall` can turn off `linger` even when OneSheet didn't turn it on.
+  - `display.js` and `companion.js` can ignore the new version, so the open pages never reload. Only the function is tested, not its use.
+
+### Suggestions
+
+- [ ] **Suggestion 1: full card during the installation.** `pip` without space gives "The update could not finish." Check for 1 GB free before the download, as `install.sh` does, and give "Not enough space on the card to update."
+- [ ] **Suggestion 2: power cut just after the installation.** Run `sync` before writing `complete`, so a version marked complete can't contain empty files.
+- [ ] **Suggestion 3: `install.sh` blames the Wi-Fi for everything.** A version that doesn't exist, or GitHub answering with an error, isn't a Wi-Fi problem. When `curl` exits with 22, say "This version can't be downloaded. Try again later."
+- [ ] **Suggestion 4: check the right version at the end of an installation.** `setup.sh`, `activate` accepts any version that answers `ready`. Compare it with `VERSION`.
+- [ ] **Suggestion 5: the updater reads its files through `current`.** Once the link has moved, what it still has to load comes from the new version. Reproduced on Linux. Start it by the real path of the version.
+- [ ] **Suggestion 6: reading the state takes the updater's lock.** `update_is_running` holds it for a moment. An updater starting right then gives up without a result. Try for 2 seconds before giving up.
+- [ ] **Suggestion 7: the live demo shows the classic theme,** which 1.0 doesn't have. Hide that choice when the demo is in the guide.
+
+### Answers to the coder's questions
+
+- **The extra sentence:** "The update could not finish. Try again." is good. Keep it.
+- **`shellcheck` missing on a PC:** the clear "SKIPPED" message is enough, since GitHub always runs it.
+- **If the official image doesn't start on GitHub:** repair the setup of the image first. Use the Debian 13 container only if the image can't work, as task 7 says.
+
+### Documents
+
+Set epic 06 to "Done" and epic 07 to "Being built" in `docs/epics/README.md`.
+
+### Not verified
+
+- No GitHub workflow has run: ARM runs, release, site. The owner's push will show them, and their pictures must be looked at.
+- The guide was looked at through a simple conversion of its pages, not through GitHub's own tool.
+- No real Raspberry Pi, `labwc`, Chromium on ARM, phone or player. In particular, whether a user `autostart` file replaces the system's own, which starts the panel of the desktop.
+- `shellcheck` isn't installed on this PC, so the scripts were only read.
