@@ -59,6 +59,13 @@ def test_the_installer_refuses_before_any_change(
     assert set(call_names(pi.state())) <= allowed
 
 
+def test_the_restart_question_reads_from_the_terminal_device_not_stdin() -> None:
+    setup = (PACKAGING / "setup.sh").read_text(encoding="utf-8")
+    assert "[ -t 0 ]" not in setup
+    assert "exec 4<>/dev/tty" in setup
+    assert "read -r answer <&4" in setup
+
+
 def test_version_option_downloads_that_release(tmp_path: Path) -> None:
     pi = FakePi(tmp_path, version="1.0.0-rc1")
     result = pi.run_install(["--version", "1.0.0-rc1"])

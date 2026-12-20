@@ -242,14 +242,16 @@ finish() {
     return 0
   fi
   say "OneSheet is ready. Restart the Raspberry Pi to start the show."
-  if [ -t 0 ]; then
-    printf 'Restart now? [y/N] ' >&3
-    local answer=""
-    read -r answer || answer=""
-    case "$answer" in
-      y | Y | yes | YES) sudo reboot ;;
-    esac
+  if ! { exec 4<>/dev/tty; } 2>/dev/null; then
+    return 0
   fi
+  printf 'Restart now? [y/N] ' >&4
+  local answer=""
+  read -r answer <&4 || answer=""
+  exec 4>&-
+  case "$answer" in
+    y | Y | yes | YES) sudo reboot ;;
+  esac
 }
 
 run_update() {
