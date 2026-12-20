@@ -440,7 +440,7 @@ The epic is done once the ARM runs are green on GitHub and their pictures look r
 
 - [x] **Suggestion 8: test a damaged download.** `site/install.sh` compares the SHA-256, but no test notices when that comparison is removed. Give a wrong `sha256` in the made-up `release.json`, and expect "The download was damaged" with nothing installed.
 - [x] **Suggestion 9: the tests must not use a real terminal.** Started from a terminal on Linux, the installer tests stop forever at "Restart now?", because `setup.sh` opens `/dev/tty`. GitHub has none, so it isn't affected. Start the scripts with `start_new_session=True`.
-- [ ] **Suggestion 10: remove the old made-up commands.** Only `flock` still uses Python, but `fake_pi_actions.py` and `fake_pi_kiosk.py` keep the Python version of the commands now written in shell. Remove those, and the constants that exist twice in `fake_pi_state.py` and `fake_pi_overrides.py`.
+- [x] **Suggestion 10: remove the old made-up commands.** Only `flock` still uses Python, but `fake_pi_actions.py` and `fake_pi_kiosk.py` keep the Python version of the commands now written in shell. Remove those, and the constants that exist twice in `fake_pi_state.py` and `fake_pi_overrides.py`.
 
 ### First runs on GitHub
 

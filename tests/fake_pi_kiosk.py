@@ -1,16 +1,14 @@
-"""Made-up browser, lock and sleep commands for the installer tests."""
+"""Made-up lock command for the installer tests."""
 
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
-import time
 from importlib import import_module
 from pathlib import Path
 from typing import Any, cast
 
-from fake_pi_state import load_state, save_state
+from fake_pi_state import save_state
 
 LOCK_EX = 0
 LOCK_NB = 0
@@ -18,46 +16,6 @@ if os.name != "nt":
     _fcntl = cast(Any, import_module("fcntl"))
     LOCK_EX = int(_fcntl.LOCK_EX)
     LOCK_NB = int(_fcntl.LOCK_NB)
-
-
-def command_sleep(state: dict[str, Any], _args: list[str]) -> None:
-    delay = float(state.get("sleep_delay", 0))
-    if delay > 0:
-        time.sleep(delay)
-
-
-def command_sync(_state: dict[str, Any], _args: list[str]) -> None:
-    return
-
-
-def command_chromium(state: dict[str, Any], args: list[str]) -> None:
-    if state.get("chromium_alive"):
-        state["chromium_overlap"] = True
-    calls = state.setdefault("chromium_calls", [])
-    calls.append(args)
-    state["chromium_alive"] = True
-    state["chromium_pid"] = os.getpid()
-    count = len(calls)
-    exit_after = int(state.get("chromium_exit_after", 0))
-    if count <= exit_after or not state.get("chromium_block"):
-        state["chromium_alive"] = False
-        save_state(state)
-        return
-
-    def stop(_signum: int, _frame: Any) -> None:
-        state["chromium_alive"] = False
-        save_state(state)
-        raise SystemExit(0)
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
-    save_state(state)
-    try:
-        time.sleep(60)
-    finally:
-        current = load_state()
-        current["chromium_alive"] = False
-        save_state(current)
 
 
 def _lock_file(file: Any) -> bool:

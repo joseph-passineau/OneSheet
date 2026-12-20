@@ -12,20 +12,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from fake_pi_overrides import apply_overrides
+from fake_pi_overrides import DRIVE_LENGTH, apply_overrides
 
 from onesheet.version import normalize_version
 
 STATE_ENV = "FAKE_PI_STATE"
 SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
 OS_RELEASE_PATH = "/etc/os-release"
-DRIVE_LENGTH = 2
 REPLACE_ATTEMPTS = 50
 READ_ATTEMPTS = 50
 STATE_RETRY_SECONDS = 0.01
 DATA_SUFFIX = ".d"
 CALLS_SUFFIX = ".calls"
-VARIABLE_KEYS = ("machine", "uid", "user", "home", "os_release", "free_kb", "version")
 PACKAGING = Path(__file__).resolve().parent.parent / "packaging"
 SWAYIDLE_LINE = "swayidle -w timeout 600 'wlopm --off \\*' resume 'wlopm --on \\*' &"
 PACKAGING_FILES = (
