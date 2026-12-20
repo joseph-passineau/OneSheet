@@ -62,6 +62,16 @@ def _copy_file(source: Path, destination: Path) -> None:
         say(f"Could not copy {source}: {error}")
 
 
+def _copy_lightdm_logs(rootfs_root: Path, artifacts: Path) -> None:
+    source = rootfs_root / "var" / "log" / "lightdm"
+    if not source.is_dir():
+        return
+    try:
+        shutil.copytree(source, artifacts / "lightdm", dirs_exist_ok=True)
+    except OSError as error:
+        say(f"Could not copy {source}: {error}")
+
+
 def _container_running(machine: Any | None) -> bool:
     process = getattr(machine, "process", None) if machine is not None else None
     return process is not None and process.poll() is None
@@ -128,6 +138,7 @@ def collect_artifacts(
     for name in ONESHEET_LOGS:
         _copy_file(logs / name, artifacts / name)
     copy_pictures(rootfs_root, artifacts)
+    _copy_lightdm_logs(rootfs_root, artifacts)
     _collect_journal(rootfs_root, artifacts, machine)
 
 

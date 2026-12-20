@@ -94,6 +94,7 @@ def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
     lightdm = root / "etc" / "lightdm" / "lightdm.conf.d" / "50-onesheet-test.conf"
     _write_private(
         lightdm,
+        "[LightDM]\nlogind-check-graphical=false\n\n"
         "[Seat:*]\nautologin-user=pi\nautologin-user-timeout=0\nautologin-session=labwc\n",
         0o644,
     )

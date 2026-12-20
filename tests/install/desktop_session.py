@@ -15,6 +15,7 @@ DESKTOP_ERROR = "The desktop session of pi did not start"
 DIAGNOSTIC_COMMANDS = (
     ("systemctl status lightdm", ["systemctl", "status", "lightdm"]),
     ("loginctl list-sessions", ["loginctl", "list-sessions"]),
+    ("loginctl show-seat seat0", ["loginctl", "show-seat", "seat0"]),
     (
         "journalctl -b -u lightdm --no-pager",
         ["journalctl", "-b", "-u", "lightdm", "--no-pager"],

@@ -157,6 +157,28 @@ def test_the_report_gets_the_journal_from_the_running_container(
     )
 
 
+def test_the_report_saves_the_lightdm_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _arm_log, report, _image_system = _modules(monkeypatch)
+    rootfs = tmp_path / "work" / "rootfs"
+    lightdm = rootfs / "var" / "log" / "lightdm"
+    lightdm.mkdir(parents=True)
+    (lightdm / "lightdm.log").write_text("lightdm details\n", encoding="utf-8")
+    (lightdm / "seat0-greeter.log").write_text("greeter details\n", encoding="utf-8")
+
+    def fake_run(_command: list[str], **_kwargs: Any) -> SimpleNamespace:
+        return SimpleNamespace(returncode=0, stdout="journal\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    artifacts = tmp_path / "artifacts"
+    report.collect_artifacts(rootfs, artifacts, None, None)
+    assert (artifacts / "lightdm" / "lightdm.log").read_text(encoding="utf-8") == (
+        "lightdm details\n"
+    )
+    assert (artifacts / "lightdm" / "seat0-greeter.log").read_text(encoding="utf-8") == (
+        "greeter details\n"
+    )
+
+
 def test_the_report_is_collected_before_the_image_closes_and_journal_folder_exists() -> None:
     run_source = RUN.read_text(encoding="utf-8")
     suite_source = run_source[run_source.index("def run_suite(") :]

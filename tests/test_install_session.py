@@ -82,13 +82,22 @@ def test_a_missing_desktop_session_prints_lightdm_details_and_fails(
     assert calls[1:] == [
         ["systemctl", "status", "lightdm"],
         ["loginctl", "list-sessions"],
+        ["loginctl", "show-seat", "seat0"],
         ["journalctl", "-b", "-u", "lightdm", "--no-pager"],
     ]
     assert "systemctl status lightdm" in output
     assert "loginctl list-sessions" in output
+    assert "loginctl show-seat seat0" in output
     assert "journalctl -b -u lightdm --no-pager" in output
     assert "output for systemctl" in output
     assert "stderr for systemctl" in output
+
+
+def test_the_arm_lightdm_config_disables_the_graphical_seat_check() -> None:
+    source = IMAGE_SYSTEM.read_text(encoding="utf-8")
+    assert '"[LightDM]\\nlogind-check-graphical=false\\n\\n"' in source
+    assert '"[Seat:*]\\nautologin-user=pi' in source
+    assert source.index('"[LightDM]') < source.index('"[Seat:*]')
 
 
 def test_the_arm_runner_waits_for_the_desktop_session_after_each_start() -> None:
