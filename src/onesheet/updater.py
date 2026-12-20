@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import sqlite3
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -38,7 +39,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         updater = Updater(home=home, client=client)
         try:
             result = updater.recover() if args.recover else updater.run()
-        except (OSError, ValueError, httpx.HTTPError) as error:
+        except (OSError, sqlite3.Error, ValueError, httpx.HTTPError) as error:
             _LOGGER.exception("The updater failed")
             write_line(
                 sys.stdout,

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import errno
 import re
+import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -134,3 +136,13 @@ def result_sentence(result: UpdateResult) -> str:
     if result.status is UpdateStatus.UNDONE:
         return f"Version {result.next_version} didn't start, so {result.current_version} is back."
     return STATIC_SENTENCES.get(result.status, FAILED_SENTENCE)
+
+
+def error_status(error: OSError | sqlite3.Error) -> UpdateStatus:
+    """Map a file or database error to the update result it deserves."""
+    if isinstance(error, sqlite3.Error):
+        code = getattr(error, "sqlite_errorcode", 0)
+        return (
+            UpdateStatus.CARD_FULL if (code & 0xFF) == sqlite3.SQLITE_FULL else UpdateStatus.FAILED
+        )
+    return UpdateStatus.CARD_FULL if error.errno == errno.ENOSPC else UpdateStatus.FAILED

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
+import pytest
 from updater_helpers import (
     NEW,
     OLD,
@@ -18,7 +19,10 @@ from updater_helpers import (
     result_file,
 )
 
-from onesheet.updates import UpdateStatus
+import onesheet.update_engine as updater_module
+import onesheet.updater as updater_command
+from onesheet.update_files import PendingUpdate
+from onesheet.updates import UpdateStatus, result_sentence
 
 
 class FullCardStream(httpx.SyncByteStream):
@@ -29,6 +33,79 @@ class FullCardStream(httpx.SyncByteStream):
 
 def _log_text(home: Path) -> str:
     return (home / ".onesheet" / "logs" / "update.log").read_text(encoding="utf-8")
+
+
+def _sqlite_error(message: str, code: int = sqlite3.SQLITE_FULL) -> sqlite3.Error:
+    error = sqlite3.OperationalError(message)
+    error.sqlite_errorcode = code
+    return error
+
+
+def test_a_full_card_during_the_database_copy_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
+
+    def fail_backup(source: Path, backup: Path) -> None:
+        raise _sqlite_error("database or disk is full")
+
+    monkeypatch.setattr(updater_module, "backup_database", fail_backup)
+    result = updater.run()
+    assert result is not None and result.status is UpdateStatus.CARD_FULL
+    assert result_sentence(result) == "Not enough space on the card to update."
+    assert world.service_calls[-1] == "start"
+    assert world.running_version == OLD
+    assert links.current_target() == fixture["install_root"] / "versions" / OLD
+    assert result_file(fixture["home"])["status"] == "card-full"
+
+
+def test_a_full_card_while_restoring_the_database_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, world, links, fixture, _clock, _client = make_updater(tmp_path)
+    world.health_mode = "never"
+
+    def fail_restore(backup: Path, database: Path) -> None:
+        raise _sqlite_error("database or disk is full")
+
+    monkeypatch.setattr(updater_module, "restore_database", fail_restore)
+    result = updater.run()
+    assert result is not None and result.status is UpdateStatus.CARD_FULL
+    assert links.current_target() == fixture["install_root"] / "versions" / OLD
+    assert result_file(fixture["home"])["status"] == "card-full"
+
+
+def test_a_database_error_while_repairing_a_power_cut_is_logged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    updater, _world, _links, fixture, _clock, _client = make_updater(tmp_path)
+    pending = PendingUpdate(
+        OLD,
+        NEW,
+        str(fixture["versions"] / OLD),
+        str(fixture["versions"] / NEW),
+        str(fixture["database"]),
+        str(fixture["home"] / ".onesheet" / "update" / "onesheet.db.backup"),
+        False,
+    )
+    monkeypatch.setattr(updater_module, "read_pending", lambda _path: pending)
+
+    def fail_restore(self: object, pending_update: object) -> None:
+        raise _sqlite_error("database or disk is full")
+
+    monkeypatch.setattr(updater_module.Updater, "_restore_pending_files", fail_restore)
+    assert updater.recover() is None
+    assert "could not be repaired" in _log_text(fixture["home"])
+
+
+def test_the_command_line_catches_a_database_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(self: object) -> None:
+        raise _sqlite_error("database or disk is full")
+
+    monkeypatch.setattr(updater_command.Updater, "run", fail)
+    assert updater_command.main([]) == 1
 
 
 def test_a_good_update_keeps_the_database_and_deletes_older_versions(tmp_path: Path) -> None:

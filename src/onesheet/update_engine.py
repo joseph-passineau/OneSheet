@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import errno
 import logging
+import sqlite3
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -53,6 +53,7 @@ from onesheet.updates import (
     ReleaseInfo,
     UpdateResult,
     UpdateStatus,
+    error_status,
     is_newer,
 )
 from onesheet.version import package_version
@@ -147,7 +148,7 @@ class Updater:
             _LOGGER.exception("The update files could not be written")
             remove_work_folder(self.work_folder)
             next_version = release.version if release is not None else None
-            return self._finish(self._os_status(error), current, next_version)
+            return self._finish(error_status(error), current, next_version)
         if playing(self.client, self.health_url):
             remove_work_folder(self.work_folder)
             return self._finish(UpdateStatus.PLAYING, current, release.version)
@@ -186,8 +187,8 @@ class Updater:
             if healthy:
                 return self._complete(release, pending)
             _LOGGER.warning("Version %s did not stay up", release.version)
-        except OSError as error:
-            status = self._os_status(error)
+        except (OSError, sqlite3.Error) as error:
+            status = error_status(error)
             _LOGGER.exception("The update could not be activated")
         return self._rollback(pending, status)
 
@@ -220,9 +221,9 @@ class Updater:
             remove_work_folder(self.work_folder)
             if not self._wait_healthy(pending.old_version, self.health_timeout):
                 _LOGGER.warning("The old version did not answer after rolling back")
-        except OSError as error:
+        except (OSError, sqlite3.Error) as error:
             _LOGGER.exception("The rollback failed")
-            status = self._os_status(error)
+            status = error_status(error)
         return self._finish(status, pending.old_version, pending.new_version)
 
     def _restore_pending_files(self, pending: PendingUpdate) -> None:
@@ -255,7 +256,7 @@ class Updater:
             remove_pending(self.pending_path)
             remove_work_folder(self.work_folder)
             return self._finish(UpdateStatus.UNDONE, pending.old_version, pending.new_version)
-        except OSError:
+        except (OSError, sqlite3.Error):
             _LOGGER.exception("The interrupted update could not be repaired")
             return None
         finally:
@@ -281,12 +282,6 @@ class Updater:
                 break
             self.sleep(min(self.poll_interval, remaining))
         return health_ready(self.client, self.health_url, version)
-
-    @staticmethod
-    def _os_status(error: OSError) -> UpdateStatus:
-        if error.errno == errno.ENOSPC:
-            return UpdateStatus.CARD_FULL
-        return UpdateStatus.FAILED
 
     def _finish(
         self,
