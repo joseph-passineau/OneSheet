@@ -1,0 +1,272 @@
+"""Prepare and boot the Raspberry Pi OS container and talk to its systemd."""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import secrets
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+from image_mount import Rootfs
+
+INSTALL_FOLDER = Path(__file__).resolve().parent
+MACHINE = "onesheet-test"
+MACHINE_ID = "onesheet-test"
+BOOT_TIMEOUT = 120.0
+HOSTS = (
+    "github.com",
+    "api.github.com",
+    "api.themoviedb.org",
+    "image.tmdb.org",
+    "joseph-passineau.github.io",
+)
+CERT_NAMES = ",".join(f"DNS:{name}" for name in HOSTS)
+
+
+def _make_certificate(folder: Path) -> tuple[Path, Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    key = folder / "origin.key"
+    cert = folder / "origin.crt"
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            str(key),
+            "-out",
+            str(cert),
+            "-days",
+            "2",
+            "-subj",
+            "/CN=github.com",
+            "-addext",
+            f"subjectAltName={CERT_NAMES}",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return cert, key
+
+
+def _write_private(path: Path, text: str, mode: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    path.chmod(mode)
+
+
+def _copy_test_files(
+    root: Path, test_folder: Path, test_target: Path, uv_binary: Path | None
+) -> None:
+    test_target.mkdir(parents=True, exist_ok=True)
+    for name in ("fake_origin.py", "arm_scenarios.py", "scenario_client.py"):
+        shutil.copy2(INSTALL_FOLDER / name, test_target / name)
+    shutil.copy2(test_folder / "info.json", test_target / "info.json")
+    pictures = test_target / "pictures"
+    pictures.mkdir(exist_ok=True)
+    pictures.chmod(0o777)
+    test_target.chmod(0o777)
+    latest = test_target / "latest"
+    latest.write_text("", encoding="utf-8")
+    latest.chmod(0o666)
+    chosen_uv = uv_binary if uv_binary is not None else shutil.which("uv")
+    if chosen_uv:
+        target_uv = root / "usr" / "local" / "bin" / "uv"
+        target_uv.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(chosen_uv, target_uv)
+        target_uv.chmod(0o755)
+
+
+def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
+    ca_folder = root / "usr" / "local" / "share" / "ca-certificates"
+    ca_folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(cert, ca_folder / "onesheet-test.crt")
+    hosts = root / "etc" / "hosts"
+    lines = hosts.read_text(encoding="utf-8").splitlines()
+    lines.append("127.0.0.1 " + " ".join(HOSTS))
+    hosts.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    password = subprocess.check_output(
+        ["openssl", "passwd", "-6", "onesheet-test"], text=True
+    ).strip()
+    for folder in (rootfs.boot, root / "boot" / "firmware"):
+        if folder.is_dir():
+            (folder / "userconf.txt").write_text(f"pi:{password}\n", encoding="utf-8")
+    _write_private(
+        root / "etc" / "sudoers.d" / "010_onesheet-test",
+        "pi ALL=(ALL) NOPASSWD: ALL\n",
+        0o440,
+    )
+    lightdm = root / "etc" / "lightdm" / "lightdm.conf.d" / "50-onesheet-test.conf"
+    _write_private(
+        lightdm,
+        "[Seat:*]\nautologin-user=pi\nautologin-user-timeout=0\nautologin-session=labwc\n",
+        0o644,
+    )
+    environment = root / "etc" / "environment"
+    text = environment.read_text(encoding="utf-8") if environment.exists() else ""
+    text += "\nWLR_BACKENDS=headless\nWLR_RENDERER=pixman\nWLR_LIBINPUT_NO_DEVICES=1\n"
+    environment.write_text(text, encoding="utf-8")
+    (root / "etc" / "machine-id").write_text(secrets.token_hex(16) + "\n", encoding="utf-8")
+    home = root / "home" / "pi"
+    home.mkdir(parents=True, exist_ok=True)
+    os_any: Any = os
+    os_any.chown(home, 1000, 1000)
+
+
+def prepare_rootfs(rootfs: Rootfs, test_folder: Path, uv_binary: Path | None) -> None:
+    root = rootfs.root
+    test_target = root / "opt" / "onesheet-test"
+    _copy_test_files(root, test_folder, test_target, uv_binary)
+    cert_dir = test_target / "certs"
+    cert_dir.mkdir(exist_ok=True)
+    cert, _key = _make_certificate(cert_dir)
+    _configure_system(root, rootfs, cert)
+
+
+def container_run(
+    machine: str,
+    argv: list[str],
+    *,
+    user: str | None = None,
+    timeout: float = 300.0,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    command = [
+        "systemd-run",
+        "--machine",
+        machine,
+        "--wait",
+        "--pipe",
+        "--quiet",
+        "--collect",
+    ]
+    if user is not None:
+        command += [
+            "--uid",
+            user,
+            "--property=WorkingDirectory=/home/pi",
+            "--setenv=HOME=/home/pi",
+            "--setenv=XDG_RUNTIME_DIR=/run/user/1000",
+            "--setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus",
+            "--setenv=WAYLAND_DISPLAY=wayland-0",
+        ]
+    command += [
+        "--setenv=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "--",
+        *argv,
+    ]
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+    )
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"Container command failed ({result.returncode}): {argv}\n"
+            f"{result.stdout}\n{result.stderr}"
+        )
+    return result
+
+
+class Machine:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.process: subprocess.Popen[str] | None = None
+        self.log_path = root.parent / "nspawn.log"
+
+    def start(self) -> None:
+        if self.process is not None:
+            return
+        log = self.log_path.open("w", encoding="utf-8")
+        self.process = subprocess.Popen(
+            [
+                "systemd-nspawn",
+                "--boot",
+                "--machine",
+                MACHINE,
+                "--directory",
+                str(self.root),
+                "--console=pipe",
+            ],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
+        self._wait_boot()
+
+    def _wait_boot(self) -> None:
+        deadline = time.monotonic() + BOOT_TIMEOUT
+        while time.monotonic() < deadline:
+            if self.process is not None and self.process.poll() is not None:
+                raise RuntimeError(f"systemd-nspawn stopped:\n{self.log_path.read_text()}")
+            probe = container_run(MACHINE, ["/bin/true"], timeout=10.0, check=False)
+            if probe.returncode == 0:
+                return
+            time.sleep(1.0)
+        raise RuntimeError("The container did not finish starting.")
+
+    def stop(self) -> None:
+        if self.process is None:
+            return
+        subprocess.run(["machinectl", "poweroff", MACHINE], check=False)
+        try:
+            self.process.wait(timeout=60.0)
+        except subprocess.TimeoutExpired:
+            self.kill_hard()
+        self.process = None
+        time.sleep(2.0)
+
+    def kill_hard(self) -> None:
+        if self.process is None:
+            return
+        os_any: Any = os
+        signal_any: Any = signal
+        with contextlib.suppress(ProcessLookupError):
+            os_any.killpg(os_any.getpgid(self.process.pid), signal_any.SIGKILL)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.process.wait(timeout=30.0)
+        self.process = None
+        time.sleep(2.0)
+
+    def run(self, argv: list[str], *, user: str | None = None, timeout: float = 300.0) -> str:
+        result = container_run(MACHINE, argv, user=user, timeout=timeout)
+        return result.stdout
+
+
+def start_origin(machine: Machine) -> None:
+    origin = (
+        "systemd-run --machine "
+        f"{MACHINE} --unit=onesheet-origin --collect --quiet -- "
+        "/usr/bin/python3 -u /opt/onesheet-test/fake_origin.py "
+        "--cert /opt/onesheet-test/certs/origin.crt "
+        "--key /opt/onesheet-test/certs/origin.key "
+        "--releases /opt/onesheet-test/releases "
+        "--latest-file /opt/onesheet-test/latest"
+    )
+    result = subprocess.run(origin, shell=True, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"Could not start the fake origin: {result.stderr}")
+    wait_origin(machine)
+
+
+def wait_origin(machine: Machine) -> None:
+    script = (
+        "for i in $(seq 1 30); do "
+        "curl -fsS --max-time 2 "
+        "https://github.com/OneSheet/releases/latest/download/release.json "
+        ">/dev/null && exit 0; sleep 1; done; exit 1"
+    )
+    machine.run(["/bin/bash", "-c", script], timeout=60.0)

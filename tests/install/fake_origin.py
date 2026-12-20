@@ -1,0 +1,170 @@
+"""Fake GitHub, TMDB and images served over HTTPS inside the ARM test container."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import ssl
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+_LOGGER = logging.getLogger("onesheet.fake-origin")
+MOVIE_ID = 11
+POSTER_SVG = b"""<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1500">
+<rect width="1000" height="1500" fill="#532b66"/>
+<rect x="80" y="80" width="840" height="1340" fill="none" stroke="#f5d36a" stroke-width="12"/>
+<text x="500" y="700" text-anchor="middle" fill="#f5d36a" font-size="110">PAPER</text>
+<text x="500" y="850" text-anchor="middle" fill="#f5d36a" font-size="110">FOXES</text>
+</svg>
+"""
+ResponseData = tuple[int, bytes, str]
+
+
+class Origin:
+    def __init__(self, releases: Path, latest_file: Path) -> None:
+        self.releases = releases
+        self.latest_file = latest_file
+
+    def latest_version(self) -> str:
+        return self.latest_file.read_text(encoding="utf-8").strip()
+
+    def release_file(self, version: str, name: str) -> bytes | None:
+        path = self.releases / version / name
+        return path.read_bytes() if path.is_file() else None
+
+
+def _movie_details() -> dict[str, Any]:
+    return {
+        "id": MOVIE_ID,
+        "title": "Paper Foxes",
+        "original_title": "Paper Foxes",
+        "overview": "A made-up film for the installer test.",
+        "release_date": "2025-05-01",
+        "runtime": 95,
+        "poster_path": "/poster.svg",
+        "images": {
+            "posters": [
+                {
+                    "file_path": "/poster.svg",
+                    "iso_639_1": None,
+                    "vote_average": 9.0,
+                    "width": 1000,
+                    "height": 1500,
+                }
+            ]
+        },
+        "release_dates": {
+            "results": [
+                {
+                    "iso_3166_1": "CA",
+                    "release_dates": [
+                        {
+                            "type": 3,
+                            "certification": "PG",
+                            "release_date": "2025-05-01T00:00:00.000Z",
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+
+
+def _json_response(body: object) -> ResponseData:
+    return 200, json.dumps(body).encode("utf-8"), "application/json"
+
+
+def _release_data(origin: Origin, version: str, name: str) -> ResponseData:
+    data = origin.release_file(version, name)
+    if data is None:
+        return 404, b"not found", "text/plain"
+    content = "application/json" if name.endswith(".json") else "application/gzip"
+    return 200, data, content
+
+
+def _github_response(origin: Origin, path: str) -> ResponseData | None:
+    if path.startswith("/OneSheet/releases/latest/download/"):
+        name = path.rsplit("/", 1)[-1]
+        return _release_data(origin, origin.latest_version(), name)
+    if path.startswith("/OneSheet/releases/download/v"):
+        parts = path.split("/")
+        version = parts[4].removeprefix("v")
+        return _release_data(origin, version, parts[5])
+    if path.endswith("/releases/latest"):
+        version = origin.latest_version()
+        return _json_response(
+            {
+                "tag_name": f"v{version}",
+                "body": "A made-up release note.\nPlain text only.",
+                "prerelease": False,
+            }
+        )
+    return None
+
+
+def _tmdb_response(path: str) -> ResponseData | None:
+    if path == "/3/authentication":
+        return _json_response({"success": True})
+    if path.startswith("/3/movie/"):
+        return _json_response(_movie_details())
+    if path.startswith(("/3/discover/", "/3/search/")):
+        return _json_response({"results": []})
+    if path.startswith("/t/p/"):
+        return 200, POSTER_SVG, "image/svg+xml"
+    return None
+
+
+def response_for(origin: Origin, path: str) -> ResponseData:
+    answer = _github_response(origin, path)
+    if answer is None:
+        answer = _tmdb_response(path)
+    return answer if answer is not None else (404, b"not found", "text/plain")
+
+
+def make_handler(origin: Origin) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:
+            _LOGGER.info("%s - %s", self.address_string(), format % args)
+
+        def do_GET(self) -> None:
+            path = urlparse(self.path).path
+            status, body, content_type = response_for(origin, path)
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return Handler
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cert", type=Path, required=True)
+    parser.add_argument("--key", type=Path, required=True)
+    parser.add_argument("--releases", type=Path, required=True)
+    parser.add_argument("--latest-file", type=Path, required=True)
+    args = parser.parse_args()
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        stream=sys.stderr,
+    )
+    origin = Origin(args.releases, args.latest_file)
+    server = ThreadingHTTPServer(("0.0.0.0", 443), make_handler(origin))
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(str(args.cert), str(args.key))
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

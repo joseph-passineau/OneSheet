@@ -1,0 +1,198 @@
+"""Run the install and update suite inside the Raspberry Pi OS ARM image."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+from image_mount import Rootfs, ensure_image, read_image_settings, say
+from image_system import Machine, container_run, prepare_rootfs, start_origin
+
+INSTALL_FOLDER = Path(__file__).resolve().parent
+IGNORED = (
+    ".git",
+    ".venv",
+    "node_modules",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    "dist",
+    "artifacts",
+)
+VERSION_PATTERN = re.compile(r'(?m)^version = "[^"]+"')
+VERSION_PARTS = 3
+MAIN_ENDING = 'if __name__ == "__main__":\n    raise SystemExit(main())'
+BAD_MAIN_ENDING = (
+    'if __name__ == "__main__":\n    raise SystemExit(main() if "--version" in sys.argv else 1)'
+)
+
+
+def project_version(repo: Path) -> str:
+    data = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))
+    return str(data["project"]["version"])
+
+
+def bump_minor(version: str) -> str:
+    parts = [int(part) for part in version.split(".")]
+    while len(parts) < VERSION_PARTS:
+        parts.append(0)
+    parts[1] += 1
+    parts[2] = 0
+    return ".".join(str(part) for part in parts)
+
+
+def set_version(repo: Path, version: str) -> None:
+    path = repo / "pyproject.toml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(VERSION_PATTERN.sub(f'version = "{version}"', text, count=1), encoding="utf-8")
+
+
+def make_bad_version(repo: Path) -> None:
+    main = repo / "src" / "onesheet" / "__main__.py"
+    text = main.read_text(encoding="utf-8")
+    if MAIN_ENDING not in text:
+        raise RuntimeError("Could not make the bad test version stop at once.")
+    main.write_text(text.replace(MAIN_ENDING, BAD_MAIN_ENDING), encoding="utf-8")
+
+
+def copy_repo(source: Path, target: Path, version: str, *, bad: bool = False) -> None:
+    def ignore(_folder: str, names: list[str]) -> list[str]:
+        return [name for name in names if name in IGNORED or name.endswith(".pyc")]
+
+    shutil.copytree(source, target, ignore=ignore)
+    if version != project_version(source):
+        set_version(target, version)
+    if bad:
+        make_bad_version(target)
+
+
+def build_command(info: dict[str, str]) -> str:
+    builds = [
+        (slot, info[key])
+        for slot, key in (
+            ("current", "current"),
+            ("next", "next"),
+            ("bad", "bad"),
+        )
+    ]
+    lines = [
+        "set -euo pipefail",
+        "update-ca-certificates",
+        "if ! python3 -m pip --version >/dev/null 2>&1; then",
+        "  apt-get update",
+        "  apt-get install -y python3-pip",
+        "fi",
+    ]
+    for slot, version in builds:
+        lines += [
+            f"cd /opt/onesheet-test/repos/{slot}",
+            f"/usr/bin/python3 -m tools.build_release --tag v{version} "
+            f"--output /opt/onesheet-test/releases/{version}",
+        ]
+    return "\n".join(lines)
+
+
+def copy_pictures(rootfs: Rootfs, artifacts: Path) -> None:
+    source = rootfs.root / "opt" / "onesheet-test" / "pictures"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+        for path in source.iterdir():
+            if path.is_file():
+                shutil.copy2(path, artifacts / path.name)
+        say(f"Pictures saved in {artifacts}")
+
+
+def run_phases(machine: Machine, rootfs: Rootfs, artifacts: Path) -> None:
+    scenario = ["/usr/bin/python3", "-u", "/opt/onesheet-test/arm_scenarios.py"]
+    output = machine.run([*scenario, "install"], user="pi", timeout=1200.0)
+    say(output.strip())
+    machine.stop()
+    machine.start()
+    start_origin(machine)
+    output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
+    say(output.strip())
+    machine.kill_hard()
+    machine.start()
+    start_origin(machine)
+    try:
+        output = machine.run([*scenario, "after-power-cut"], user="pi", timeout=1800.0)
+        say(output.strip())
+    finally:
+        copy_pictures(rootfs, artifacts)
+
+
+def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace) -> dict[str, str]:
+    current = project_version(repo)
+    next_version = bump_minor(current)
+    info = {
+        "current": current,
+        "next": next_version,
+        "bad": bump_minor(next_version),
+    }
+    test_folder = work / "test-folder"
+    test_folder.mkdir()
+    (test_folder / "info.json").write_text(json.dumps(info), encoding="utf-8")
+    uv_path = Path(args.uv).expanduser() if args.uv else None
+    prepare_rootfs(rootfs, test_folder, uv_path)
+    repos = rootfs.root / "opt" / "onesheet-test" / "repos"
+    copy_repo(repo, repos / "current", current)
+    copy_repo(repo, repos / "next", next_version)
+    copy_repo(repo, repos / "bad", info["bad"], bad=True)
+    latest = rootfs.root / "opt" / "onesheet-test" / "latest"
+    latest.write_text(current, encoding="utf-8")
+    latest.chmod(0o666)
+    return info
+
+
+def run_suite(repo: Path, args: argparse.Namespace) -> int:
+    settings = read_image_settings()
+    cache = Path(args.cache).expanduser()
+    _archive, image = ensure_image(cache, settings)
+    work = Path(tempfile.mkdtemp(prefix="onesheet-arm-"))
+    rootfs = Rootfs.mount(image, work)
+    machine = Machine(rootfs.root)
+    artifacts = Path(args.artifacts).expanduser()
+    try:
+        info = setup_image(repo, rootfs, work, args)
+        machine.start()
+        container_run(
+            "onesheet-test",
+            ["/bin/bash", "-c", build_command(info)],
+            timeout=1800.0,
+        )
+        start_origin(machine)
+        run_phases(machine, rootfs, artifacts)
+    finally:
+        machine.stop()
+        rootfs.close()
+    return 0
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repository", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--uv", type=Path, default=None)
+    return parser.parse_args(argv)
+
+
+def main() -> int:
+    args = parse_args(sys.argv[1:])
+    try:
+        return run_suite(args.repository.resolve(), args)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        say(f"ARM install test failed: {error}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

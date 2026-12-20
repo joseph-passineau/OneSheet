@@ -1,0 +1,49 @@
+name: Install tests
+
+on:
+  pull_request:
+    paths:
+      - packaging/**
+      - site/install.sh
+      - src/onesheet/updater.py
+      - src/onesheet/update_*.py
+      - src/onesheet/updates.py
+      - uv.lock
+      - tests/install/**
+      - .github/workflows/install.yml
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - name: Cache Raspberry Pi OS image
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/onesheet-arm-image
+          key: raspios-arm64-${{ hashFiles('tests/install/image.env') }}
+      - name: Install the container tools
+        run: sudo apt-get update && sudo apt-get install -y systemd-container xz-utils openssl
+      - name: Run the ARM install and update suite
+        run: |
+          sudo -E python3 tests/install/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --cache "$HOME/.cache/onesheet-arm-image" \
+            --artifacts "$GITHUB_WORKSPACE/artifacts" \
+            --uv "$(command -v uv)"
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arm-install-pictures
+          path: artifacts/
+          if-no-files-found: ignore
