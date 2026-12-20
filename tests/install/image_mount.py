@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import lzma
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,8 @@ IMAGE_BASE = "https://downloads.raspberrypi.com/raspios_arm64/images"
 IMAGE_FOLDER_PREFIX = "raspios_arm64-"
 IMAGE_SUFFIX = "-raspios-trixie-arm64.img.xz"
 SHA_CHUNK = 1024 * 1024
+IMAGE_EXTRA_BYTES = 2 * 1024 * 1024 * 1024
+PARTITION_LINE = re.compile(r"^(\d+):", re.MULTILINE)
 
 
 def say(text: str) -> None:
@@ -44,7 +47,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def ensure_image(cache: Path, settings: dict[str, str]) -> tuple[Path, Path]:
+def ensure_image(cache: Path, settings: dict[str, str]) -> Path:
     cache.mkdir(parents=True, exist_ok=True)
     archive = cache / settings["RASPIOS_IMAGE"]
     expected = settings["RASPIOS_SHA256"]
@@ -58,12 +61,45 @@ def ensure_image(cache: Path, settings: dict[str, str]) -> tuple[Path, Path]:
         temporary.replace(archive)
     if sha256_file(archive) != expected:
         raise RuntimeError("The Raspberry Pi OS image SHA-256 does not match.")
-    image = cache / archive.name.removesuffix(".xz")
-    if not image.exists():
-        say("Extracting the Raspberry Pi OS image")
-        with lzma.open(archive, "rb") as source, image.open("wb") as target:
-            shutil.copyfileobj(source, target, SHA_CHUNK)
-    return archive, image
+    return archive
+
+
+def extract_image(archive: Path, work: Path) -> Path:
+    work.mkdir(parents=True, exist_ok=True)
+    image = work / archive.name.removesuffix(".xz")
+    say("Extracting the Raspberry Pi OS image")
+    with lzma.open(archive, "rb") as source, image.open("wb") as target:
+        shutil.copyfileobj(source, target, SHA_CHUNK)
+    return image
+
+
+def _partition_numbers(image: Path) -> list[int]:
+    completed = subprocess.run(
+        ["parted", "--script", "--machine", str(image), "unit", "s", "print"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
+    return [int(match.group(1)) for match in PARTITION_LINE.finditer(completed.stdout)]
+
+
+def enlarge_image(image: Path, extra_bytes: int = IMAGE_EXTRA_BYTES) -> None:
+    size = image.stat().st_size
+    with image.open("ab") as file:
+        file.truncate(size + extra_bytes)
+    partitions = _partition_numbers(image)
+    if not partitions:
+        raise RuntimeError("The image has no partitions.")
+    subprocess.run(
+        ["parted", "--script", str(image), "resizepart", str(partitions[-1]), "100%"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
 
 
 @dataclass
@@ -86,6 +122,7 @@ class Rootfs:
         partitions = sorted(str(path) for path in Path("/dev").glob(f"{Path(loop).name}p*"))
         if not partitions:
             raise RuntimeError("The image has no partitions.")
+        subprocess.run(["resize2fs", partitions[-1]], check=True)
         subprocess.run(["mount", partitions[-1], str(root)], check=True)
         if len(partitions) > 1:
             subprocess.run(["mount", partitions[0], str(boot)], check=True)

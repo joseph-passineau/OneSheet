@@ -340,7 +340,7 @@ Then, the owner:
 
   Compare the versions in one normalized form, in one place, and find the app's wheel by `onesheet-*.whl`. A trial version is older than the final version with the same number. A trial is still never offered.
 
-- [ ] **Must fix 12: the ARM runs can't pass, or could pass without proving enough.** `tests/install/`, `install.yml`.
+- [x] **Must fix 12: the ARM runs can't pass, or could pass without proving enough.** `tests/install/`, `install.yml`.
   - `fake_origin.py` serves `/OneSheet/releases/…`, but the real address is `/joseph-passineau/OneSheet/releases/…`: it answers 404 to the installer and to the updater. Reproduced. `wait_origin` uses the same wrong address, so it doesn't notice. Take the address from `update_network.py`.
   - `httpx` uses its own list of certificates (`certifi`), not the system's, so OneSheet will refuse the made-up GitHub and TMDB. Set `SSL_CERT_FILE` for the user services of the container.
   - `systemd-nspawn` without a private network makes `/proc/sys` read-only, so `sysctl -p` will fail. (From systemd's source, not tried.) Set `SYSTEMD_NSPAWN_API_VFS_WRITABLE=yes` in the test only.

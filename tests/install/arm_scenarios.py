@@ -39,10 +39,9 @@ def capture(name: str) -> None:
     PICTURES.mkdir(parents=True, exist_ok=True)
     target = PICTURES / name
     result = run(["grim", str(target)], timeout=30.0)
-    if result.returncode == 0 and target.is_file():
-        say(f"picture: {name}")
-    else:
-        say(f"picture skipped: {name}: {result.stderr.strip()}")
+    if result.returncode != 0 or not target.is_file():
+        raise AssertionError(f"picture {name} could not be taken: {result.stderr.strip()}")
+    say(f"picture: {name}")
 
 
 def chromium_entries() -> dict[int, str]:
@@ -206,7 +205,29 @@ def assert_preserved() -> None:
     assert history_count() == 1
 
 
-def update_to(version: str, expected_result: str, running_version: str) -> None:
+def wait_new_log_line(marker: str, offset: int, *, timeout: float = 60.0) -> None:
+    log_file = HOME / ".onesheet" / "logs" / "onesheet.log"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if log_file.exists():
+            with log_file.open("rb") as file:
+                file.seek(offset)
+                text = file.read().decode("utf-8", "replace")
+            if marker in text:
+                return
+        time.sleep(0.5)
+    raise AssertionError(f"the page did not reload for {marker!r}")
+
+
+def update_to(
+    version: str,
+    expected_result: str,
+    running_version: str,
+    *,
+    check_reload: bool = False,
+) -> None:
+    log_file = HOME / ".onesheet" / "logs" / "onesheet.log"
+    log_offset = log_file.stat().st_size if log_file.exists() else 0
     LATEST.write_text(version, encoding="utf-8")
     status, check = api("POST", "/api/updates/check", timeout=60.0)
     assert status == HTTP_OK and check["available"]["version"] == version, check
@@ -215,6 +236,8 @@ def update_to(version: str, expected_result: str, running_version: str) -> None:
     wait_result(expected_result)
     wait_health(running_version)
     assert_preserved()
+    if check_reload:
+        wait_new_log_line(f"Serving display page for version {running_version}", log_offset)
     capture(f"04-update-{version}.png")
 
 
@@ -247,7 +270,7 @@ def phase_after_power_cut() -> None:
         again.stdout + again.stderr
     )
     say("second install: already up to date")
-    update_to(next_version, f"Updated to {next_version}.", next_version)
+    update_to(next_version, f"Updated to {next_version}.", next_version, check_reload=True)
     say("good update: ok")
     update_to(
         bad_version,

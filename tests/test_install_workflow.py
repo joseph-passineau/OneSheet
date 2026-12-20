@@ -9,6 +9,11 @@ ROOT = Path(__file__).resolve().parent.parent
 INSTALL_FOLDER = ROOT / "tests" / "install"
 WORKFLOW = ROOT / ".github" / "workflows" / "install.yml"
 ACTION_USE = re.compile(r"uses:\s*([^\s@]+)@([0-9a-f]{40})\b")
+IMAGE_MOUNT = INSTALL_FOLDER / "image_mount.py"
+IMAGE_SYSTEM = INSTALL_FOLDER / "image_system.py"
+FAKE_ORIGIN = INSTALL_FOLDER / "fake_origin.py"
+RUN = INSTALL_FOLDER / "run.py"
+SCENARIOS = INSTALL_FOLDER / "arm_scenarios.py"
 
 
 def test_the_image_version_is_written_in_one_place() -> None:
@@ -55,6 +60,54 @@ def test_every_action_in_the_install_workflow_is_pinned() -> None:
     assert uses
     for line in uses:
         assert ACTION_USE.search(line), line
+
+
+def test_the_arm_origin_uses_the_real_github_address_from_the_app() -> None:
+    run_text = RUN.read_text(encoding="utf-8")
+    origin_text = FAKE_ORIGIN.read_text(encoding="utf-8")
+    system_text = IMAGE_SYSTEM.read_text(encoding="utf-8")
+    assert "update_network.py" in run_text
+    assert "DEFAULT_RELEASE_URL" in run_text
+    assert "DEFAULT_RELEASES_API_URL" in run_text
+    assert "/OneSheet/releases" not in origin_text
+    assert "/OneSheet/releases" not in system_text
+    assert "--release-url" in origin_text and "--releases-api-url" in origin_text
+    assert "releases_api_path" in origin_text
+    assert "wait_origin(machine, release_url)" in system_text
+
+
+def test_the_arm_services_trust_the_made_up_certificate_and_sysctl_is_writable() -> None:
+    system_text = IMAGE_SYSTEM.read_text(encoding="utf-8")
+    assert 'SSL_CERTIFICATE_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"' in system_text
+    assert "DefaultEnvironment=SSL_CERT_FILE={SSL_CERTIFICATE_BUNDLE}" in system_text
+    assert 'environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "yes"' in system_text
+    assert 'root / "etc" / "systemd" / "user.conf"' in system_text
+
+
+def test_the_arm_image_runs_on_a_fresh_enlarged_copy_and_only_the_xz_is_cached() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    mount_text = IMAGE_MOUNT.read_text(encoding="utf-8")
+    run_text = RUN.read_text(encoding="utf-8")
+    assert "~/.cache/onesheet-arm-image/*.xz" in workflow
+    assert "parted" in workflow and "e2fsprogs" in workflow
+    assert "def extract_image" in mount_text
+    assert "def enlarge_image" in mount_text
+    assert "resizepart" in mount_text
+    assert "resize2fs" in mount_text
+    assert "IMAGE_EXTRA_BYTES" in mount_text
+    assert "extract_image(archive, work)" in run_text
+    assert "enlarge_image(image)" in run_text
+
+
+def test_a_missing_arm_picture_fails_and_the_good_update_checks_the_page_reloaded() -> None:
+    scenario_text = SCENARIOS.read_text(encoding="utf-8")
+    routes_text = (ROOT / "src" / "onesheet" / "web" / "routes.py").read_text(encoding="utf-8")
+    assert "picture skipped" not in scenario_text
+    assert "could not be taken" in scenario_text
+    assert "check_reload=True" in scenario_text
+    assert "Serving display page for version" in scenario_text
+    assert "Serving display page for version" in routes_text
+    assert "wait_new_log_line" in scenario_text
 
 
 def test_the_install_test_scripts_are_valid_python() -> None:

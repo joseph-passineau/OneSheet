@@ -63,6 +63,15 @@ def test_pages_and_static_files_must_be_revalidated_with_their_etag(tmp_path: Pa
         assert second.headers["cache-control"] == "no-cache"
 
 
+def test_serving_the_display_page_is_logged_for_the_update_test(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = make_service_app(tmp_path)
+    with caplog.at_level(logging.INFO), TestClient(app) as client:
+        assert client.get("/display").status_code == HTTP_OK
+    assert "Serving display page for version" in caplog.text
+
+
 def test_code_svg_follows_the_address_and_port() -> None:
     tracker, finder = make_tracker()
     catalog = FakeCatalog()

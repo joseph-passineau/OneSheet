@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import shutil
@@ -12,7 +13,14 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from image_mount import Rootfs, ensure_image, read_image_settings, say
+from image_mount import (
+    Rootfs,
+    enlarge_image,
+    ensure_image,
+    extract_image,
+    read_image_settings,
+    say,
+)
 from image_system import Machine, container_run, prepare_rootfs, start_origin
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
@@ -29,6 +37,8 @@ IGNORED = (
 )
 VERSION_PATTERN = re.compile(r'(?m)^version = "[^"]+"')
 VERSION_PARTS = 3
+UPDATE_NETWORK_FILE = Path("src") / "onesheet" / "update_network.py"
+URL_NAMES = ("DEFAULT_RELEASE_URL", "DEFAULT_RELEASES_API_URL")
 MAIN_ENDING = 'if __name__ == "__main__":\n    raise SystemExit(main())'
 BAD_MAIN_ENDING = (
     'if __name__ == "__main__":\n    raise SystemExit(main() if "--version" in sys.argv else 1)'
@@ -38,6 +48,24 @@ BAD_MAIN_ENDING = (
 def project_version(repo: Path) -> str:
     data = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))
     return str(data["project"]["version"])
+
+
+def update_network_urls(repo: Path) -> tuple[str, str]:
+    source = (repo / UPDATE_NETWORK_FILE).read_text(encoding="utf-8")
+    found: dict[str, str] = {}
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target = node.targets[0]
+        if not isinstance(target, ast.Name) or target.id not in URL_NAMES:
+            continue
+        value = ast.literal_eval(node.value)
+        if isinstance(value, str):
+            found[target.id] = value
+    missing = [name for name in URL_NAMES if name not in found]
+    if missing:
+        raise RuntimeError(f"update_network.py has no {', '.join(missing)}.")
+    return found["DEFAULT_RELEASE_URL"], found["DEFAULT_RELEASES_API_URL"]
 
 
 def bump_minor(version: str) -> str:
@@ -110,18 +138,24 @@ def copy_pictures(rootfs: Rootfs, artifacts: Path) -> None:
         say(f"Pictures saved in {artifacts}")
 
 
-def run_phases(machine: Machine, rootfs: Rootfs, artifacts: Path) -> None:
+def run_phases(
+    machine: Machine,
+    rootfs: Rootfs,
+    artifacts: Path,
+    release_url: str,
+    releases_api_url: str,
+) -> None:
     scenario = ["/usr/bin/python3", "-u", "/opt/onesheet-test/arm_scenarios.py"]
     output = machine.run([*scenario, "install"], user="pi", timeout=1200.0)
     say(output.strip())
     machine.stop()
     machine.start()
-    start_origin(machine)
+    start_origin(machine, release_url, releases_api_url)
     output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
     say(output.strip())
     machine.kill_hard()
     machine.start()
-    start_origin(machine)
+    start_origin(machine, release_url, releases_api_url)
     try:
         output = machine.run([*scenario, "after-power-cut"], user="pi", timeout=1800.0)
         say(output.strip())
@@ -155,9 +189,16 @@ def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace
 def run_suite(repo: Path, args: argparse.Namespace) -> int:
     settings = read_image_settings()
     cache = Path(args.cache).expanduser()
-    _archive, image = ensure_image(cache, settings)
+    release_url, releases_api_url = update_network_urls(repo)
+    archive = ensure_image(cache, settings)
     work = Path(tempfile.mkdtemp(prefix="onesheet-arm-"))
-    rootfs = Rootfs.mount(image, work)
+    try:
+        image = extract_image(archive, work)
+        enlarge_image(image)
+        rootfs = Rootfs.mount(image, work)
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
     machine = Machine(rootfs.root)
     artifacts = Path(args.artifacts).expanduser()
     try:
@@ -168,8 +209,8 @@ def run_suite(repo: Path, args: argparse.Namespace) -> int:
             ["/bin/bash", "-c", build_command(info)],
             timeout=1800.0,
         )
-        start_origin(machine)
-        run_phases(machine, rootfs, artifacts)
+        start_origin(machine, release_url, releases_api_url)
+        run_phases(machine, rootfs, artifacts, release_url, releases_api_url)
     finally:
         machine.stop()
         rootfs.close()

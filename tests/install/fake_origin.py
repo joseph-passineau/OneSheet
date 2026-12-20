@@ -25,9 +25,21 @@ ResponseData = tuple[int, bytes, str]
 
 
 class Origin:
-    def __init__(self, releases: Path, latest_file: Path) -> None:
+    def __init__(
+        self,
+        releases: Path,
+        latest_file: Path,
+        release_url: str,
+        releases_api_url: str,
+    ) -> None:
         self.releases = releases
         self.latest_file = latest_file
+        release_path = urlparse(release_url).path
+        prefix, separator, _tail = release_path.partition("/latest/download/")
+        if not separator:
+            raise ValueError("The release URL must contain /latest/download/.")
+        self.releases_prefix = prefix
+        self.releases_api_path = urlparse(releases_api_url).path
 
     def latest_version(self) -> str:
         return self.latest_file.read_text(encoding="utf-8").strip()
@@ -87,14 +99,16 @@ def _release_data(origin: Origin, version: str, name: str) -> ResponseData:
 
 
 def _github_response(origin: Origin, path: str) -> ResponseData | None:
-    if path.startswith("/OneSheet/releases/latest/download/"):
+    latest_prefix = f"{origin.releases_prefix}/latest/download/"
+    if path.startswith(latest_prefix):
         name = path.rsplit("/", 1)[-1]
         return _release_data(origin, origin.latest_version(), name)
-    if path.startswith("/OneSheet/releases/download/v"):
-        parts = path.split("/")
-        version = parts[4].removeprefix("v")
-        return _release_data(origin, version, parts[5])
-    if path.endswith("/releases/latest"):
+    download_prefix = f"{origin.releases_prefix}/download/v"
+    if path.startswith(download_prefix):
+        version, separator, name = path.removeprefix(download_prefix).partition("/")
+        if separator:
+            return _release_data(origin, version, name)
+    if path == origin.releases_api_path:
         version = origin.latest_version()
         return _json_response(
             {
@@ -148,13 +162,15 @@ def main() -> int:
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--releases", type=Path, required=True)
     parser.add_argument("--latest-file", type=Path, required=True)
+    parser.add_argument("--release-url", required=True)
+    parser.add_argument("--releases-api-url", required=True)
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
         stream=sys.stderr,
     )
-    origin = Origin(args.releases, args.latest_file)
+    origin = Origin(args.releases, args.latest_file, args.release_url, args.releases_api_url)
     server = ThreadingHTTPServer(("0.0.0.0", 443), make_handler(origin))
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(str(args.cert), str(args.key))

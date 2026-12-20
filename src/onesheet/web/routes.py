@@ -111,6 +111,7 @@ def _register_page_routes(app: FastAPI, context: Context) -> None:
 
     @app.api_route("/display", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def display_page(request: Request) -> Response:
+        _LOGGER.info("Serving display page for version %s", context.package_version)
         return context.templates.TemplateResponse(
             request, "display.html", {"version": context.package_version}
         )

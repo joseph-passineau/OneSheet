@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 import secrets
+import shlex
 import shutil
 import signal
 import subprocess
@@ -18,6 +19,7 @@ INSTALL_FOLDER = Path(__file__).resolve().parent
 MACHINE = "onesheet-test"
 MACHINE_ID = "onesheet-test"
 BOOT_TIMEOUT = 120.0
+SSL_CERTIFICATE_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 HOSTS = (
     "github.com",
     "api.github.com",
@@ -114,6 +116,15 @@ def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
     text = environment.read_text(encoding="utf-8") if environment.exists() else ""
     text += "\nWLR_BACKENDS=headless\nWLR_RENDERER=pixman\nWLR_LIBINPUT_NO_DEVICES=1\n"
     environment.write_text(text, encoding="utf-8")
+    user_conf = root / "etc" / "systemd" / "user.conf"
+    conf_text = user_conf.read_text(encoding="utf-8") if user_conf.exists() else "[Manager]\n"
+    conf_text = conf_text.replace(
+        "[Manager]",
+        f"[Manager]\nDefaultEnvironment=SSL_CERT_FILE={SSL_CERTIFICATE_BUNDLE}",
+        1,
+    )
+    user_conf.parent.mkdir(parents=True, exist_ok=True)
+    user_conf.write_text(conf_text, encoding="utf-8")
     (root / "etc" / "machine-id").write_text(secrets.token_hex(16) + "\n", encoding="utf-8")
     home = root / "home" / "pi"
     home.mkdir(parents=True, exist_ok=True)
@@ -190,6 +201,8 @@ class Machine:
         if self.process is not None:
             return
         log = self.log_path.open("w", encoding="utf-8")
+        environment = dict(os.environ)
+        environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "yes"
         self.process = subprocess.Popen(
             [
                 "systemd-nspawn",
@@ -204,6 +217,7 @@ class Machine:
             stderr=subprocess.STDOUT,
             text=True,
             start_new_session=True,
+            env=environment,
         )
         self._wait_boot()
 
@@ -246,7 +260,7 @@ class Machine:
         return result.stdout
 
 
-def start_origin(machine: Machine) -> None:
+def start_origin(machine: Machine, release_url: str, releases_api_url: str) -> None:
     origin = (
         "systemd-run --machine "
         f"{MACHINE} --unit=onesheet-origin --collect --quiet -- "
@@ -254,19 +268,21 @@ def start_origin(machine: Machine) -> None:
         "--cert /opt/onesheet-test/certs/origin.crt "
         "--key /opt/onesheet-test/certs/origin.key "
         "--releases /opt/onesheet-test/releases "
-        "--latest-file /opt/onesheet-test/latest"
+        "--latest-file /opt/onesheet-test/latest "
+        f"--release-url {shlex.quote(release_url)} "
+        f"--releases-api-url {shlex.quote(releases_api_url)}"
     )
     result = subprocess.run(origin, shell=True, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(f"Could not start the fake origin: {result.stderr}")
-    wait_origin(machine)
+    wait_origin(machine, release_url)
 
 
-def wait_origin(machine: Machine) -> None:
+def wait_origin(machine: Machine, release_url: str) -> None:
     script = (
         "for i in $(seq 1 30); do "
         "curl -fsS --max-time 2 "
-        "https://github.com/OneSheet/releases/latest/download/release.json "
+        f"{shlex.quote(release_url)} "
         ">/dev/null && exit 0; sleep 1; done; exit 1"
     )
     machine.run(["/bin/bash", "-c", script], timeout=60.0)
