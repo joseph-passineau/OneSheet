@@ -333,7 +333,7 @@ Then, the owner:
 
 - [x] **Must fix 10: going back leaves the new version's services.** `setup.sh`, `run_update`. The service files, the `autostart` block and `uninstall` are replaced before the new version has proved itself, and the return to the old version doesn't put them back. A mistake in a new service file would also break the old version. Keep these files in each version folder. The updater installs those of the new version just before the switch, and those of the old one when it goes back, including in the repair after a power cut. Run `systemctl --user daemon-reload` each time.
 
-- [ ] **Must fix 11: a trial version can't be built, installed or updated.** Python writes `1.0.0-rc1` as `1.0.0rc1`.
+- [x] **Must fix 11: a trial version can't be built, installed or updated.** Python writes `1.0.0-rc1` as `1.0.0rc1`.
   - `tools/release_checks.py` refuses to build it: "has no ready-made wheel". Reproduced.
   - In `setup.sh`, the name of the wheel and the answer of `--version` wouldn't match either.
   - `is_newer("1.0.0", "1.0.0-rc1")` is false, so someone on a trial is never offered the final version.

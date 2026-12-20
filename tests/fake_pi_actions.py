@@ -20,7 +20,10 @@ from fake_pi_state import (
     to_msys,
 )
 
+from onesheet.version import normalize_version, versions_match
+
 RASPI_BLANKING_ARGS = 2
+VERSION_COMPARE_ARGS = 4
 DEFAULT_SERVICE_PORT = 8080
 KIOSK_HEALTH_PORT = 80
 PORT_PATTERN = re.compile(r"--port\s+(\d+)")
@@ -273,11 +276,15 @@ def command_venv_python(state: dict[str, Any], args: list[str]) -> None:
         state.setdefault("pip_calls", []).append(args)
         save_state(state)
         return
+    if args[:2] == ["-m", "onesheet.version"]:
+        if len(args) == VERSION_COMPARE_ARGS and versions_match(args[2], args[3]):
+            return
+        raise SystemExit(1)
     if args[:2] == ["-m", "onesheet"] and "--version" in args:
         if state.get("version_fail"):
             err("made-up failure starting the new version")
             raise SystemExit(1)
-        out(state.get("version_output", state["version"]))
+        out(state.get("version_output", normalize_version(state["version"])))
         return
     err(f"venv python: unexpected {args}")
     raise SystemExit(1)

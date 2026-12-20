@@ -9,6 +9,8 @@ import tomllib
 from collections.abc import Sequence
 from pathlib import Path
 
+from onesheet.version import normalize_version
+
 DEBIAN_VERSION = "13"
 SUPPORTED_MACHINES = frozenset({"aarch64", "arm64"})
 WHEEL_SUFFIX = ".whl"
@@ -43,13 +45,13 @@ def check_versions(tag: str | None, pyproject_version: str, version_text: str) -
     """Stop when the tag, pyproject.toml and VERSION do not say the same version."""
     version = pyproject_version.strip()
     written = version_text.strip()
-    if written != version:
+    if normalize_version(written) != normalize_version(version):
         raise ReleaseError(
             f"VERSION says {written or 'nothing'}, but pyproject.toml says {version}."
         )
     if tag is not None:
         tag_version = tag.removeprefix("v")
-        if tag_version != version:
+        if normalize_version(tag_version) != normalize_version(version):
             raise ReleaseError(f"The tag says {tag_version}, but pyproject.toml says {version}.")
 
 
@@ -111,7 +113,7 @@ def wheel_pins(wheel_names: Sequence[str]) -> set[tuple[str, str]]:
         match = WHEEL_PATTERN.match(name)
         if match is None:
             continue
-        version = match.group(2).replace("_", "-")
+        version = normalize_version(match.group(2).replace("_", "-"))
         pins.add((normalize_name(match.group(1)), version))
     return pins
 
@@ -126,7 +128,8 @@ def ensure_ready_made_wheels(
     expected.append(("onesheet", version))
     available = wheel_pins([path.name for path in folder.glob(f"*{WHEEL_SUFFIX}")])
     for name, pinned in expected:
-        if (normalize_name(name), pinned.replace("_", "-")) not in available:
+        normalized = normalize_version(pinned.replace("_", "-"))
+        if (normalize_name(name), normalized) not in available:
             raise ReleaseError(
                 f"{name} {pinned} has no ready-made wheel for Python 3.13 on 64-bit ARM."
             )

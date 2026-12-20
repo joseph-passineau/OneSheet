@@ -15,7 +15,7 @@ The shell scripts in `site/` and `packaging/` are checked by `shellcheck`, as pa
 
 ### Releases and the ARM tests
 
-- The version is written once, in `pyproject.toml`. The release workflow checks the tag, runs every check and the ARM tests, and builds the archive on a Debian 13 ARM container. `python -m tools.build_release --tag v1.0.0` builds it by hand on a Debian 13 ARM machine: a `tar.gz` with wheels, `requirements.txt`, packaging files and `VERSION`, plus `release.json`.
+- The version is written once, in `pyproject.toml`. Trial versions are written `1.0.0-rc1` in tags and `CHANGELOG.md`; Python metadata and wheel names normalize it to `1.0.0rc1`, and every comparison uses `onesheet.version.normalize_version`. The release workflow checks the tag, runs every check and the ARM tests, and builds the archive on a Debian 13 ARM container. `python -m tools.build_release --tag v1.0.0` builds it by hand on a Debian 13 ARM machine: a `tar.gz` with wheels, `requirements.txt`, packaging files and `VERSION`, plus `release.json`.
 - `python -m tools.release_notes --tag v1.0.0 --changelog CHANGELOG.md --notes-file notes.txt` checks the tag and reads its section from `CHANGELOG.md`.
 - The ARM suite in `tests/install/` boots the official Raspberry Pi OS image in `systemd-nspawn` on GitHub's 64-bit ARM runner, with a virtual `labwc` screen (`WLR_BACKENDS=headless`) and `grim` pictures, a made-up GitHub and TMDB served over HTTPS, and runs every install, update and uninstall case. The image version and SHA-256 live only in `tests/install/image.env`.
 - The owner's steps are in [releasing](releasing.md).

@@ -8,6 +8,8 @@ import sqlite3
 from dataclasses import dataclass
 from enum import StrEnum
 
+from onesheet.version import version_parts
+
 MAX_ARCHIVE_BYTES = 200 * 1024 * 1024
 ARCHIVE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.tar\.gz$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -69,28 +71,27 @@ class UpdateResult:
 
 
 def version_numbers(version: str) -> tuple[int, ...] | None:
-    """Return the numeric parts of a release version, or None when it is not plain."""
-    text = version.strip()
-    if text.startswith("v"):
-        text = text[1:]
-    if not text or "-" in text or "+" in text:
+    """Return the numeric parts of a stable release version, or None otherwise."""
+    parsed = version_parts(version)
+    if parsed is None or parsed[1]:
         return None
-    parts = text.split(".")
-    if not all(part.isdigit() for part in parts):
-        return None
-    return tuple(int(part) for part in parts)
+    return parsed[0]
 
 
 def is_newer(candidate: str, current: str) -> bool:
     """Say whether candidate is a stable version higher than current."""
-    newer = version_numbers(candidate)
-    older = version_numbers(current)
-    if newer is None or older is None:
+    newer = version_parts(candidate)
+    older = version_parts(current)
+    if newer is None or older is None or newer[1]:
         return False
-    length = max(len(newer), len(older))
-    padded_newer = newer + (0,) * (length - len(newer))
-    padded_older = older + (0,) * (length - len(older))
-    return padded_newer > padded_older
+    newer_release, _ = newer
+    older_release, older_trial = older
+    length = max(len(newer_release), len(older_release))
+    padded_newer = newer_release + (0,) * (length - len(newer_release))
+    padded_older = older_release + (0,) * (length - len(older_release))
+    if padded_newer != padded_older:
+        return padded_newer > padded_older
+    return older_trial
 
 
 def parse_release(data: object) -> ReleaseInfo:

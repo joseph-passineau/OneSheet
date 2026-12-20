@@ -15,6 +15,7 @@ from onesheet.updates import (
     result_sentence,
     version_numbers,
 )
+from onesheet.version import normalize_version, versions_match
 
 SHA = "a" * 64
 RELEASE = {
@@ -35,6 +36,18 @@ def test_version_numbers_compare_as_numbers_not_text() -> None:
     assert version_numbers("v1.2.3") == (1, 2, 3)
     assert version_numbers("1.0.0-rc1") is None
     assert version_numbers("made-up") is None
+
+
+def test_trial_versions_are_compared_in_one_normalized_form() -> None:
+    assert normalize_version("1.0.0-rc1") == "1.0.0rc1"
+    assert normalize_version("1.0.0rc1") == "1.0.0rc1"
+    assert normalize_version("1.0.0") == "1.0.0"
+    assert versions_match("1.0.0-rc1", "1.0.0rc1")
+    assert not versions_match("1.0.0-rc1", "1.0.0")
+    assert is_newer("1.0.0", "1.0.0-rc1")
+    assert is_newer("1.0.1", "1.0.0-rc1")
+    assert not is_newer("1.1.0-rc1", "1.0.0")
+    assert not is_newer("1.0.0-rc1", "1.0.0-rc1")
 
 
 def test_release_information_is_checked() -> None:

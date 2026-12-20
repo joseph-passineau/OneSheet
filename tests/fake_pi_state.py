@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+from onesheet.version import normalize_version
+
 STATE_ENV = "FAKE_PI_STATE"
 SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
 OS_RELEASE_PATH = "/etc/os-release"
@@ -49,7 +51,7 @@ def build_archive(tmp_path: Path, version: str = "1.0.0") -> Archive:
     (folder / "requirements.txt").write_text(requirements, encoding="utf-8", newline="\n")
     wheels = folder / "wheels"
     wheels.mkdir()
-    (wheels / f"onesheet-{version}-py3-none-any.whl").write_bytes(b"wheel")
+    (wheels / f"onesheet-{normalize_version(version)}-py3-none-any.whl").write_bytes(b"wheel")
     (wheels / "demo-1.0.0-py3-none-any.whl").write_bytes(b"demo wheel")
     archive_path = tmp_path / f"onesheet-{version}-arm64.tar.gz"
     with tarfile.open(archive_path, "w:gz") as archive:

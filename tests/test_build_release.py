@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from onesheet.version import normalize_version
 from tools.build_release import RELEASE_JSON, build_release
 from tools.release_checks import (
     ReleaseError,
@@ -60,7 +61,8 @@ def _fake_run(
         if command[:2] == ["uv", "build"]:
             out_dir = Path(command[command.index("--out-dir") + 1])
             version = json_version(root)
-            (out_dir / f"onesheet-{version}-py3-none-any.whl").write_bytes(b"app wheel")
+            wheel_version = normalize_version(version)
+            (out_dir / f"onesheet-{wheel_version}-py3-none-any.whl").write_bytes(b"app wheel")
             return ""
         if "-m" in command and "pip" in command:
             dest = Path(command[command.index("--dest") + 1])
@@ -121,6 +123,21 @@ def test_a_release_archive_contains_only_the_runtime_and_packaging(tmp_path: Pat
     download = next(command for command in calls if "pip" in command)
     assert "--only-binary=:all:" in download
     assert "--require-hashes" in download
+
+
+def test_a_trial_release_builds_with_python_normalized_wheel_name(tmp_path: Path) -> None:
+    root = _make_root(tmp_path, version="1.0.0-rc1")
+    run, _calls = _fake_run(root)
+    output = tmp_path / "dist"
+    manifest = build_release(root, output, tag="v1.0.0-rc1", run=run)
+    archive_path = output / "onesheet-1.0.0-rc1-arm64.tar.gz"
+    assert manifest["version"] == "1.0.0-rc1"
+    assert manifest["name"] == "onesheet-1.0.0-rc1-arm64.tar.gz"
+    assert archive_path.exists()
+    with tarfile.open(archive_path) as archive:
+        files = {member.name for member in archive.getmembers() if member.isfile()}
+        assert "wheels/onesheet-1.0.0rc1-py3-none-any.whl" in files
+        assert extract_text(archive, "VERSION") == "1.0.0-rc1\n"
 
 
 def test_versions_must_match_between_tag_pyproject_and_version() -> None:

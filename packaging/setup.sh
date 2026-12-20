@@ -61,7 +61,7 @@ install_version() {
     local wheels="$SCRIPT_DIR/wheels"
     "$python" -m pip install --no-index --require-hashes --only-binary :all: \
       --no-deps --find-links "$wheels" -r "$SCRIPT_DIR/requirements.txt"
-    local app_wheels=("$wheels"/onesheet-"$VERSION"-*.whl)
+    local app_wheels=("$wheels"/onesheet-*.whl)
     if [ ! -e "${app_wheels[0]}" ]; then
       printf 'The OneSheet wheel for %s is missing.\n' "$VERSION" >&2
       return 1
@@ -104,7 +104,7 @@ check_version() {
       printf '%s\n' "$output" >&2
       return 1
     fi
-    if [ "$output" != "$VERSION" ]; then
+    if ! "$python" -m onesheet.version "$VERSION" "$output"; then
       printf 'The new version says %s instead of %s.\n' "$output" "$VERSION" >&2
       return 1
     fi
