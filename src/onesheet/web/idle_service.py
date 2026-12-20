@@ -50,6 +50,7 @@ class IdleService:
         self.poster_keeper: PosterKeeper | None = None
         self.posters: PosterSource = {}
         self.playing_title: Title | None = None
+        self.setup_done = True
         self._playing_key: tuple[TitleKind, int] | None = None
         self._applied_date: date | None = None
         self._pending_plays: list[Play] = []
@@ -70,21 +71,36 @@ class IdleService:
             }
         return [poster for poster in posters if keep(poster)]
 
-    def apply(self, lists: IdleLists) -> None:
-        now = self.clock()
-        settings = self.settings_store.settings
-        posters = idle_posters(settings.idle, self.history.titles(), lists, now)
-        self.posters = posters
-        self.engine.set_idle(self._stored_posters(posters), settings)
-        self._applied_date = now.date()
+    def _notify_watchers(self) -> None:
         if self.poster_keeper is not None:
             self.poster_keeper.notify_change()
         if self.runner is not None:
             self.runner.notify_change()
 
+    def apply(self, lists: IdleLists) -> None:
+        now = self.clock()
+        settings = self.settings_store.settings
+        self.setup_done = settings.setup.done
+        if not self.setup_done:
+            self.posters = {}
+            self.engine.set_idle({}, settings)
+            self._applied_date = now.date()
+            self._notify_watchers()
+            return
+        posters = idle_posters(settings.idle, self.history.titles(), lists, now)
+        self.posters = posters
+        self.engine.set_idle(self._stored_posters(posters), settings)
+        self._applied_date = now.date()
+        self._notify_watchers()
+
     def poster_arrived(self, _path: str) -> None:
         try:
             settings = self.settings_store.settings
+            self.setup_done = settings.setup.done
+            if not self.setup_done:
+                self.posters = {}
+                self.engine.set_idle({}, settings)
+                return
             self.engine.set_idle(self._stored_posters(self.posters), settings)
         except sqlite3.OperationalError as error:
             _LOGGER.warning("Could not apply an arrived poster: %s", error)
@@ -112,22 +128,38 @@ class IdleService:
             self._pending_plays.pop(0)
         return True
 
-    def on_state(self, state: EngineState, now: datetime) -> None:
-        if self.updater is not None and self._applied_date != now.date():
-            self.refresh()
-        title = _choice_title(state.choice)
+    def _clear_playing_for_setup(self) -> None:
+        changed = self._playing_key is not None
+        self._playing_key = None
+        self.playing_title = None
+        if changed and self.poster_keeper is not None:
+            self.poster_keeper.notify_change()
+
+    def _set_playing_title(self, choice: Choice) -> None:
+        title = _choice_title(choice)
         key = (title.kind, title.tmdb_id) if title is not None else None
         self.playing_title = title
         if key != self._playing_key:
             self._playing_key = key
             if self.poster_keeper is not None:
                 self.poster_keeper.notify_change()
+
+    def _save_play(self, choice: Choice, now: datetime, player_name: str | None) -> bool:
         if self.play_counter is None:
-            return
-        play = self.play_counter.update(state.choice, now, player_name=state.player_name)
+            return False
+        play = self.play_counter.update(choice, now, player_name=player_name)
         if play is not None:
             self._pending_plays.append(play)
-        if not self._pending_plays or not self._save_pending_plays():
+        return bool(self._pending_plays) and self._save_pending_plays()
+
+    def on_state(self, state: EngineState, now: datetime) -> None:
+        if not self.setup_done:
+            self._clear_playing_for_setup()
+            return
+        if self.updater is not None and self._applied_date != now.date():
+            self.refresh()
+        self._set_playing_title(state.choice)
+        if not self._save_play(state.choice, now, state.player_name):
             return
         self.refresh()
         if self.updater is not None:

@@ -109,6 +109,40 @@ def test_address_is_checked_again_every_minute() -> None:
     asyncio.run(scenario())
 
 
+def test_address_is_checked_every_five_seconds_while_there_is_none() -> None:
+    async def scenario() -> None:
+        values = iter([None, HOME_ADDRESS, HOME_ADDRESS])
+        sleeper = StepSleep()
+        tracker = AddressTracker(finder=lambda: next(values), sleep=sleeper)
+        tracker.refresh()
+        assert tracker.address is None
+        task = asyncio.create_task(tracker.run())
+        await sleeper.entered.wait()
+        assert sleeper.calls == [5.0]
+        sleeper.entered.clear()
+        sleeper.release.set()
+        await sleeper.entered.wait()
+        assert tracker.address == HOME_ADDRESS
+        assert sleeper.calls == [5.0, 60.0]
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+
+
+def test_listeners_run_only_when_the_address_changes() -> None:
+    values = iter([HOME_ADDRESS, HOME_ADDRESS, OTHER_ADDRESS, None])
+    tracker = AddressTracker(finder=lambda: next(values))
+    calls: list[str | None] = []
+    tracker.add_listener(lambda: calls.append(tracker.address))
+    tracker.refresh()
+    tracker.refresh()
+    tracker.refresh()
+    tracker.refresh()
+    assert calls == [HOME_ADDRESS, OTHER_ADDRESS, None]
+
+
 def test_qr_url_is_uppercase_with_a_trailing_slash() -> None:
     assert qr_url("192.0.2.10:8080") == "HTTP://192.0.2.10:8080/"
     assert qr_url("example.test") == "HTTP://EXAMPLE.TEST/"

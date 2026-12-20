@@ -1,42 +1,42 @@
-"""Turn settings and history into the worded views for the companion."""
+"""Turn settings into the worded views for the companion."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import time
 
 from pydantic import BaseModel
 
-from onesheet.dates import local_date
 from onesheet.display_format import format_duration_words, format_time_of_day
 from onesheet.history import HistoryTitle
-from onesheet.idle_content import format_date
-from onesheet.rating import is_allowed, rating_level
-from onesheet.settings import Dimming, IdleKind, ProtectionSettings, RatingLimit, Settings
-from onesheet.title_cache import TitleCache
-from onesheet.titles import Title, TitleKind
-from onesheet.web.view_parts import (
-    MOVIE_LABEL,
-    SEPARATOR,
-    TV_LABEL,
-    PosterUrl,
-    poster_link,
+from onesheet.players import Player, follows_player
+from onesheet.settings import (
+    Dimming,
+    IdleKind,
+    PosterLanguage,
+    ProtectionSettings,
+    RatingLimit,
+    Rotation,
+    Settings,
 )
+from onesheet.web.history_view import history_count_text
+from onesheet.web.view_parts import SEPARATOR
 
-HISTORY_POSTER_SIZE = "w185"
 PLAYING_PAGE_TITLE = "When something is playing"
 IDLE_PAGE_TITLE = "When nothing is playing"
 HISTORY_PAGE_TITLE = "History"
 PROTECTION_PAGE_TITLE = "Burn-in protection"
+SCREEN_PAGE_TITLE = "Screen"
+PLAYERS_PAGE_TITLE = "Players"
+ACCESS_PAGE_TITLE = "Language, PIN and TMDB key"
+DIAGNOSTICS_PAGE_TITLE = "Diagnostics"
+DIAGNOSTICS_PAGE_LINE = "Raw player data and reports"
 ABOUT_PAGE_TITLE = "About"
 ABOUT_PAGE_LINE = "Version and credits"
-NOTHING_YET = "Nothing yet"
 DARK_LINE = "Screen stays dark"
 ANY_RATING_LINE = "any rating"
 UP_TO_LINE = "up to {limit}"
-ABOVE_LIMIT_NOTE = "Above your rating limit, not shown"
-NO_RATING_NOTE = "No rating, not shown"
 ONE_POSTER_LINE = "One poster per title"
 CHANGE_POSTERS_LINE = "Change posters every {minutes} minutes"
 SHIFT_ON_LINE = "Image shift on"
@@ -45,6 +45,10 @@ NIGHT_DARK_LINE = "dark from {start} to {end}"
 QUIET_DARK_LINE = "dark after {duration}"
 NEVER_DARK_LINE = "never dark"
 CLOCK_FORMAT = "{hour:02d}:{minute:02d}"
+NO_PLAYERS_LINE = "No player found yet"
+FOLLOWING_LINE = "Following {followed} of {total}"
+NO_PIN_LINE = "no PIN"
+PIN_ON_LINE = "PIN on"
 
 _KIND_NAMES = {
     IdleKind.PREVIOUSLY_SHOWN: "Previously shown",
@@ -56,6 +60,16 @@ _LIMIT_NAMES = {
     RatingLimit.PG: "PG",
     RatingLimit.PG13: "PG-13",
     RatingLimit.R: "R",
+}
+_SCREEN_LINES = {
+    Rotation.NONE: "Image not turned",
+    Rotation.RIGHT: "Image turned right",
+    Rotation.LEFT: "Image turned left",
+    Rotation.HALF: "Image upside down",
+}
+_LANGUAGE_NAMES = {
+    PosterLanguage.ENGLISH: "English (Canada)",
+    PosterLanguage.FRENCH: "Fran\u00e7ais (Canada)",
 }
 
 
@@ -85,10 +99,32 @@ class ProtectionSettingsView(BaseModel):
     night_to: str
 
 
+class LanguageSettingsView(BaseModel):
+    posters: PosterLanguage
+
+
+class PlayersSettingsView(BaseModel):
+    followed: list[str] | None
+
+
+class ScreenSettingsView(BaseModel):
+    rotation: Rotation
+
+
+class AccessSettingsView(BaseModel):
+    has_pin: bool
+    has_key: bool
+    key_from_environment: bool
+
+
 class SettingsValuesView(BaseModel):
     idle: IdleSettingsView
     playing: PlayingSettingsView
     protection: ProtectionSettingsView
+    language: LanguageSettingsView
+    players: PlayersSettingsView
+    screen: ScreenSettingsView
+    access: AccessSettingsView
 
 
 class SettingsView(BaseModel):
@@ -97,26 +133,13 @@ class SettingsView(BaseModel):
 
 
 @dataclass(frozen=True)
-class HistoryViewSource:
-    settings: Settings
-    cache: TitleCache
-    now: datetime
-    poster_url: PosterUrl
-    language: str
+class SettingsSummary:
+    """State outside the settings pages needed for the menu and access page."""
 
-
-class HistoryLineView(BaseModel):
-    kind: TitleKind
-    tmdb_id: int
-    name: str
-    meta: str
-    played: str
-    poster_url: str | None
-    note: str | None = None
-
-
-class HistoryView(BaseModel):
-    lines: list[HistoryLineView]
+    players: Sequence[Player] = ()
+    has_pin: bool = False
+    has_key: bool = False
+    key_from_environment: bool = False
 
 
 def _lower_first(text: str) -> str:
@@ -137,18 +160,34 @@ def _limit_text(limit: RatingLimit) -> str:
     return UP_TO_LINE.format(limit=_LIMIT_NAMES[limit])
 
 
-def _history_count_text(count: int) -> str:
-    if count == 0:
-        return NOTHING_YET
-    if count == 1:
-        return "1 title"
-    return f"{count} titles"
-
-
 def _playing_line(other_posters: bool, minutes: int) -> str:
     if not other_posters:
         return ONE_POSTER_LINE
     return CHANGE_POSTERS_LINE.format(minutes=minutes)
+
+
+def _players_line(settings: Settings, known: Sequence[Player]) -> str:
+    followed = settings.players.followed
+    known_ids = {player.id for player in known}
+    unseen = (
+        []
+        if followed is None
+        else [identifier for identifier in followed if identifier not in known_ids]
+    )
+    total = len(known) + len(unseen)
+    if total == 0:
+        return NO_PLAYERS_LINE
+    followed_count = sum(
+        1 for player in known if follows_player(player.id, followed, player.cast_type)
+    )
+    followed_count += len(unseen)
+    return FOLLOWING_LINE.format(followed=followed_count, total=total)
+
+
+def _access_line(settings: Settings, has_pin: bool) -> str:
+    language = _LANGUAGE_NAMES[settings.language.posters]
+    pin_line = PIN_ON_LINE if has_pin else NO_PIN_LINE
+    return f"{language}{SEPARATOR}{pin_line}"
 
 
 def _protection_line(protection: ProtectionSettings) -> str:
@@ -169,8 +208,13 @@ def _clock_text(value: time) -> str:
     return CLOCK_FORMAT.format(hour=value.hour, minute=value.minute)
 
 
-def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitle]) -> SettingsView:
+def build_settings_view(
+    settings: Settings,
+    history_titles: Sequence[HistoryTitle],
+    summary: SettingsSummary | None = None,
+) -> SettingsView:
     """Build the settings menu lines and the values of each page."""
+    details = SettingsSummary() if summary is None else summary
     idle = settings.idle
     playing = settings.playing
     protection = settings.protection
@@ -187,12 +231,32 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
         SettingsPageView(
             page="history",
             title=HISTORY_PAGE_TITLE,
-            line=_history_count_text(len(history_titles)),
+            line=history_count_text(len(history_titles)),
         ),
         SettingsPageView(
             page="protection",
             title=PROTECTION_PAGE_TITLE,
             line=_protection_line(protection),
+        ),
+        SettingsPageView(
+            page="screen",
+            title=SCREEN_PAGE_TITLE,
+            line=_SCREEN_LINES[settings.screen.rotation],
+        ),
+        SettingsPageView(
+            page="players",
+            title=PLAYERS_PAGE_TITLE,
+            line=_players_line(settings, details.players),
+        ),
+        SettingsPageView(
+            page="access",
+            title=ACCESS_PAGE_TITLE,
+            line=_access_line(settings, details.has_pin),
+        ),
+        SettingsPageView(
+            page="diagnostics",
+            title=DIAGNOSTICS_PAGE_TITLE,
+            line=DIAGNOSTICS_PAGE_LINE,
         ),
         SettingsPageView(page="about", title=ABOUT_PAGE_TITLE, line=ABOUT_PAGE_LINE),
     ]
@@ -214,64 +278,17 @@ def build_settings_view(settings: Settings, history_titles: Sequence[HistoryTitl
             night_from=_clock_text(protection.night_from),
             night_to=_clock_text(protection.night_to),
         ),
+        language=LanguageSettingsView(posters=settings.language.posters),
+        players=PlayersSettingsView(
+            followed=(
+                list(settings.players.followed) if settings.players.followed is not None else None
+            )
+        ),
+        screen=ScreenSettingsView(rotation=settings.screen.rotation),
+        access=AccessSettingsView(
+            has_pin=details.has_pin,
+            has_key=details.has_key,
+            key_from_environment=details.key_from_environment,
+        ),
     )
     return SettingsView(pages=pages, values=values)
-
-
-def _played_text(item: HistoryTitle, now: datetime) -> str:
-    date_text = format_date(local_date(item.last_played, now), now.date())
-    if item.play_count == 1:
-        return f"Played {date_text}"
-    return f"Played {item.play_count} times, last {date_text}"
-
-
-def _limit_note(certification: str | None, limit: RatingLimit) -> str | None:
-    if limit is RatingLimit.ANY:
-        return None
-    if rating_level(certification) is None:
-        return NO_RATING_NOTE
-    if not is_allowed(certification, limit):
-        return ABOVE_LIMIT_NOTE
-    return None
-
-
-def _history_line(
-    item: HistoryTitle,
-    detail: Title | None,
-    limit: RatingLimit,
-    now: datetime,
-    poster_url: PosterUrl,
-) -> HistoryLineView:
-    kind_label = MOVIE_LABEL if item.kind is TitleKind.MOVIE else TV_LABEL
-    certification = detail.certification.strip() if detail and detail.certification else ""
-    meta = f"{kind_label}{SEPARATOR}{certification}" if certification else kind_label
-    return HistoryLineView(
-        kind=item.kind,
-        tmdb_id=item.tmdb_id,
-        name=detail.name if detail is not None else (item.reported_name or ""),
-        meta=meta,
-        played=_played_text(item, now),
-        poster_url=poster_link(
-            poster_url,
-            detail.poster_path if detail is not None else None,
-            HISTORY_POSTER_SIZE,
-        ),
-        note=_limit_note(detail.certification if detail else None, limit),
-    )
-
-
-def build_history_view(
-    history_titles: Sequence[HistoryTitle], source: HistoryViewSource
-) -> HistoryView:
-    """Build the worded lines of the history page."""
-    lines = [
-        _history_line(
-            item,
-            source.cache.get_title(item.kind, item.tmdb_id, source.language, source.now),
-            source.settings.idle.rating_limit,
-            source.now,
-            source.poster_url,
-        )
-        for item in history_titles
-    ]
-    return HistoryView(lines=lines)

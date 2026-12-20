@@ -16,7 +16,7 @@ from onesheet.match_command import MISSING_TOKEN_MESSAGE
 from onesheet.matching import find_match
 from onesheet.simulator.catalog import HOLLOW_ORBIT, NIGHT_EXPRESS, SimulatorCatalog
 from onesheet.simulator.command import main as simulator_main
-from onesheet.simulator.command import simulator_poster_url
+from onesheet.simulator.offline import simulator_poster_url
 from onesheet.simulator.scenarios import SCENARIO_BY_ID, SCENARIOS
 from onesheet.simulator.source import SimulatedSource, retime_recording
 from onesheet.titles import TitleKind

@@ -38,6 +38,7 @@ body {
   margin: 0;
   overflow: hidden;
   background: #000;
+  cursor: none;
 }
 
 .screen {
@@ -52,7 +53,7 @@ body {
   width: 1080px;
   height: 1920px;
   overflow: hidden;
-  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  transform: translate(-50%, -50%) rotate(var(--rotation, 0deg)) scale(var(--scale, 1));
   transform-origin: center;
   background: var(--case);
   color: var(--text);

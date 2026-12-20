@@ -9,33 +9,28 @@ from typing import Any
 
 from onesheet.cast.entries import Entry, Kind
 from onesheet.darkness import Darkness, DarkReason
+from onesheet.diagnostics import Diagnostics
 from onesheet.display_content import DisplayContent, Timing, apply_protection, build_content
 from onesheet.idle import IdlePoster
 from onesheet.idle_content import dark_content, idle_content, unknown_idle_content
 from onesheet.idle_rotation import IdleRotation, PosterSource
-from onesheet.matching import MatchReason, MatchResult
+from onesheet.match_results import MatchRequest, MatchResults, request_for
+from onesheet.matching import MatchResult
 from onesheet.now_playing import Choice, ManualPick, MatchedPlayback, choose, pause, resume
-from onesheet.playback import Playback, ReportedTitle
+from onesheet.playback import Playback
+from onesheet.players import (
+    CONNECTED_STATUSES,
+    UNKNOWN_PLAYER_NAME,
+    PlayerList,
+    follows_player,
+)
 from onesheet.poster_turns import PosterTurns
 from onesheet.settings import Settings
 from onesheet.settling import Settling
 from onesheet.titles import Title
 from onesheet.tracker import PlayerTracker
 
-UNKNOWN_PLAYER_NAME = "A player"
 CONNECTION_GRACE = timedelta(minutes=2)
-RESULT_LIFETIME = timedelta(hours=24)
-CATALOG_ERROR_RETRY = timedelta(seconds=60)
-CONNECTED_STATUSES = frozenset({"CONNECTED", "CONNECTING"})
-SECONDS_PER_MINUTE = 60
-
-
-@dataclass(frozen=True)
-class MatchRequest:
-    """A title lookup, ignoring episode and playback position."""
-
-    reported: ReportedTitle
-    duration_minutes: int | None
 
 
 @dataclass(frozen=True)
@@ -47,24 +42,6 @@ class EngineState:
     player_name: str | None
     reported_name: str | None
     dark_reason: DarkReason | None = None
-
-
-@dataclass
-class _CachedResult:
-    result: MatchResult
-    stored_at: datetime
-    retry_at: datetime | None = None
-
-
-def _request_for(playback: Playback) -> MatchRequest | None:
-    reported = playback.reported
-    if reported is None:
-        return None
-    bare = replace(reported, season=None, episode=None)
-    minutes = None
-    if playback.duration is not None:
-        minutes = round(playback.duration.total_seconds() / SECONDS_PER_MINUTE)
-    return MatchRequest(reported=bare, duration_minutes=minutes)
 
 
 class Engine:
@@ -83,22 +60,17 @@ class Engine:
         self._settings = Settings()
         self._started_at: datetime | None = None
         self._trackers: dict[str, PlayerTracker] = {}
-        self._names: dict[str, str] = {}
+        self._players = PlayerList()
+        self._diagnostics = Diagnostics()
         self._disconnected_since: dict[str, datetime] = {}
         self._settling = Settling()
-        self._results: dict[MatchRequest, _CachedResult] = {}
-        self._pending: set[MatchRequest] = set()
+        self._results = MatchResults()
         self._pick: ManualPick | None = None
 
     def _expire_disconnections(self, now: datetime) -> None:
         for player, since in list(self._disconnected_since.items()):
             if now - since >= CONNECTION_GRACE:
                 self._trackers.pop(player, None)
-
-    def _forget_expired(self, now: datetime) -> None:
-        for request, cached in list(self._results.items()):
-            if now - cached.stored_at >= RESULT_LIFETIME:
-                del self._results[request]
 
     def _tracker(self, player: str) -> PlayerTracker:
         tracker = self._trackers.get(player)
@@ -107,10 +79,15 @@ class Engine:
             self._trackers[player] = tracker
         return tracker
 
-    def _handle_player(self, player: str, data: dict[str, Any]) -> None:
-        name = data.get("name")
-        if isinstance(name, str) and name.strip():
-            self._names[player] = name.strip()
+    @property
+    def players(self) -> PlayerList:
+        """Return the players seen since the start."""
+        return self._players
+
+    @property
+    def diagnostics(self) -> Diagnostics:
+        """Return the recent raw data kept for diagnostics."""
+        return self._diagnostics
 
     def _handle_connection(self, player: str, data: dict[str, Any], at: datetime) -> None:
         status = data.get("status")
@@ -132,60 +109,48 @@ class Engine:
         if entry.player is None:
             return
         player = entry.player
-        if entry.kind is Kind.PLAYER:
-            self._handle_player(player, entry.data)
-        elif entry.kind is Kind.MESSAGE:
+        self._players.handle(entry)
+        self._diagnostics.handle(entry)
+        if entry.kind is Kind.MESSAGE:
             self._handle_message(player, entry.data, entry.time)
         elif entry.kind is Kind.CONNECTION:
             self._handle_connection(player, entry.data, entry.time)
+
+    def _is_followed(self, player: str) -> bool:
+        known = self._players.get(player)
+        cast_type = known.cast_type if known is not None else None
+        return follows_player(player, self._settings.players.followed, cast_type)
 
     def _current_playbacks(self, now: datetime) -> list[Playback]:
         self._expire_disconnections(now)
         return [
             playback
-            for tracker in self._trackers.values()
-            if (playback := tracker.playback) is not None
+            for player, tracker in self._trackers.items()
+            if self._is_followed(player) and (playback := tracker.playback) is not None
         ]
 
     def match_requests(self, now: datetime) -> list[MatchRequest]:
         """Return each lookup that is needed and not already in flight."""
-        self._forget_expired(now)
-        requests: list[MatchRequest] = []
-        for playback in self._current_playbacks(now):
-            request = _request_for(playback)
-            if request is None or request in requests or request in self._pending:
-                continue
-            cached = self._results.get(request)
-            if cached is not None:
-                if cached.result.reason is not MatchReason.CATALOG_ERROR:
-                    continue
-                if cached.retry_at is None or now < cached.retry_at:
-                    continue
-            self._pending.add(request)
-            requests.append(request)
-        return requests
+        return self._results.requests(self._current_playbacks(now), now)
 
     def match_finished(self, request: MatchRequest, result: MatchResult, now: datetime) -> None:
         """Store the result of one lookup."""
-        self._pending.discard(request)
-        retry_at = now + CATALOG_ERROR_RETRY if result.reason is MatchReason.CATALOG_ERROR else None
-        self._results[request] = _CachedResult(result=result, stored_at=now, retry_at=retry_at)
+        self._results.finished(request, result, now)
 
     def _matched_playback(self, playback: Playback, now: datetime) -> MatchedPlayback:
-        request = _request_for(playback)
+        request = request_for(playback)
         if request is None:
             return MatchedPlayback(playback=playback, title=None, suggestions=[])
-        cached = self._results.get(request)
-        if cached is None:
+        result = self._results.result_for(request)
+        if result is None:
             return MatchedPlayback(playback=playback, title=None, suggestions=[])
         return MatchedPlayback(
             playback=playback,
-            title=cached.result.title,
-            suggestions=list(cached.result.suggestions),
+            title=result.title,
+            suggestions=list(result.suggestions),
         )
 
     def _settled(self, now: datetime) -> list[MatchedPlayback]:
-        self._forget_expired(now)
         current = [
             self._matched_playback(playback, now) for playback in self._current_playbacks(now)
         ]
@@ -215,8 +180,25 @@ class Engine:
         """End the manual pick, if there is one."""
         self._pick = None
 
+    def forget_matches(self) -> None:
+        """Forget cached match results, as after a language change."""
+        self._results.clear()
+
+    def manual_pick_title(self) -> Title | None:
+        """Return the title picked by hand, if there is one."""
+        return self._pick.title if self._pick is not None else None
+
+    def replace_pick_title(self, title: Title) -> None:
+        """Replace the manual pick's title if it is still the same title."""
+        if self._pick is None:
+            return
+        current = self._pick.title
+        if current.kind is not title.kind or current.tmdb_id != title.tmdb_id:
+            return
+        self._pick = replace(self._pick, title=title)
+
     def _player_name(self, player: str) -> str:
-        name = self._names.get(player)
+        name = self._players.name_of(player)
         return name if name else UNKNOWN_PLAYER_NAME
 
     def set_idle(self, posters: PosterSource, settings: Settings) -> None:
@@ -226,6 +208,10 @@ class Engine:
 
     def light_up(self) -> None:
         self._darkness.light_up()
+
+    def restart_first_minute(self, now: datetime) -> None:
+        """Start the usual first minute again, as when setup ends."""
+        self._started_at = now
 
     def _current_idle_poster(self, now: datetime) -> IdlePoster | None:
         duration = timedelta(seconds=self._settings.idle.time_per_poster_seconds)

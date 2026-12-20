@@ -1,6 +1,25 @@
 /* Small DOM and request helpers shared by the companion screens. */
 
 export const CHANGE_ERROR = "The change could not be sent. Try again.";
+export const PIN_REQUIRED_ERROR = "Enter the PIN.";
+
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+export function noteUnauthorized(response) {
+  if (response.status !== 401) return false;
+  if (unauthorizedHandler !== null) unauthorizedHandler();
+  return true;
+}
+
+export async function ensureOk(response, fallback) {
+  if (noteUnauthorized(response)) throw new Error(PIN_REQUIRED_ERROR);
+  if (!response.ok) throw new Error(await responseError(response, fallback));
+  return response;
+}
 
 export function createElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -25,6 +44,17 @@ export function sentence(error, fallback) {
     return error.message.trim();
   }
   return fallback;
+}
+
+export function showError(element, error, fallback) {
+  if (!element) return;
+  element.textContent = sentence(error, fallback);
+  element.hidden = false;
+}
+
+export function clearError(element) {
+  if (!element) return;
+  element.hidden = true;
 }
 
 export async function responseError(response, fallback) {

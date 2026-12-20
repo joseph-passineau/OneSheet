@@ -17,8 +17,10 @@ from onesheet.settings import (
     IdleKind,
     IdleSettings,
     PlayingSettings,
+    PosterLanguage,
     ProtectionSettings,
     RatingLimit,
+    Rotation,
     SettingsStore,
 )
 
@@ -55,6 +57,10 @@ def test_defaults_match_the_table(tmp_path: Path) -> None:
     assert settings.protection.night is True
     assert settings.protection.night_from == time(23, 0)
     assert settings.protection.night_to == time(7, 0)
+    assert settings.screen.rotation is Rotation.NONE
+    assert settings.language.posters is PosterLanguage.ENGLISH
+    assert settings.players.followed is None
+    assert settings.setup.done is False
 
 
 def test_each_allowed_time_is_accepted() -> None:

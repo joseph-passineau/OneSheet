@@ -5,13 +5,13 @@ import {
   createDisplayController,
   createPosterLoader,
   displayFlags,
+  displayScale,
   POSTER_FADE_MS,
   qrCodeUrl,
+  rotationDegrees,
   shouldPlayPowerOn,
 } from "./display_logic.js";
 
-const DISPLAY_WIDTH = 1080;
-const DISPLAY_HEIGHT = 1920;
 const EMPTY_LINE = "";
 
 const display = document.querySelector(".display");
@@ -56,11 +56,12 @@ function fitMarquee() {
   );
 }
 
+function currentRotation() {
+  return display.dataset.rotation ?? "none";
+}
+
 function fitDisplay() {
-  const scale = Math.min(
-    screenArea.clientWidth / DISPLAY_WIDTH,
-    screenArea.clientHeight / DISPLAY_HEIGHT,
-  );
+  const scale = displayScale(currentRotation(), screenArea.clientWidth, screenArea.clientHeight);
   display.style.setProperty("--scale", scale);
   fitMarquee();
 }
@@ -193,11 +194,16 @@ function replayPowerOn() {
 
 function updateDisplayState(view) {
   display.dataset.state = view.state;
+  const rotation = view.rotation ?? "none";
+  const rotationChanged = display.dataset.rotation !== rotation;
+  display.dataset.rotation = rotation;
+  display.style.setProperty("--rotation", `${rotationDegrees(rotation)}deg`);
   const flags = displayFlags(view);
   display.classList.toggle("is-dimmed", flags.dimmed);
   display.classList.toggle("is-shift-off", !flags.shift);
   renderMarquee(view.marquee);
   renderFooter(view);
+  if (rotationChanged) fitDisplay();
 }
 
 function finishApply(view, previous) {

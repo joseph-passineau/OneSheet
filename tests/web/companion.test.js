@@ -98,6 +98,9 @@ function setupWindow() {
     addEventListener() {}
   }
   const fetch = async (url) => {
+    if (String(url) === "/api/setup") {
+      return { ok: true, json: async () => ({ done: true }) };
+    }
     if (String(url).startsWith("/api/search")) {
       return {
         ok: true,

@@ -6,31 +6,42 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import time
+from functools import partial
 from http import HTTPStatus
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field, StrictBool
 
+from onesheet.background import run_in_daemon
+from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleUpdater
-from onesheet.runner import Clock
+from onesheet.live_catalog import LiveCatalog
+from onesheet.pin import PinService
+from onesheet.runner import Clock, Runner
 from onesheet.settings import (
     Dimming,
     IdleKind,
     IdleSettings,
+    LanguageSettings,
     PlayingSettings,
+    PosterLanguage,
     ProtectionSettings,
     RatingLimit,
+    Rotation,
+    ScreenSettings,
     SettingsStore,
 )
 from onesheet.title_cache import TitleCache
 from onesheet.titles import TitleKind
+from onesheet.tmdb import Catalog
+from onesheet.tmdb_parsing import CatalogError
+from onesheet.token_store import TokenStore
+from onesheet.web.history_view import HistoryView, HistoryViewSource, build_history_view
 from onesheet.web.settings_view import (
-    HistoryView,
-    HistoryViewSource,
+    SettingsSummary,
     SettingsView,
-    build_history_view,
     build_settings_view,
 )
 from onesheet.web.view_parts import PosterUrl
@@ -61,6 +72,14 @@ class ProtectionSettingsRequest(ProtectionSettings):
     night_to: time = Field(...)
 
 
+class LanguageSettingsRequest(LanguageSettings):
+    posters: PosterLanguage = Field(...)
+
+
+class ScreenSettingsRequest(ScreenSettings):
+    rotation: Rotation = Field(...)
+
+
 class HistoryTitleRequest(BaseModel):
     kind: TitleKind
     tmdb_id: int = Field(ge=1, le=MAX_TMDB_ID)
@@ -75,12 +94,35 @@ class SettingsContext:
     refresh_idle: Callable[[], None]
     clock: Clock
     poster_url: PosterUrl
-    language: str
+    engine: Engine
+    catalog: Catalog
+    runner: Runner
+    token_store: TokenStore | None
+    pin: PinService
 
 
 def _history_changed(context: SettingsContext) -> None:
     context.refresh_idle()
     context.updater.notify_change()
+
+
+async def _apply_language(context: SettingsContext, language: str) -> None:
+    if isinstance(context.catalog, LiveCatalog) and context.token_store is not None:
+        context.catalog.use(context.token_store.token, language)
+    context.engine.forget_matches()
+    context.runner.forget_lookups()
+    context.updater.set_language(language)
+    pick = context.engine.manual_pick_title()
+    if pick is not None:
+        try:
+            title = await run_in_daemon(partial(context.catalog.details, pick.kind, pick.tmdb_id))
+        except CatalogError:
+            pass
+        else:
+            context.engine.replace_pick_title(title)
+    context.refresh_idle()
+    context.updater.notify_change()
+    context.runner.notify_change()
 
 
 def _register_settings_write_routes(app: FastAPI, context: SettingsContext) -> None:
@@ -109,6 +151,22 @@ def _register_settings_write_routes(app: FastAPI, context: SettingsContext) -> N
         context.refresh_idle()
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
+    @app.put("/api/settings/language", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_language(body: LanguageSettingsRequest) -> Response:
+        language = LanguageSettings.model_validate(body.model_dump())
+        context.settings_store.save_language(language)
+        _LOGGER.info("Settings changed: language=%r", language)
+        await _apply_language(context, language.posters.value)
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
+    @app.put("/api/settings/screen", status_code=HTTPStatus.NO_CONTENT)
+    async def api_put_screen(body: ScreenSettingsRequest) -> Response:
+        screen = ScreenSettings.model_validate(body.model_dump())
+        context.settings_store.save_screen(screen)
+        _LOGGER.info("Settings changed: screen=%r", screen)
+        context.runner.notify_change()
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+
 
 def _register_history_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.get("/api/history")
@@ -119,7 +177,7 @@ def _register_history_routes(app: FastAPI, context: SettingsContext) -> None:
             cache=context.cache,
             now=context.clock(),
             poster_url=context.poster_url,
-            language=context.language,
+            language=settings.language.posters.value,
         )
         return build_history_view(context.history.titles(), source)
 
@@ -151,7 +209,14 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
     @app.get("/api/settings")
     async def api_settings() -> SettingsView:
         settings = context.settings_store.settings
-        return build_settings_view(settings, context.history.titles())
+        token_store = context.token_store
+        summary = SettingsSummary(
+            players=context.engine.players.all(),
+            has_pin=context.pin.is_set(),
+            has_key=token_store is not None and token_store.token is not None,
+            key_from_environment=bool(token_store is not None and token_store.from_environment),
+        )
+        return build_settings_view(settings, context.history.titles(), summary)
 
     _register_settings_write_routes(app, context)
     _register_history_routes(app, context)

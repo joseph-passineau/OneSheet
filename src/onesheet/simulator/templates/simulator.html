@@ -25,6 +25,11 @@
       <li><button type="button" data-scenario="{{ scenario.id }}">{{ scenario.label }}</button></li>
       {% endfor %}
     </ul>
+    <h2>Network</h2>
+    <ul class="network">
+      <li><button type="button" data-network="false">Network lost</button></li>
+      <li><button type="button" data-network="true">Network back</button></li>
+    </ul>
     <p class="status" role="status"></p>
     <p><a href="/display">Display</a> &middot; <a href="/">Companion</a></p>
   </main>

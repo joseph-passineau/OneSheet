@@ -15,8 +15,9 @@ from typing import Any
 
 from onesheet.background import run_in_daemon
 from onesheet.cast.entries import Entry
-from onesheet.engine import Engine, EngineState, MatchRequest
+from onesheet.engine import Engine, EngineState
 from onesheet.feed import Feed
+from onesheet.match_results import MatchRequest
 from onesheet.matching import MatchResult, find_match
 from onesheet.tmdb import Catalog
 
@@ -116,6 +117,12 @@ class Runner:
         self.companion.publish(companion_view)
         if display_changed:
             _LOGGER.info("Display changed: %r", display_view)
+
+    def forget_lookups(self) -> None:
+        """Drop pending lookups and cancel running ones, as after a language change."""
+        self._pending.clear()
+        for task in list(self._active):
+            task.cancel()
 
     def _lookup_done(self, request: MatchRequest, task: asyncio.Task[MatchResult]) -> None:
         self._active.discard(task)

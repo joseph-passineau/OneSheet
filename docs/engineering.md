@@ -43,23 +43,32 @@ uv run python -m onesheet.simulator
 
 Open `http://127.0.0.1:8080/simulator` for the scenario buttons, then the
 display or the companion. It starts with made-up history and lists, and its
-database is in memory, so it never touches the real one. With `--lan` it also
-listens on the home network so a phone can open the companion. `--empty` starts
-with no history or lists. `--fast` shortens the first minute to 5 seconds, the
-history timings to 10 and 30 seconds, and makes the minutes for poster turns,
-dark screen and light up seconds instead; the scenario page says so. With
-`--real-titles` it uses TMDB, and needs `ONESHEET_TMDB_TOKEN` set for that
-terminal; the lists come from TMDB, still with the database in memory, and the
-downloaded posters use a temporary folder deleted at the end. With `--offline`
-every request to TMDB and its poster images fails; without `--real-titles` the
-made-up posters still show. Made-up posters come from the simulator's own files
-and count as stored. With `--recording FILE` it replays a probe recording
-instead, moved to today with pauses of at most 5 seconds.
+database is in memory, so it never touches the real one. Without `--setup`,
+setup is already done. With `--setup` it starts as a first start: no key, no
+player choice, and three made-up players, one of them a speaker. Any key made
+of `made-up` followed by a word is accepted, so nobody types a real one. The
+simulator keeps keys in memory and never reads or writes
+`.onesheet/tmdb-token`. With `--lan` it also listens on the home network so a
+phone can open the companion. `--empty` starts with no history or lists.
+`--fast` shortens the first minute to 5 seconds, the history timings to 10 and
+30 seconds, and makes the minutes for poster turns, dark screen and light up
+seconds instead; the scenario page says so. The scenario page also has "Network
+lost" and "Network back" buttons that make the service lose and regain its
+network address. With `--real-titles` it uses TMDB, and needs
+`ONESHEET_TMDB_TOKEN` set for that terminal; the lists come from TMDB, still
+with the database in memory, and the downloaded posters use a temporary folder
+deleted at the end. With `--offline` every request to TMDB and its poster
+images fails; without `--real-titles` the made-up posters still show. Made-up
+posters come from the simulator's own files and count as stored. With
+`--recording FILE` it replays a probe recording instead, moved to today with
+pauses of at most 5 seconds.
 
 The live command opens `.onesheet/onesheet.db` in the user's home folder, keeps
 history and settings there, keeps the display's posters in `.onesheet/posters`,
 and logs each saved play, each fetched list and each change of settings in
-`.onesheet/logs/`.
+`.onesheet/logs/`. On first start the companion asks for the TMDB key and
+stores it in `.onesheet/tmdb-token`; `ONESHEET_TMDB_TOKEN` still wins when it is
+set for development.
 
 ## Code
 

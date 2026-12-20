@@ -30,16 +30,41 @@ LIBRARY_LOGGERS = (
 HANDLER_MARK = "_onesheet_log_handler"
 
 
+class SecretHider:
+    """Hide every secret given to it from log text."""
+
+    def __init__(self, secrets: list[str] | None = None) -> None:
+        self._secrets: list[str] = []
+        for secret in secrets or []:
+            self.add(secret)
+
+    def add(self, secret: str | None) -> None:
+        if secret and secret not in self._secrets:
+            self._secrets.append(secret)
+
+    def hide(self, text: str) -> str:
+        for secret in sorted(self._secrets, key=len, reverse=True):
+            text = text.replace(secret, TOKEN_PLACEHOLDER)
+        return text
+
+
 class _RedactingFormatter(logging.Formatter):
-    def __init__(self, token: str | None) -> None:
+    def __init__(self, hider: SecretHider) -> None:
         super().__init__(LOG_FORMAT)
-        self._token = token
+        self.hider = hider
 
     def format(self, record: logging.LogRecord) -> str:
-        text = super().format(record)
-        if self._token:
-            return text.replace(self._token, TOKEN_PLACEHOLDER)
-        return text
+        return self.hider.hide(super().format(record))
+
+
+def hide_from_logs(secret: str) -> None:
+    """Add a secret to every OneSheet log formatter already configured."""
+    for handler in logging.getLogger().handlers:
+        if not getattr(handler, HANDLER_MARK, False):
+            continue
+        formatter = handler.formatter
+        if isinstance(formatter, _RedactingFormatter):
+            formatter.hider.add(secret)
 
 
 class _LibraryLevelFilter(logging.Filter):
@@ -74,7 +99,7 @@ def configure_logging(home: Path | None = None, token: str | None = None) -> Pat
         encoding="utf-8",
     )
     setattr(handler, HANDLER_MARK, True)
-    handler.setFormatter(_RedactingFormatter(token))
+    handler.setFormatter(_RedactingFormatter(SecretHider([token] if token else [])))
     handler.addFilter(_LibraryLevelFilter())
     root.addHandler(handler)
     root.setLevel(logging.DEBUG)

@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 import tempfile
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
-from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
-from urllib.parse import urlsplit
 
 import httpx
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -23,31 +20,35 @@ from onesheet.display_content import Timing
 from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
+from onesheet.live_catalog import LiveCatalog
+from onesheet.pin import PinService
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
-from onesheet.settings import Settings, SettingsStore
+from onesheet.settings import SettingsStore
 from onesheet.title_cache import TitleCache
-from onesheet.tmdb import POSTER_LANGUAGE, Catalog, create_image_client
+from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
+from onesheet.token_store import TokenStore
 from onesheet.web.address import AddressTracker
-from onesheet.web.companion_view import CompanionView, build_companion_view
-from onesheet.web.display_view import DisplayView, build_display_view
+from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
+from onesheet.web.origin import register_origin_middleware
+from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
     HTTP_PORT,
     TEMPLATES_FOLDER,
     Context,
-    companion_address,
     register_routes,
 )
 from onesheet.web.settings_routes import SettingsContext
+from onesheet.web.setup_routes import CompanionPresence
+from onesheet.web.view_builder import ViewParts, make_view_builder
 from onesheet.web.view_parts import PosterUrl
 
 STATIC_FOLDER = Path(__file__).parent / "static"
-SAFE_METHODS = frozenset({"GET", "HEAD"})
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,11 +63,14 @@ class WebOptions:
     address_tracker: AddressTracker | None = None
     database_path: Path | None = None
     timing: Timing = Timing()
-    poster_language: str = POSTER_LANGUAGE
+    poster_language: str | None = None
     poster_folder: Path | None = None
     poster_store: PosterStore | None = None
     image_client: httpx.Client | None = None
     display_poster_url: PosterUrl | None = None
+    token_store: TokenStore | None = None
+    log_folder: Path | None = None
+    check_key: Callable[[str], str | None] | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
@@ -74,44 +78,11 @@ def service_poster_url(path: str, _size: str) -> str:
     return f"/posters{path}" if path.startswith("/") else f"/posters/{path}"
 
 
-def _safe_settings(store: SettingsStore) -> Settings:
-    try:
-        return store.settings
-    except sqlite3.OperationalError as error:
-        _LOGGER.warning("Could not read the settings for a view: %s", error)
-        return Settings()
-
-
 def _package_version() -> str:
     try:
         return version("onesheet")
     except PackageNotFoundError:
         return "unknown"
-
-
-def _same_host_and_port(origin: str, host: str | None) -> bool:
-    if host is None:
-        return False
-    try:
-        origin_parts = urlsplit(origin)
-        host_parts = urlsplit(f"//{host}")
-    except ValueError:
-        return False
-    if (
-        origin_parts.scheme not in ("http", "https")
-        or not origin_parts.hostname
-        or not host_parts.hostname
-    ):
-        return False
-    if origin_parts.hostname.lower() != host_parts.hostname.lower():
-        return False
-    default_port = 443 if origin_parts.scheme == "https" else HTTP_PORT
-    try:
-        origin_port = origin_parts.port if origin_parts.port is not None else default_port
-        host_port = host_parts.port if host_parts.port is not None else HTTP_PORT
-    except ValueError:
-        return False
-    return origin_port == host_port
 
 
 def _make_poster_store(
@@ -137,34 +108,15 @@ def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
         setattr(app.state, name, value)
 
 
-def _make_view_builder(
-    display_poster_url: PosterUrl,
-    companion_poster_url: PosterUrl,
-    tracker: AddressTracker,
-    port: int,
+def _register_routes_and_pin(
+    app: FastAPI,
+    context: Context,
+    pin: PinService,
     settings_store: SettingsStore,
-) -> Any:
-    def build_views(state: Any, _now: Any) -> tuple[DisplayView, CompanionView]:
-        address = companion_address(tracker, port)
-        return (
-            build_display_view(state, display_poster_url, address),
-            build_companion_view(state, companion_poster_url, _safe_settings(settings_store)),
-        )
-
-    return build_views
-
-
-def _register_middleware(app: FastAPI) -> None:
-    @app.middleware("http")
-    async def reject_cross_site_changes(
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        if request.method not in SAFE_METHODS:
-            origin = request.headers.get("origin")
-            if origin is not None and not _same_host_and_port(origin, request.headers.get("host")):
-                return Response(status_code=HTTPStatus.FORBIDDEN)
-        return await call_next(request)
+) -> None:
+    register_routes(app, context)
+    register_pin_routes(app, pin, settings_store)
+    register_diagnostics_routes(app, context)
 
 
 def create_app(
@@ -185,6 +137,14 @@ def create_app(
     settings_store = SettingsStore(connection)
     history = History(connection)
     cache = TitleCache(connection)
+    language = (
+        settings.poster_language
+        if settings.poster_language is not None
+        else settings_store.settings.language.posters.value
+    )
+    if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
+        catalog.use(settings.token_store.token, language)
+    presence, pin_service = CompanionPresence(clock), PinService(settings_store, clock)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -197,7 +157,7 @@ def create_app(
         IdleConfig(
             settings=lambda: settings_store.settings.idle,
             history=history.titles,
-            language=settings.poster_language,
+            language=language,
             on_lists=idle.apply,
         ),
     )
@@ -218,12 +178,15 @@ def create_app(
         catalog,
         clock,
         RunnerOptions(
-            view_builder=_make_view_builder(
-                display_poster_url,
-                poster_url,
-                tracker,
-                settings.port,
-                settings_store,
+            view_builder=make_view_builder(
+                ViewParts(
+                    display_poster_url=display_poster_url,
+                    companion_poster_url=poster_url,
+                    tracker=tracker,
+                    port=settings.port,
+                    settings_store=settings_store,
+                    presence=presence,
+                )
             ),
             on_state=idle.on_state,
         ),
@@ -245,6 +208,7 @@ def create_app(
             "clock": clock,
             "timing": settings.timing,
             "runner": runner,
+            "idle_service": idle,
             "updater": updater,
             "address_tracker": tracker,
             "database": connection,
@@ -255,11 +219,14 @@ def create_app(
             "poster_keeper": keeper,
             "image_client": image_client,
             "owns_image_client": owns_image_client,
+            "token_store": settings.token_store,
+            "log_folder": diagnostics_folder(settings.database_path, settings.log_folder),
+            "started_at": clock(),
             "runner_failure": None,
         },
     )
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
-    _register_middleware(app)
+    register_origin_middleware(app)
     settings_context = SettingsContext(
         settings_store=settings_store,
         history=history,
@@ -268,7 +235,11 @@ def create_app(
         refresh_idle=idle.refresh,
         clock=clock,
         poster_url=poster_url,
-        language=settings.poster_language,
+        engine=engine,
+        catalog=catalog,
+        runner=runner,
+        token_store=settings.token_store,
+        pin=pin_service,
     )
     context = Context(
         engine=engine,
@@ -283,6 +254,8 @@ def create_app(
         settings=settings_context,
         poster_store=poster_store,
         image_client=image_client,
+        presence=presence,
+        check_key=settings.check_key,
     )
-    register_routes(app, context)
+    _register_routes_and_pin(app, context, pin_service, settings_store)
     return app
