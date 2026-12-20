@@ -24,6 +24,8 @@ DESKTOP_ENVIRONMENT = (
     "WLR_RENDERER=pixman",
     "WLR_LIBINPUT_NO_DEVICES=1",
 )
+USERNS_COMMAND = ["unshare", "--user", "--map-root-user", "true"]
+USERNS_ERROR = "User namespaces are blocked inside the container"
 DIAGNOSTIC_COMMANDS = (
     ("systemctl status lightdm", ["systemctl", "status", "lightdm"]),
     ("loginctl list-sessions", ["loginctl", "list-sessions"]),
@@ -41,6 +43,7 @@ class ContainerRunner(Protocol):
         machine: str,
         argv: list[str],
         *,
+        user: str | None = ...,
         timeout: float = ...,
         check: bool = ...,
     ) -> subprocess.CompletedProcess[str]: ...
@@ -68,6 +71,22 @@ def set_up_user(machine: str, password_hash: str, run_container: ContainerRunner
     )
     if completed.stdout.strip() != PI_UID:
         raise RuntimeError(USER_ERROR)
+
+
+def check_user_namespaces(machine: str, run_container: ContainerRunner) -> None:
+    completed = run_container(
+        machine,
+        USERNS_COMMAND,
+        user=PI_USER,
+        timeout=30.0,
+        check=False,
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        message = USERNS_ERROR
+        if detail:
+            message += f": {detail}"
+        raise RuntimeError(message)
 
 
 def start_desktop(machine: str) -> None:

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from arm_log import step
 from arm_report import copy_pictures, report_failure_safely
-from desktop_session import set_up_user, start_desktop
+from desktop_session import check_user_namespaces, set_up_user, start_desktop
 from image_mount import (
     Rootfs,
     enlarge_image,
@@ -142,6 +142,8 @@ def _start_pi_session(machine: Machine, password_hash: str | None = None) -> Non
     start_desktop(MACHINE)
     step("Wait for pi's desktop session")
     machine.wait_for_desktop_session()
+    step("Check user namespaces")
+    check_user_namespaces(MACHINE, container_run)
 
 
 def run_phases(

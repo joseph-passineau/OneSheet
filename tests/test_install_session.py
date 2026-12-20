@@ -196,6 +196,12 @@ def test_the_arm_runner_sets_up_pi_starts_the_desktop_and_waits_after_each_start
     assert 'step("Set up the pi user")' in run_text
     assert 'step("Start pi\'s desktop session")' in run_text
     assert 'step("Wait for pi\'s desktop session")' in run_text
+    session = run_text[run_text.index("def _start_pi_session(") :]
+    session = session[: session.index("def run_phases(")]
+    assert session.index("wait_for_desktop_session()") < session.index(
+        "check_user_namespaces(MACHINE, container_run)"
+    )
+    assert 'step("Check user namespaces")' in session
     assert "LightDM's automatic login and Raspberry Pi's first-start setup are not tested" in (
         run_text
     )
@@ -206,3 +212,36 @@ def test_the_arm_runner_sets_up_pi_starts_the_desktop_and_waits_after_each_start
     )
     assert "user@1000.service" not in sources
     assert "enable-linger" not in sources
+
+
+def test_the_arm_runner_checks_user_namespaces_as_pi(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_system, desktop_session = _modules(monkeypatch)
+    calls: list[tuple[str, list[str], dict[str, Any]]] = []
+
+    def fake_container_run(machine: str, argv: list[str], **kwargs: Any) -> SimpleNamespace:
+        calls.append((machine, argv, kwargs))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    desktop_session.check_user_namespaces(image_system.MACHINE, fake_container_run)
+    assert calls[0][0] == image_system.MACHINE
+    assert calls[0][1] == ["unshare", "--user", "--map-root-user", "true"]
+    assert calls[0][2]["user"] == "pi"
+    assert calls[0][2]["check"] is False
+
+
+def test_blocked_user_namespaces_stop_with_the_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image_system, desktop_session = _modules(monkeypatch)
+
+    def fake_container_run(_machine: str, _argv: list[str], **_kwargs: Any) -> Any:
+        return SimpleNamespace(
+            returncode=1, stdout="", stderr="unshare: unshare failed: Operation not permitted\n"
+        )
+
+    with pytest.raises(RuntimeError) as caught:
+        desktop_session.check_user_namespaces(image_system.MACHINE, fake_container_run)
+    assert "User namespaces are blocked inside the container" in str(caught.value)
+    assert "Operation not permitted" in str(caught.value)
