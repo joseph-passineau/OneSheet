@@ -477,3 +477,18 @@ Do suggestions 8 to 10 in the same round.
   - Add `loginctl show-seat seat0` to the desktop session diagnostics.
   - Save `/var/log/lightdm/` of the image in `artifacts/` after a failure: LightDM writes its details there, not in the journal.
   - If `pi`'s session still doesn't start, stop and write in the Report what those logs say. Don't try other ways to log in.
+
+### Fourth runs on GitHub
+
+*Read on 2026-12-20, pull request 10, at `73036e2`.* Must fix 29 worked as asked, and its logs show why no login is possible this way. Every cause below is proven by the run's logs, or by the source or manual named. None is a guess.
+
+- **Raspberry Pi's user setup never runs.** `userconfig.service` turns `userconf.txt` into the user `pi`. It needs the text console `/dev/tty8` ([its unit](https://github.com/RPi-Distro/userconf-pi/blob/master/debian/userconf-pi.userconfig.service): `StandardInput=tty`, `TTYPath=/dev/tty8`). The journal shows it failing at each try with `Failed at step STDIN`. So the first-start assistant keeps its automatic login: LightDM logs in `rpi-first-boot-wizard`, not `pi`.
+- **No login is possible through LightDM.** The container has no text consoles: `Error opening /dev/tty0`, and `loginctl show-seat seat0` gives `CanTTY=no`. systemd-nspawn only gives a container `/dev/console` ([its manual](https://github.com/systemd/systemd/blob/v257/man/systemd-nspawn.xml), `--console=`). LightDM still gives each session a console number, and logind refuses it: `Seat has no VTs but VT number not 0` ([logind-dbus.c](https://github.com/systemd/systemd/blob/v257/src/login/logind-dbus.c)). LightDM has no setting for a seat without consoles. MagicMirror² never uses LightDM in its tests either: it starts `labwc` headless itself ([its workflow](https://github.com/MagicMirrorOrg/MagicMirror/blob/master/.github/workflows/automated-tests.yaml)).
+
+- [ ] **Must fix 30: set `pi` up and log it in the way those programs would.** In `tests/install/`, and only in the test's copy of the image:
+  - In the image, before the first start: mask `lightdm.service` and remove the `50-onesheet-test.conf` of must fix 29. Neither can work without consoles.
+  - After the first start, run as root inside the container Raspberry Pi's own script, with the line of `userconf.txt`: `/usr/lib/userconf-pi/userconf pi '<password hash>'` ([source](https://github.com/RPi-Distro/userconf-pi/blob/master/userconf)). It sets the password, then runs `cancel-rename`, which turns `userconfig.service` off and schedules the removal of the assistant's user. Fail if `pi` isn't uid 1000 afterwards.
+  - Start `pi`'s desktop the way a login does: `systemd-run --machine onesheet-test --uid pi --property=PAMName=login`, running `labwc` with `WLR_BACKENDS=headless`, `WLR_RENDERER=pixman` and `WLR_LIBINPUT_NO_DEVICES=1`. With `PAMName=`, systemd opens a real login session ([systemd.exec](https://github.com/systemd/systemd/blob/v257/man/systemd.exec.xml)), which starts `pi`'s user services and `/run/user/1000`, as LightDM's automatic login does on a Raspberry Pi. Never enable linger, or start `user@1000.service`, by hand.
+  - Do this after each start of the container: the first one, after the install and after the power cut. Then keep the wait of must fix 27.
+  - In the Report and in the comments of `run.py`, write that LightDM's automatic login and Raspberry Pi's first-start setup are not tested, because they need text consoles that a container doesn't have. They are part of Raspberry Pi OS, not of OneSheet.
+  - Not proven yet: that this login session gets `/run/user/1000/bus` in the container. If it doesn't, stop and write in the Report what `loginctl list-sessions` and the journal say.
