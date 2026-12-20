@@ -200,7 +200,9 @@ def test_two_updaters_cannot_run_at_once(tmp_path: Path) -> None:
 def test_the_updater_service_is_only_started_by_hand() -> None:
     service = (PACKAGING / "onesheet-update.service").read_text(encoding="utf-8")
     assert "Type=oneshot" in service
-    assert "python -m onesheet.updater" in service
+    assert "readlink -f %h/.local/share/onesheet/current" in service
+    assert "/current/bin/python" not in service
+    assert "-m onesheet.updater" in service
     assert "TimeoutStartSec=infinity" in service
     assert "10min" not in service
     assert "onesheet.updater --recover" not in service

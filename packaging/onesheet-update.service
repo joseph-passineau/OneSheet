@@ -4,5 +4,5 @@ After=network.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet.updater
+ExecStart=/bin/sh -c 'exec "$(readlink -f %h/.local/share/onesheet/current)/bin/python" -m onesheet.updater'
 TimeoutStartSec=infinity
