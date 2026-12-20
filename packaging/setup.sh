@@ -108,6 +108,7 @@ check_version() {
       printf 'The new version says %s instead of %s.\n' "$output" "$VERSION" >&2
       return 1
     fi
+    sync
     : > "$VERSION_DIR/complete"
     CHANGED=1
   fi

@@ -38,6 +38,7 @@ PYTHON_WRAPPERS = (
     "chromium",
     "flock",
     "sleep",
+    "sync",
 )
 
 

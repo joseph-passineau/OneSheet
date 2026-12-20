@@ -21,6 +21,7 @@ from fake_pi_actions import (
     command_reboot,
     command_rm,
     command_sha256sum,
+    command_sync,
     command_systemctl,
     command_tee,
     command_uname,
@@ -57,6 +58,7 @@ HANDLERS = {
     "chromium": command_chromium,
     "flock": command_flock,
     "sleep": command_sleep,
+    "sync": command_sync,
 }
 
 

@@ -255,6 +255,10 @@ def command_reboot(state: dict[str, Any], _args: list[str]) -> None:
     save_state(state)
 
 
+def command_sync(_state: dict[str, Any], _args: list[str]) -> None:
+    return
+
+
 def _write_venv_python(directory: Path) -> None:
     bin_dir = directory / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)

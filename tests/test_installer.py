@@ -66,6 +66,11 @@ def test_the_restart_question_reads_from_the_terminal_device_not_stdin() -> None
     assert "read -r answer <&4" in setup
 
 
+def test_the_installer_syncs_before_marking_a_version_complete() -> None:
+    setup = (PACKAGING / "setup.sh").read_text(encoding="utf-8")
+    assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
+
+
 def test_version_option_downloads_that_release(tmp_path: Path) -> None:
     pi = FakePi(tmp_path, version="1.0.0-rc1")
     result = pi.run_install(["--version", "1.0.0-rc1"])
@@ -110,6 +115,7 @@ def _assert_version_installed(pi: FakePi, state: dict[str, Any]) -> None:
     assert (pi.version_dir() / "bin/python").exists()
     assert (state["sysctl"] or "").strip() == VERSION_LINE
     assert called(state, "sysctl", "-p", "/etc/sysctl.d/90-onesheet.conf")
+    assert called(state, "sync")
 
 
 def _assert_services_and_desktop(pi: FakePi, state: dict[str, Any]) -> None:

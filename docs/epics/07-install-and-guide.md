@@ -376,7 +376,7 @@ Then, the owner:
 ### Suggestions
 
 - [x] **Suggestion 1: full card during the installation.** `pip` without space gives "The update could not finish." Check for 1 GB free before the download, as `install.sh` does, and give "Not enough space on the card to update."
-- [ ] **Suggestion 2: power cut just after the installation.** Run `sync` before writing `complete`, so a version marked complete can't contain empty files.
+- [x] **Suggestion 2: power cut just after the installation.** Run `sync` before writing `complete`, so a version marked complete can't contain empty files.
 - [ ] **Suggestion 3: `install.sh` blames the Wi-Fi for everything.** A version that doesn't exist, or GitHub answering with an error, isn't a Wi-Fi problem. When `curl` exits with 22, say "This version can't be downloaded. Try again later."
 - [ ] **Suggestion 4: check the right version at the end of an installation.** `setup.sh`, `activate` accepts any version that answers `ready`. Compare it with `VERSION`.
 - [ ] **Suggestion 5: the updater reads its files through `current`.** Once the link has moved, what it still has to load comes from the new version. Reproduced on Linux. Start it by the real path of the version.
