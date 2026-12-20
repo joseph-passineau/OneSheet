@@ -17,7 +17,7 @@ Version 1.0. Someone who isn't a developer opens the guide on their Raspberry Pi
 
 ## Before starting
 
-- [ ] Epic 06 is reviewed and merged.
+- [x] Epic 06 is reviewed and merged.
 - [x] The owner has approved this epic (2026-12-19), and:
   - [x] [0014](../adr/0014-install-layout.md), what the command installs and where
   - [x] [0015](../adr/0015-updates.md), updates started by hand
@@ -276,10 +276,28 @@ Then, the owner:
 
 *Filled in by the coder.*
 
-- **Tasks done:**
+- **Tasks done:** All ten tasks, one commit each, plus this report. Every check passed. The tests passed on Python 3.11.18 (1007 passed) and Python 3.13.18 (1007 passed).
 - **Differences from the plan, and why:**
+  - Task 1: added `onesheet/version.py` and `web/health_routes.py` so shared version reading is not copied and `routes.py` stays under 300 lines. The page version guard is in `connection.js`; it remembers an attempt in `sessionStorage` so a page that stays on the old version waits ten minutes before reloading again.
+  - Task 2: split the version, platform and wheel checks into `tools/release_checks.py` to stay under 300 lines. `release.json` uses the keys `version`, `name`, `size` and `sha256`. `build_release.py` also refuses to run outside Debian 13 on 64-bit ARM.
+  - Task 3: added `packaging/uninstall` so the uninstaller is also shellchecked. `install.sh` is 59 lines. `setup.sh` accepts `--update` for task 5 and installs the app wheel through a hashed temporary requirements file. `tools.check` reports a clear `SKIPPED shell scripts` line when `shellcheck` is missing; `check.yml` installs `shellcheck` so GitHub always runs it. I checked all shell scripts with ShellCheck 0.10.0 downloaded to a temporary folder on the PC.
+  - Task 4: `onesheet-kiosk` takes a `flock -n` lock on the outer run, and `setup.sh` copies it into each version folder; the autostart block runs `current/onesheet-kiosk`, and uninstall removes only that block. Browser options used and not seen on a real Raspberry Pi: `--kiosk`, `--user-data-dir=…`, `--no-first-run`, `--no-default-browser-check`, `--noerrdialogs`, `--disable-infobars`, `--disable-session-crashed-bubble`, `--hide-crash-restore-bubble`, `--disable-features=TranslateUI` and `--password-store=basic`.
+  - Task 5: split the work into `updates.py` (rules), `update_engine.py` (the attempt and recovery), `update_files.py` (lock, links, database copy and result) and `update_network.py` (GitHub, archive, setup and health) to stay under 300 lines. The result file is `.onesheet/update-result.json`; details go to `.onesheet/logs/update.log`. I added a `failed` status with the sentence "The update could not finish. Try again." for a damaged archive or another unexpected failure, which is not in task 6's six-row table. Power-cut recovery runs in `onesheet.service` through `ExecStartPre=… -m onesheet.updater --recover`; recovery does nothing while the updater holds its lock, so a normal service start during an update is not rolled back.
+  - Task 6: the routes are `GET /api/updates`, `POST /api/updates/check` and `POST /api/updates/install`. The check runs in a daemon thread and reads the notes from GitHub's latest-release API. The result is worded by the service. Outside an installed OneSheet the page hides everything except the version. The page uses the existing companion CSS classes and matches the mockup structure, but I did not take a browser screenshot at 390 px.
+  - Task 7: the official image is Raspberry Pi OS 2026-12-18 with its SHA-256 pinned once in `tests/install/image.env`. The suite uses `systemd-nspawn`, a headless `labwc` screen with `grim`, a local TLS fake for GitHub/TMDB and archives built inside the Debian 13 ARM container. It has not run on GitHub because I can't push, and it cannot run on the Windows PC; only static tests and Python compilation were run on the PC. The Debian-container fallback and the screenless fallback were not used.
+  - Task 8: added `tools/release_notes.py`, `CHANGELOG.md` with 1.0.0 and 1.0.0-rc1 notes, `docs/releasing.md`, and the draft-then-upload-then-publish release workflow with cleanup on failure. It has not run on GitHub.
+  - Task 9: the guide pages are Markdown in `site/` with a dark layout and copied made-up posters from the mockup. The live demo is copied from `docs/mockup/` by the site workflow. `tools/check_pages.py` now checks page links, heading anchors, navigation titles, picture files and descriptions, and the exact installer command. The site workflow and the 390 px browser look have not been exercised on a machine with Jekyll or a browser.
+  - Task 10: set the version to 1.0.0 in `pyproject.toml` and `uv.lock`, and updated `README.md`, `docs/engineering.md`, `docs/glossary.md`, `docs/brief.md`, `docs/roadmap.md` and the first paragraph of `CLAUDE.md`.
 - **Not tested, or not certain:**
+  - No real Raspberry Pi, real Chromium, real `labwc`, HDMI screen, Wi-Fi or Cast player was used.
+  - None of the GitHub Actions workflows ran (checks, install ARM, release, site). The ARM image boot, headless screen pictures, image setup, real archive build in the container, GitHub Pages deploy and release publishing are all unverified until the owner pushes.
+  - `shellcheck` is not installed on this PC; the check passed using the temporary ShellCheck binary, and `tools.check` plainly skips that one check when the binary is missing.
+  - Power-cut recovery uses the `current` link's Python. If a new version cannot even import its Python modules, `ExecStartPre` could fail before rolling back; the tested rollback cases are a service that never answers, answers then stops, and a power cut after the files were moved.
+  - The guide was checked by `tools/check_pages` and Markdown structure, not read in a real browser at 390 px.
 - **Questions for the owner:**
+  - Is the extra sentence "The update could not finish. Try again." for a damaged archive or unexpected failure acceptable, or should it reuse one of the six sentences in the mockup?
+  - Should `shellcheck` missing be a failure on local computers too, or is the clear skip message enough? Right now GitHub always installs and runs it.
+  - If the official Raspberry Pi OS image does not boot as expected on the first ARM run, should I switch to the Debian 13 container fallback or fix the image setup?
 
 ## Review
 
