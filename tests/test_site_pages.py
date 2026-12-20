@@ -78,6 +78,16 @@ def test_the_guide_needs_the_right_boards_and_explains_the_desktop_command() -> 
     assert "~/.local/share/onesheet/current/onesheet-kiosk --exit" in wrong
 
 
+def test_the_guide_demo_hides_the_classic_theme_choice() -> None:
+    index = (SITE / "index.md").read_text(encoding="utf-8")
+    assert 'src="demo/index.html?guide"' in index
+    mockup = (ROOT / "docs" / "mockup" / "mockup.js").read_text(encoding="utf-8")
+    assert 'options.has("guide")' in mockup
+    assert 'option[value="classic"]' in mockup
+    css = (ROOT / "docs" / "mockup" / "controls.css").read_text(encoding="utf-8")
+    assert ".controls [hidden]" in css
+
+
 def test_the_site_has_the_tmdb_notice_and_no_outside_files() -> None:
     layout = (SITE / "_layouts" / "default.html").read_text(encoding="utf-8")
     assert "This application uses TMDB and the TMDB APIs but is not endorsed" in layout

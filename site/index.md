@@ -19,7 +19,7 @@ OneSheet turns a small screen and a Raspberry Pi into a poster case for your hom
 
 Move the demo around, change the poster and look at the companion. It uses made-up titles only.
 
-<iframe class="demo-frame" src="demo/index.html" title="Live OneSheet demo"></iframe>
+<iframe class="demo-frame" src="demo/index.html?guide" title="Live OneSheet demo"></iframe>
 
 ## What it does
 

@@ -74,7 +74,8 @@ body {
   color: #fff;
 }
 
-.controls[hidden] {
+.controls[hidden],
+.controls [hidden] {
   display: none;
 }
 

@@ -381,7 +381,7 @@ Then, the owner:
 - [x] **Suggestion 4: check the right version at the end of an installation.** `setup.sh`, `activate` accepts any version that answers `ready`. Compare it with `VERSION`.
 - [x] **Suggestion 5: the updater reads its files through `current`.** Once the link has moved, what it still has to load comes from the new version. Reproduced on Linux. Start it by the real path of the version.
 - [x] **Suggestion 6: reading the state takes the updater's lock.** `update_is_running` holds it for a moment. An updater starting right then gives up without a result. Try for 2 seconds before giving up.
-- [ ] **Suggestion 7: the live demo shows the classic theme,** which 1.0 doesn't have. Hide that choice when the demo is in the guide.
+- [x] **Suggestion 7: the live demo shows the classic theme,** which 1.0 doesn't have. Hide that choice when the demo is in the guide.
 
 ### Answers to the coder's questions
 
