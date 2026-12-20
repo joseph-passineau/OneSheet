@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from arm_report import record_command
+from certificate import make_certificate
 from image_mount import Rootfs
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
@@ -27,36 +29,6 @@ HOSTS = (
     "image.tmdb.org",
     "joseph-passineau.github.io",
 )
-CERT_NAMES = ",".join(f"DNS:{name}" for name in HOSTS)
-
-
-def _make_certificate(folder: Path) -> tuple[Path, Path]:
-    folder.mkdir(parents=True, exist_ok=True)
-    key = folder / "origin.key"
-    cert = folder / "origin.crt"
-    subprocess.run(
-        [
-            "openssl",
-            "req",
-            "-x509",
-            "-newkey",
-            "rsa:2048",
-            "-nodes",
-            "-keyout",
-            str(key),
-            "-out",
-            str(cert),
-            "-days",
-            "2",
-            "-subj",
-            "/CN=github.com",
-            "-addext",
-            f"subjectAltName={CERT_NAMES}",
-        ],
-        check=True,
-        capture_output=True,
-    )
-    return cert, key
 
 
 def _write_private(path: Path, text: str, mode: int) -> None:
@@ -137,6 +109,7 @@ def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
     )
     user_conf.parent.mkdir(parents=True, exist_ok=True)
     user_conf.write_text(conf_text, encoding="utf-8")
+    (root / "var" / "log" / "journal").mkdir(parents=True, exist_ok=True)
     (root / "etc" / "machine-id").write_text(secrets.token_hex(16) + "\n", encoding="utf-8")
     home = root / "home" / "pi"
     home.mkdir(parents=True, exist_ok=True)
@@ -150,8 +123,14 @@ def prepare_rootfs(rootfs: Rootfs, test_folder: Path, uv_binary: Path | None) ->
     _copy_test_files(root, test_folder, test_target, uv_binary)
     cert_dir = test_target / "certs"
     cert_dir.mkdir(exist_ok=True)
-    cert, _key = _make_certificate(cert_dir)
+    cert, _key = make_certificate(cert_dir)
     _configure_system(root, rootfs, cert)
+
+
+def _output(value: str | bytes | None) -> str:
+    if value is None:
+        return ""
+    return value.decode("utf-8", "replace") if isinstance(value, bytes) else value
 
 
 def container_run(
@@ -186,14 +165,30 @@ def container_run(
         "--",
         *argv,
     ]
-    result = subprocess.run(
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        record_command(
+            command,
+            returncode=None,
+            stdout=_output(error.stdout),
+            stderr=_output(error.stderr),
+            exception=str(error),
+        )
+        raise
+    record_command(
         command,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-        check=False,
+        returncode=result.returncode,
+        stdout=result.stdout,
+        stderr=result.stderr,
     )
     if check and result.returncode != 0:
         raise RuntimeError(
@@ -237,7 +232,7 @@ class Machine:
         deadline = time.monotonic() + BOOT_TIMEOUT
         while time.monotonic() < deadline:
             if self.process is not None and self.process.poll() is not None:
-                raise RuntimeError(f"systemd-nspawn stopped:\n{self.log_path.read_text()}")
+                raise RuntimeError("systemd-nspawn stopped.")
             probe = container_run(MACHINE, ["/bin/true"], timeout=10.0, check=False)
             if probe.returncode == 0:
                 return

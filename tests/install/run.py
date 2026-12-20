@@ -13,6 +13,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from arm_report import copy_pictures, report_failure_safely, step
 from image_mount import (
     Rootfs,
     enlarge_image,
@@ -128,16 +129,6 @@ def build_command(info: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def copy_pictures(rootfs: Rootfs, artifacts: Path) -> None:
-    source = rootfs.root / "opt" / "onesheet-test" / "pictures"
-    artifacts.mkdir(parents=True, exist_ok=True)
-    if source.is_dir():
-        for path in source.iterdir():
-            if path.is_file():
-                shutil.copy2(path, artifacts / path.name)
-        say(f"Pictures saved in {artifacts}")
-
-
 def run_phases(
     machine: Machine,
     rootfs: Rootfs,
@@ -146,21 +137,26 @@ def run_phases(
     releases_api_url: str,
 ) -> None:
     scenario = ["/usr/bin/python3", "-u", "/opt/onesheet-test/arm_scenarios.py"]
+    step("Run the install phase")
     output = machine.run([*scenario, "install"], user="pi", timeout=1200.0)
     say(output.strip())
+    step("Boot after the install")
     machine.stop()
     machine.start()
     start_origin(machine, release_url, releases_api_url)
+    step("Run the after-boot phase")
     output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
     say(output.strip())
+    step("Power cut the container")
     machine.kill_hard()
     machine.start()
     start_origin(machine, release_url, releases_api_url)
     try:
+        step("Run the after-power-cut phase")
         output = machine.run([*scenario, "after-power-cut"], user="pi", timeout=1800.0)
         say(output.strip())
     finally:
-        copy_pictures(rootfs, artifacts)
+        copy_pictures(rootfs.root, artifacts)
 
 
 def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace) -> dict[str, str]:
@@ -186,34 +182,65 @@ def setup_image(repo: Path, rootfs: Rootfs, work: Path, args: argparse.Namespace
     return info
 
 
+def _start_and_build(
+    machine: Machine,
+    info: dict[str, str],
+    release_url: str,
+    releases_api_url: str,
+) -> None:
+    step("Start the container")
+    machine.start()
+    step("Build the release archives")
+    container_run(
+        "onesheet-test",
+        ["/bin/bash", "-c", build_command(info)],
+        timeout=1800.0,
+    )
+    step("Start the fake origin")
+    start_origin(machine, release_url, releases_api_url)
+
+
+def _close_run(machine: Machine | None, rootfs: Rootfs | None, work: Path | None) -> None:
+    if machine is not None:
+        machine.stop()
+    if rootfs is not None:
+        rootfs.close()
+    elif work is not None:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def run_suite(repo: Path, args: argparse.Namespace) -> int:
     settings = read_image_settings()
     cache = Path(args.cache).expanduser()
     release_url, releases_api_url = update_network_urls(repo)
-    archive = ensure_image(cache, settings)
-    work = Path(tempfile.mkdtemp(prefix="onesheet-arm-"))
+    artifacts = Path(args.artifacts).expanduser()
+    work: Path | None = None
+    rootfs: Rootfs | None = None
+    machine: Machine | None = None
     try:
+        step("Check and download the image")
+        archive = ensure_image(cache, settings)
+        step("Extract and enlarge the image")
+        work = Path(tempfile.mkdtemp(prefix="onesheet-arm-"))
         image = extract_image(archive, work)
         enlarge_image(image)
+        step("Mount the image")
         rootfs = Rootfs.mount(image, work)
-    except BaseException:
-        shutil.rmtree(work, ignore_errors=True)
-        raise
-    machine = Machine(rootfs.root)
-    artifacts = Path(args.artifacts).expanduser()
-    try:
+        machine = Machine(rootfs.root)
+        step("Prepare the image")
         info = setup_image(repo, rootfs, work, args)
-        machine.start()
-        container_run(
-            "onesheet-test",
-            ["/bin/bash", "-c", build_command(info)],
-            timeout=1800.0,
-        )
-        start_origin(machine, release_url, releases_api_url)
+        _start_and_build(machine, info, release_url, releases_api_url)
         run_phases(machine, rootfs, artifacts, release_url, releases_api_url)
+    except BaseException as error:
+        report_failure_safely(
+            error,
+            machine,
+            rootfs.root if rootfs is not None else None,
+            artifacts,
+        )
+        raise
     finally:
-        machine.stop()
-        rootfs.close()
+        _close_run(machine, rootfs, work)
     return 0
 
 

@@ -450,7 +450,7 @@ The epic is done once the ARM runs are green on GitHub and their pictures look r
 
 - [x] **Must fix 25: the Raspberry Pi system doesn't start in its container.** `tests/install/image_system.py`. The reviewer asked for `SYSTEMD_NSPAWN_API_VFS_WRITABLE=yes` in must fix 12: that was wrong. It also makes `/sys` writable, and systemd relies on a read-only `/sys` to ignore the partitions of `/etc/fstab` in a container. It then waits for the partitions of the card, which don't exist there, and stops. Read in the source of systemd, not proven: the run kept no log. Use `SYSTEMD_NSPAWN_API_VFS_WRITABLE=network`, which only opens `/proc/sys/net`, where the setting for port 80 is. Also comment out the lines of `/etc/fstab` in the test's copy of the image. Correct the test that looks for `yes`.
 
-- [ ] **Must fix 26: a failed run must say why.** `tests/install/`. "The container did not finish starting." was the only clue, and each try needs the owner to push. When anything fails, at any step:
+- [x] **Must fix 26: a failed run must say why.** `tests/install/`. "The container did not finish starting." was the only clue, and each try needs the owner to push. When anything fails, at any step:
   - Print the last 100 lines of `nspawn.log`, and the output and error of the last command tried in the container, including the one that waits for the start.
   - Copy into `artifacts/`: the whole `nspawn.log`, the container's journal (`journalctl --directory` on its `/var/log/journal`, so create that folder before the first start), OneSheet's `install.log`, `update.log` and `onesheet.log`, and the pictures already taken. Everything in them is made up, so nothing private is published.
   - Do it before the image is closed, and never let this hide the first error.
