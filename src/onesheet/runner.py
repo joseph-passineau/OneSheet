@@ -189,7 +189,7 @@ class Runner:
                 self._refresh()
                 self._wake.clear()
                 with contextlib.suppress(TimeoutError):
-                    # In Python 3.11, asyncio.wait_for can ignore a request to stop.
+                    # asyncio.wait_for can lose a request to stop; asyncio.timeout does not.
                     async with asyncio.timeout(REFRESH_INTERVAL_SECONDS):
                         await self._wake.wait()
         except asyncio.CancelledError:

@@ -13,7 +13,7 @@ T = TypeVar("T")
 _LOGGER = logging.getLogger(__name__)
 
 
-def _deliver(
+def _deliver[T](
     result: T | None,
     error: BaseException | None,
     loop: asyncio.AbstractEventLoop,
@@ -27,7 +27,7 @@ def _deliver(
         future.set_result(cast(T, result))
 
 
-def _schedule(
+def _schedule[T](
     result: T | None,
     error: BaseException | None,
     loop: asyncio.AbstractEventLoop,
@@ -41,7 +41,7 @@ def _schedule(
         return
 
 
-def _work(
+def _work[T](
     function: Callable[[], T],
     loop: asyncio.AbstractEventLoop,
     future: asyncio.Future[T],
@@ -77,7 +77,7 @@ def notify_wakeup(
         return
 
 
-def run_in_daemon(function: Callable[[], T]) -> asyncio.Future[T]:
+def run_in_daemon[T](function: Callable[[], T]) -> asyncio.Future[T]:
     """Start function in a daemon thread and resolve with its result or error."""
     loop = asyncio.get_running_loop()
     future: asyncio.Future[T] = loop.create_future()

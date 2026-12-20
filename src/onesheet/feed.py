@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncGenerator
-from typing import Generic, TypeVar, cast
+from typing import TypeVar, cast
 
 T = TypeVar("T")
 
 
-class _Listener(Generic[T]):
+class _Listener[T]:
     def __init__(self) -> None:
         self.event = asyncio.Event()
         self.value: T | None = None
         self.has_value = False
 
 
-class Feed(Generic[T]):
+class Feed[T]:
     """Hold the latest value and wake listeners when it changes."""
 
     def __init__(self) -> None:
@@ -39,7 +39,7 @@ class Feed(Generic[T]):
             listener.event.set()
         return True
 
-    async def listen(self) -> AsyncGenerator[T, None]:
+    async def listen(self) -> AsyncGenerator[T]:
         """Yield the latest value at once, then each later one; slow readers skip ahead."""
         listener: _Listener[T] = _Listener()
         if not self._closed:

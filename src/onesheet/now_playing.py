@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from typing import TypeAlias
 
 from onesheet.playback import Playback, PlaybackState
 from onesheet.titles import Candidate, Title
@@ -34,7 +33,7 @@ class ManualPick:
     player_snapshot: dict[str, Title | None] = field(default_factory=dict)
 
 
-Choice: TypeAlias = ManualPick | MatchedPlayback | None
+type Choice = ManualPick | MatchedPlayback | None
 
 
 def pause(pick: ManualPick, now: datetime) -> ManualPick:

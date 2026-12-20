@@ -20,7 +20,7 @@ DAY_SECONDS = 24 * 60 * 60
 OLD_DAYS = 150
 
 
-def _run(coroutine: Awaitable[T]) -> T:
+def _run[T](coroutine: Awaitable[T]) -> T:
     async def scenario() -> T:
         async with asyncio.timeout(FIVE_SECONDS):
             return await coroutine

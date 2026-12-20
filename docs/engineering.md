@@ -24,6 +24,10 @@ The shell scripts in `site/` and `packaging/` are checked by `shellcheck`, as pa
 
 The guide is Markdown in `site/`, made by GitHub's `jekyll-build-pages` action and published on GitHub Pages at `https://joseph-passineau.github.io/OneSheet/`. `site/install.sh` is served from the same site. Pictures come from the mockup and simulator, with made-up titles only; the live demo is `docs/mockup/` copied into the site when it is built. `tools/check_pages.py` checks the guide's links, page titles, picture descriptions, pictures and the install command. A pull request builds the site without publishing it; a push to `main` publishes it.
 
+## Python
+
+OneSheet supports Python 3.13 only, as recorded in [ADR 0014](adr/0014-install-layout.md). `pyproject.toml` requires Python 3.13 or newer, and the checks run on Python 3.13. The tests run once, as part of `uv run python -m tools.check`; there is no second test run on another version. The supported Raspberry Pi OS is based on Debian 13 and comes with Python 3.13.
+
 ## Trying TMDB matching
 
 Set `ONESHEET_TMDB_TOKEN` to your TMDB API Read Access Token for one terminal session only. Never put the token in a file of the project.
