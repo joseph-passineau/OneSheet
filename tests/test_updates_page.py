@@ -175,6 +175,24 @@ def test_installing_starts_the_updater_service(tmp_path: Path) -> None:
     assert started == [True]
 
 
+def test_install_clears_the_old_result_before_starting_the_updater(tmp_path: Path) -> None:
+    result_path = _result_path(tmp_path)
+    seen: list[bool] = []
+
+    def start() -> None:
+        seen.append(result_path.exists())
+
+    app, _requested, _started = _make_app(tmp_path, AppSetup(start_update=start))
+    write_result(result_path, UpdateResult(UpdateStatus.DONE, MADE_UP_VERSION, NEW_VERSION))
+    with TestClient(app) as client:
+        assert client.get("/api/updates").json()["result"] == "Updated to 1.1.0."
+        response = client.post("/api/updates/install")
+        assert client.get("/api/updates").json()["result"] is None
+    assert response.status_code == HTTP_NO_CONTENT
+    assert seen == [False]
+    assert not result_path.exists()
+
+
 def test_install_reports_when_the_service_could_not_start(tmp_path: Path) -> None:
     def fail() -> None:
         raise OSError("made-up service failure")

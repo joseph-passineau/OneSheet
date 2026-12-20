@@ -5,6 +5,7 @@ import {
   createUpdatesScreen,
   INSTALLING_TEXT,
   RESTARTING_TEXT,
+  UPDATES_INSTALL_ERROR,
 } from "../../src/onesheet/web/static/settings_updates.js";
 import { element, flush, jsonResponse } from "./setup_helpers.js";
 
@@ -195,6 +196,32 @@ test("lost connection shows restarting without an error and reloads for the new 
   phase = "new";
   await runNextPoll();
   assert.deepEqual(reloads, [true]);
+});
+
+test("install waits sixty empty polls before saying the updater did not start", async () => {
+  const dom = updatesDom();
+  const { screen, runNextPoll } = makeScreen(dom, async (url) => {
+    if (url === "/api/updates/check") {
+      return jsonResponse({ available: { version: "1.1.0", notes: "Notes." } });
+    }
+    if (url === "/api/updates/install") return jsonResponse({});
+    return jsonResponse({ version: "1.0.0", installed: true, busy: false, result: null });
+  });
+  await screen.load();
+  dom.check.fire("click");
+  await flush();
+  await flush();
+  dom.install.fire("click");
+  await flush();
+  await flush();
+  for (let poll = 0; poll < 59; poll += 1) {
+    await runNextPoll();
+    assert.equal(dom.error.hidden, true);
+    assert.equal(dom.progress.textContent, INSTALLING_TEXT);
+  }
+  await runNextPoll();
+  assert.equal(dom.error.hidden, false);
+  assert.equal(dom.error.textContent, UPDATES_INSTALL_ERROR);
 });
 
 test("install reports when the service could not be started", async () => {

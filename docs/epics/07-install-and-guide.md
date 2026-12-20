@@ -321,7 +321,7 @@ Then, the owner:
 
 - [x] **Must fix 6: after an update, the pages keep the old scripts.** `web/app.py`. `/static` and the pages are sent without `Cache-Control`, so a browser may reuse old files. Reproduced with files 30 days old: the page reloaded as 1.1.0, with the scripts and styles of 1.0.0. The kiosk keeps its profile folder, so even a restart may not help. Send `Cache-Control: no-cache` with the pages and everything in `/static`. The `ETag` already there keeps it fast. Test the header.
 
-- [ ] **Must fix 7: the Updates page gives a wrong result after "Install".** `settings_updates.js`, `update_routes.py`. Reproduced:
+- [x] **Must fix 7: the Updates page gives a wrong result after "Install".** `settings_updates.js`, `update_routes.py`. Reproduced:
   - The result of the previous update is still in the file. One second after the button, the page shows "Updated to 1.1.0." and stops looking, while 1.2.0 is being installed.
   - The updater needs a few seconds to start on a Raspberry Pi. After 3 empty answers, the page says "Could not start the update. Try again.", although it is starting.
 

@@ -68,6 +68,11 @@ class UpdateRoutesContext:
         result = read_result(folder / RESULT_FILE)
         return None if result is None else result_sentence(result)
 
+    def clear_result(self) -> None:
+        folder = self.data_folder()
+        if folder is not None:
+            (folder / RESULT_FILE).unlink(missing_ok=True)
+
     def busy(self) -> bool:
         folder = self.data_folder()
         return folder is not None and update_is_running(folder / LOCK_FILE)
@@ -123,6 +128,7 @@ def _register_updates_install_route(app: FastAPI, context: UpdateRoutesContext) 
         if not context.installed:
             raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=NOT_INSTALLED_MESSAGE)
         try:
+            context.clear_result()
             await run_in_daemon(context.start_update)
         except OSError as error:
             _LOGGER.warning("Could not start the updater service: %s", error)

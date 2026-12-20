@@ -9,7 +9,7 @@ export const UPDATES_LOAD_ERROR = "Could not load the update page. Try again.";
 export const UPDATES_CHECK_ERROR = "Could not check for a new version. Try again.";
 export const UPDATES_INSTALL_ERROR = "Could not start the update. Try again.";
 export const UPDATES_POLL_MS = 1000;
-export const EMPTY_POLL_LIMIT = 3;
+export const EMPTY_POLL_LIMIT = 60;
 
 function makeScreen(options) {
   const { companion } = options;
