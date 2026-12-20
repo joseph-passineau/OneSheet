@@ -258,3 +258,29 @@ def delete_older_versions(versions_folder: Path, keep: set[str]) -> None:
 def remove_work_folder(folder: Path) -> None:
     if folder.is_dir():
         shutil.rmtree(folder)
+
+
+def update_is_running(lock_path: Path) -> bool:
+    """Say whether an updater currently holds its lock file."""
+    if not lock_path.exists():
+        return False
+    lock = UpdateLock(lock_path)
+    if lock.acquire():
+        lock.release()
+        return False
+    return True
+
+
+def start_updater_service() -> None:
+    """Ask systemd to start the separate updater service without waiting."""
+    completed = subprocess.run(
+        ["systemctl", "--user", "start", "--no-block", "onesheet-update.service"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise OSError(detail or "Could not start the update service.")

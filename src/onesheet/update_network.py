@@ -24,6 +24,11 @@ DEFAULT_RELEASE_URL = (
     "https://github.com/joseph-passineau/OneSheet/releases/latest/download/release.json"
 )
 DEFAULT_HEALTH_URL = "http://127.0.0.1/api/health"
+DEFAULT_RELEASES_API_URL = "https://api.github.com/repos/joseph-passineau/OneSheet/releases/latest"
+GITHUB_HEADERS = {
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "OneSheet",
+}
 DOWNLOAD_CHUNK_BYTES = 64 * 1024
 HTTP_OK = 200
 HEALTH_TIMEOUT_SECONDS = 120.0
@@ -168,3 +173,24 @@ def health_ready(client: httpx.Client, health_url: str, version: str) -> bool:
         )
     except (httpx.HTTPError, ValueError):
         return False
+
+
+def read_release_notes(client: httpx.Client, releases_api_url: str) -> str:
+    """Read the release notes from GitHub; they are plain text."""
+    try:
+        response = client.get(releases_api_url, headers=GITHUB_HEADERS)
+    except httpx.HTTPError as error:
+        _LOGGER.warning("Could not read release notes from GitHub: %s", error)
+        return ""
+    if response.status_code != HTTP_OK:
+        _LOGGER.warning("GitHub release notes answered %s", response.status_code)
+        return ""
+    try:
+        data = response.json()
+    except ValueError as error:
+        _LOGGER.warning("GitHub release notes were not JSON: %s", error)
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    body = data.get("body")
+    return body if isinstance(body, str) else ""

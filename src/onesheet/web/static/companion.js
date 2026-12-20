@@ -14,6 +14,7 @@ import { createPlayersSettingsScreen } from "./settings_players.js";
 import { createPlayingSettingsScreen } from "./settings_playing.js";
 import { createProtectionSettingsScreen } from "./settings_protection.js";
 import { createScreenSettingsScreen } from "./settings_screen.js";
+import { createUpdatesScreen } from "./settings_updates.js";
 import { createSetupController } from "./setup.js";
 import { SETUP_SCREEN_IDS, setupScreenId, setupStepForScreen } from "./setup_state.js";
 
@@ -29,6 +30,7 @@ const SCREEN_NAMES = new Set([
   "settings-screen",
   "settings-players",
   "settings-access",
+  "settings-updates",
   "diagnostics",
   "pin",
   "about",
@@ -101,6 +103,10 @@ const accessSettings = createAccessSettingsScreen({
   companion,
   errorElement: companion.querySelector(".access-error"),
 });
+const updatesScreen = createUpdatesScreen({
+  companion,
+  errorElement: companion.querySelector(".updates-error"),
+});
 const diagnosticsScreen = createDiagnosticsScreen({
   companion,
   errorElement: companion.querySelector(".diagnostics-error"),
@@ -166,6 +172,7 @@ const SCREEN_LOADERS = {
   "settings-screen": screenSettings,
   "settings-players": playersSettings,
   "settings-access": accessSettings,
+  "settings-updates": updatesScreen,
   diagnostics: diagnosticsScreen,
 };
 

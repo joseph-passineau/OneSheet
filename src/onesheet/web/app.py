@@ -30,6 +30,8 @@ from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
+from onesheet.update_files import start_updater_service
+from onesheet.update_network import DEFAULT_RELEASE_URL, DEFAULT_RELEASES_API_URL
 from onesheet.version import package_version
 from onesheet.web.address import AddressTracker
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
@@ -45,6 +47,7 @@ from onesheet.web.routes import (
 )
 from onesheet.web.settings_routes import SettingsContext
 from onesheet.web.setup_routes import CompanionPresence
+from onesheet.web.update_routes import UpdateRoutesContext, register_update_routes
 from onesheet.web.view_builder import ViewParts, make_view_builder
 from onesheet.web.view_parts import PosterUrl
 
@@ -72,6 +75,11 @@ class WebOptions:
     log_folder: Path | None = None
     check_key: Callable[[str], str | None] | None = None
     package_version: str | None = None
+    updates_installed: bool | None = None
+    update_client: httpx.Client | None = None
+    release_url: str = DEFAULT_RELEASE_URL
+    releases_api_url: str = DEFAULT_RELEASES_API_URL
+    start_update: Callable[[], None] | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
@@ -107,10 +115,31 @@ def _register_routes_and_pin(
     context: Context,
     pin: PinService,
     settings_store: SettingsStore,
+    update_context: UpdateRoutesContext,
 ) -> None:
     register_routes(app, context)
+    register_update_routes(app, update_context)
     register_pin_routes(app, pin, settings_store)
     register_diagnostics_routes(app, context)
+
+
+def _update_routes_context(settings: WebOptions, app_version: str) -> UpdateRoutesContext:
+    home = settings.database_path.parent.parent if settings.database_path is not None else None
+    current = home / ".local" / "share" / "onesheet" / "current" if home is not None else None
+    installed = (
+        settings.updates_installed
+        if settings.updates_installed is not None
+        else current is not None and (current.exists() or current.is_symlink())
+    )
+    return UpdateRoutesContext(
+        package_version=app_version,
+        installed=installed,
+        home=home,
+        client=settings.update_client,
+        start_update=settings.start_update or start_updater_service,
+        release_url=settings.release_url,
+        releases_api_url=settings.releases_api_url,
+    )
 
 
 def _resolve_options(options: WebOptions | None) -> tuple[WebOptions, str]:
@@ -243,6 +272,7 @@ def create_app(
         runner=runner,
         token_store=settings.token_store,
         pin=pin_service,
+        package_version=app_version,
     )
     context = Context(
         engine=engine,
@@ -260,5 +290,11 @@ def create_app(
         presence=presence,
         check_key=settings.check_key,
     )
-    _register_routes_and_pin(app, context, pin_service, settings_store)
+    _register_routes_and_pin(
+        app,
+        context,
+        pin_service,
+        settings_store,
+        _update_routes_context(settings, app_version),
+    )
     return app
