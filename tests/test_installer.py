@@ -16,6 +16,7 @@ READY_LINE = "OneSheet is ready. Restart the Raspberry Pi to start the show."
 FAILURE_START = "OneSheet could not finish; the details are in "
 VERSION_LINE = "net.ipv4.ip_unprivileged_port_start=80"
 PIP_INSTALL_CALLS = 2
+DAMAGED_SHA256 = "0" * 64
 
 
 def _change_scenario(pi: FakePi, scenario: str) -> None:
@@ -90,6 +91,18 @@ def test_a_missing_release_file_is_not_blamed_on_the_network(tmp_path: Path, set
     assert result.returncode != 0
     assert "This version can't be downloaded. Try again later." in result.stderr
     assert "Wi-Fi" not in result.stderr
+
+
+def test_a_download_with_the_wrong_checksum_is_refused(tmp_path: Path) -> None:
+    pi = FakePi(tmp_path)
+    state = pi.state()
+    state["release"]["sha256"] = DAMAGED_SHA256
+    pi.set_state(state)
+    result = pi.run_install()
+    assert result.returncode != 0
+    assert "The download was damaged; try again, and the details are in " in result.stderr
+    assert not (pi.home / ".local" / "share" / "onesheet").exists()
+    assert not pi.service_path().exists()
 
 
 def test_version_option_downloads_that_release(tmp_path: Path) -> None:
