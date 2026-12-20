@@ -16,6 +16,7 @@ READY_LINE = "OneSheet is ready. Restart the Raspberry Pi to start the show."
 FAILURE_START = "OneSheet could not finish; the details are in "
 VERSION_LINE = "net.ipv4.ip_unprivileged_port_start=80"
 PIP_INSTALL_CALLS = 2
+SCRIPT_LAUNCHERS = 2
 DAMAGED_SHA256 = "0" * 64
 
 
@@ -65,6 +66,11 @@ def test_the_restart_question_reads_from_the_terminal_device_not_stdin() -> None
     assert "[ -t 0 ]" not in setup
     assert "exec 4<>/dev/tty" in setup
     assert "read -r answer <&4" in setup
+
+
+def test_the_installer_tests_start_scripts_in_their_own_session() -> None:
+    helpers = (Path(__file__).with_name("installer_helpers.py")).read_text(encoding="utf-8")
+    assert helpers.count("start_new_session=True") == SCRIPT_LAUNCHERS
 
 
 def test_activate_requires_the_health_version_to_match(

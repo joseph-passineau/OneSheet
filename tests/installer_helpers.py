@@ -181,6 +181,7 @@ class FakePi:
             cwd=cwd or REPO,
             timeout=60,
             check=False,
+            start_new_session=True,
         )
 
     def run_install(self, args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -204,6 +205,7 @@ class FakePi:
             cwd=REPO,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            start_new_session=True,
         )
 
     def wait_for_state(self, predicate: Any, timeout: float = 5.0) -> dict[str, Any]:
