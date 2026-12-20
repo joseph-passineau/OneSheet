@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fake_pi_state import (
     err,
@@ -19,6 +21,25 @@ from fake_pi_state import (
 )
 
 RASPI_BLANKING_ARGS = 2
+DEFAULT_SERVICE_PORT = 8080
+KIOSK_HEALTH_PORT = 80
+PORT_PATTERN = re.compile(r"--port\s+(\d+)")
+
+
+def _service_health_port(state: dict[str, Any]) -> int:
+    home = state.get("home")
+    if not home:
+        return KIOSK_HEALTH_PORT
+    service = Path(str(home)) / ".config" / "systemd" / "user" / "onesheet.service"
+    try:
+        text = service.read_text(encoding="utf-8")
+    except OSError:
+        return KIOSK_HEALTH_PORT
+    for line in text.splitlines():
+        if line.startswith("ExecStart=") and "-m onesheet" in line and "--recover" not in line:
+            match = PORT_PATTERN.search(line)
+            return int(match.group(1)) if match else DEFAULT_SERVICE_PORT
+    return KIOSK_HEALTH_PORT
 
 
 def command_uname(state: dict[str, Any], _args: list[str]) -> None:
@@ -74,6 +95,10 @@ def command_curl(state: dict[str, Any], args: list[str]) -> None:
         write_output(output, json.dumps(state["release"]).encode("utf-8"))
         return
     if "/api/health" in url:
+        port = urlparse(url).port or 80
+        if port != _service_health_port(state):
+            err("curl: (7) Failed to connect")
+            raise SystemExit(7)
         remaining = int(state.get("health_fail_times", 0))
         if remaining > 0:
             state["health_fail_times"] = remaining - 1

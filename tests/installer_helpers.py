@@ -93,6 +93,7 @@ class FakePi:
             "machine": "aarch64",
             "uid": 1000,
             "user": "pi",
+            "home": str(self.home),
             "os_release": 'ID=debian\nVERSION_ID="13"\nVERSION_CODENAME=trixie\n',
             "free_kb": 2000000,
             "offline": False,

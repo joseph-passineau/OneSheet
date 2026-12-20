@@ -18,7 +18,7 @@ def test_installing_leaves_the_script_short_and_the_service_restarting() -> None
     assert "Restart=on-failure" in service
     assert "RestartSec=5" in service
     assert "StartLimitIntervalSec=0" in service
-    assert "ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet" in service
+    assert "ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet --port 80" in service
     assert "network-online" not in service
     assert "Requires=" not in service
 

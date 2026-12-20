@@ -309,7 +309,7 @@ Then, the owner:
 
 ### Must fix
 
-- [ ] **Must fix 1: the installed service listens on the wrong port.** `packaging/onesheet.service`. It runs `python -m onesheet` without `--port`, and the default is 8080. `setup.sh`, the kiosk, the updater and the guide all use port 80, so the installation ends with "could not finish" and the screen stays on the desktop. Use `ExecStart=… -m onesheet --port 80`. Keep 8080 as the default for developers. The made-up Raspberry Pi answers on port 80 whatever the service file says: make it read the port of the installed `ExecStart`, so this mistake fails a test.
+- [x] **Must fix 1: the installed service listens on the wrong port.** `packaging/onesheet.service`. It runs `python -m onesheet` without `--port`, and the default is 8080. `setup.sh`, the kiosk, the updater and the guide all use port 80, so the installation ends with "could not finish" and the screen stays on the desktop. Use `ExecStart=… -m onesheet --port 80`. Keep 8080 as the default for developers. The made-up Raspberry Pi answers on port 80 whatever the service file says: make it read the port of the installed `ExecStart`, so this mistake fails a test.
 
 - [ ] **Must fix 2: a database error leaves OneSheet off.** `update_engine.py`, `updater.py`. Only `OSError` is caught, and `sqlite3.Error` isn't one. With "database or disk is full" during the copy, the service is stopped and never started again, the unfinished record stays, and no result is written. The same happens when restoring. Catch `sqlite3.Error` wherever `OSError` is caught in `_activate`, `_rollback`, `recover` and `main`. Give "Not enough space on the card to update." when SQLite's code is `SQLITE_FULL`.
 
