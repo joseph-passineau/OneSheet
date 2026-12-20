@@ -129,6 +129,11 @@ def build_command(info: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
+def _wait_for_desktop_session(machine: Machine) -> None:
+    step("Wait for pi's desktop session")
+    machine.wait_for_desktop_session()
+
+
 def run_phases(
     machine: Machine,
     rootfs: Rootfs,
@@ -143,6 +148,7 @@ def run_phases(
     step("Boot after the install")
     machine.stop()
     machine.start()
+    _wait_for_desktop_session(machine)
     start_origin(machine, release_url, releases_api_url)
     step("Run the after-boot phase")
     output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
@@ -150,6 +156,7 @@ def run_phases(
     step("Power cut the container")
     machine.kill_hard()
     machine.start()
+    _wait_for_desktop_session(machine)
     start_origin(machine, release_url, releases_api_url)
     try:
         step("Run the after-power-cut phase")
@@ -190,6 +197,7 @@ def _start_and_build(
 ) -> None:
     step("Start the container")
     machine.start()
+    _wait_for_desktop_session(machine)
     step("Build the release archives")
     container_run(
         "onesheet-test",

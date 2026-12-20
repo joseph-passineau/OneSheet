@@ -15,6 +15,7 @@ from typing import Any
 
 from arm_report import record_command
 from certificate import make_certificate
+from desktop_session import wait_for_desktop_session
 from image_mount import Rootfs
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
@@ -238,6 +239,9 @@ class Machine:
                 return
             time.sleep(1.0)
         raise RuntimeError("The container did not finish starting.")
+
+    def wait_for_desktop_session(self) -> None:
+        wait_for_desktop_session(MACHINE, self.process, container_run)
 
     def stop(self) -> None:
         if self.process is None:
