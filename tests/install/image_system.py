@@ -65,6 +65,17 @@ def _write_private(path: Path, text: str, mode: int) -> None:
     path.chmod(mode)
 
 
+def disable_fstab(root: Path) -> None:
+    path = root / "etc" / "fstab"
+    if not path.exists():
+        return
+    lines = path.read_text(encoding="utf-8").splitlines()
+    commented = [
+        line if not line.strip() or line.lstrip().startswith("#") else f"#{line}" for line in lines
+    ]
+    path.write_text("\n".join(commented) + "\n", encoding="utf-8")
+
+
 def _copy_test_files(
     root: Path, test_folder: Path, test_target: Path, uv_binary: Path | None
 ) -> None:
@@ -88,6 +99,7 @@ def _copy_test_files(
 
 
 def _configure_system(root: Path, rootfs: Rootfs, cert: Path) -> None:
+    disable_fstab(root)
     ca_folder = root / "usr" / "local" / "share" / "ca-certificates"
     ca_folder.mkdir(parents=True, exist_ok=True)
     shutil.copy2(cert, ca_folder / "onesheet-test.crt")
@@ -202,7 +214,7 @@ class Machine:
             return
         log = self.log_path.open("w", encoding="utf-8")
         environment = dict(os.environ)
-        environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "yes"
+        environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "network"
         self.process = subprocess.Popen(
             [
                 "systemd-nspawn",

@@ -85,8 +85,23 @@ def test_the_arm_services_trust_the_made_up_certificate_and_sysctl_is_writable()
     system_text = IMAGE_SYSTEM.read_text(encoding="utf-8")
     assert 'SSL_CERTIFICATE_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"' in system_text
     assert "DefaultEnvironment=SSL_CERT_FILE={SSL_CERTIFICATE_BUNDLE}" in system_text
-    assert 'environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "yes"' in system_text
+    assert 'environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "network"' in system_text
     assert 'root / "etc" / "systemd" / "user.conf"' in system_text
+
+
+def test_the_arm_container_comments_out_the_card_partitions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(INSTALL_FOLDER))
+    namespace = runpy.run_path(str(IMAGE_SYSTEM))
+    disable_fstab = cast(Callable[[Path], None], namespace["disable_fstab"])
+    (tmp_path / "etc").mkdir()
+    fstab = tmp_path / "etc" / "fstab"
+    fstab.write_text("proc /proc proc defaults 0 0\n# keep\n\n", encoding="utf-8")
+    disable_fstab(tmp_path)
+    assert fstab.read_text(encoding="utf-8") == "#proc /proc proc defaults 0 0\n# keep\n\n"
+    source = IMAGE_SYSTEM.read_text(encoding="utf-8")
+    assert "disable_fstab(root)" in source
 
 
 def test_the_arm_image_repairs_the_filesystem_before_enlarging_it(
