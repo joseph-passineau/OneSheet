@@ -8,8 +8,7 @@ import secrets
 from collections.abc import Callable
 from datetime import datetime
 
-from onesheet.pin import PinOpenResult, PinOpenStatus
-from onesheet.sessions import Sessions, TryLimit
+from onesheet.sessions import OpenResult, OpenStatus, Sessions, TryLimit
 
 PAIRING_DIGITS = 6
 PAIRING_LIMIT = 10**PAIRING_DIGITS
@@ -50,16 +49,16 @@ class Pairing:
             return False
         return hmac.compare_digest(cleaned, self._number)
 
-    def open(self, value: object, now: datetime) -> PinOpenResult:
+    def open(self, value: object, now: datetime) -> OpenResult:
         """Try a number and return a session token when it is right."""
         if self._tries.is_blocked(now):
-            return PinOpenResult(status=PinOpenStatus.TOO_MANY)
+            return OpenResult(status=OpenStatus.TOO_MANY)
         if not self._matches(value):
             if self._tries.record_wrong(now):
-                return PinOpenResult(status=PinOpenStatus.TOO_MANY)
-            return PinOpenResult(status=PinOpenStatus.WRONG)
+                return OpenResult(status=OpenStatus.TOO_MANY)
+            return OpenResult(status=OpenStatus.WRONG)
         self._tries.reset()
-        return PinOpenResult(status=PinOpenStatus.OPENED, token=self._sessions.open(now))
+        return OpenResult(status=OpenStatus.OPENED, token=self._sessions.open(now))
 
     def is_open(self, token: str | None, now: datetime) -> bool:
         """Return whether a cookie token still has an open session."""

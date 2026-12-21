@@ -15,11 +15,10 @@ from onesheet.pin import (
     PIN_REQUIRED_MESSAGE,
     TOO_MANY_TRIES_MESSAGE,
     WRONG_PIN_MESSAGE,
-    PinOpenResult,
-    PinOpenStatus,
     PinService,
     is_valid_pin,
 )
+from onesheet.sessions import OpenResult, OpenStatus
 from onesheet.settings import SettingsStore
 
 COOKIE_NAME = "onesheet_session"
@@ -103,14 +102,14 @@ def setup_done_or_busy(settings_store: SettingsStore) -> bool:
         ) from None
 
 
-def open_session_or_error(result: PinOpenResult, wrong_message: str) -> str:
+def open_session_or_error(result: OpenResult, wrong_message: str) -> str:
     """Return the new token, or raise the answer for a wrong or blocked try."""
-    if result.status is PinOpenStatus.TOO_MANY:
+    if result.status is OpenStatus.TOO_MANY:
         raise HTTPException(
             status_code=HTTPStatus.TOO_MANY_REQUESTS,
             detail=TOO_MANY_TRIES_MESSAGE,
         )
-    if result.status is PinOpenStatus.WRONG or result.token is None:
+    if result.status is OpenStatus.WRONG or result.token is None:
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
             detail=wrong_message,

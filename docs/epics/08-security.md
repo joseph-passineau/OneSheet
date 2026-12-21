@@ -254,7 +254,7 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 
 - [x] **Suggestion 1: a lost connection just after the right number leaves the setup.** `companion.js`, `finishPairing`. If `GET /api/setup` fails once, the page goes to the display tab with setup not done, and only a reload brings it back. Not tried, read in the code. Stay on the number screen with "Could not continue. Try again." instead.
 - [x] **Suggestion 2: small leftovers.** `noteUnauthorized` in `elements.js` is no longer used: remove it. `UnauthorizedError` always says "Enter the PIN.", even when the number is asked for: use a sentence that fits its `reason`.
-- [ ] **Suggestion 3: a name that no longer fits.** `Pairing` returns a `PinOpenResult` with a `PinOpenStatus`. Both now belong to `sessions.py`, under names without "Pin".
+- [x] **Suggestion 3: a name that no longer fits.** `Pairing` returns a `PinOpenResult` with a `PinOpenStatus`. Both now belong to `sessions.py`, under names without "Pin".
 - [ ] **Suggestion 4: documents.** In `brief.md`, "On the first start" begins two sentences of the same paragraph: merge them. In `docs/roadmap.md`, milestone 5 still says "Planned".
 
 ### Answers about the report

@@ -7,11 +7,28 @@ import hmac
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 
 SESSION_TOKEN_BYTES = 32
 SESSION_LIFETIME = timedelta(minutes=30)
 MAX_WRONG_TRIES = 5
 BLOCK_DURATION = timedelta(minutes=1)
+
+
+class OpenStatus(StrEnum):
+    """What happened when a PIN or pairing number was tried."""
+
+    OPENED = "opened"
+    WRONG = "wrong"
+    TOO_MANY = "too_many"
+
+
+@dataclass(frozen=True)
+class OpenResult:
+    """The new session token when a code was right, and its status."""
+
+    status: OpenStatus
+    token: str | None = None
 
 
 @dataclass

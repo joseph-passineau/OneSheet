@@ -10,8 +10,8 @@ import pytest
 
 from onesheet.database import open_memory_database
 from onesheet.pairing import Pairing, make_pairing_number
-from onesheet.pin import PinOpenStatus, PinService, hash_pin
-from onesheet.sessions import Sessions
+from onesheet.pin import PinService, hash_pin
+from onesheet.sessions import OpenStatus, Sessions
 from onesheet.settings import SettingsStore
 
 START = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
@@ -49,7 +49,7 @@ def test_numbers_with_spaces_are_accepted(monkeypatch: pytest.MonkeyPatch) -> No
     pairing = _pairing(monkeypatch)
     for value in (MADE_UP_NUMBER, "482 915", " 4 8 2 9 1 5 "):
         result = pairing.open(value, START)
-        assert result.status is PinOpenStatus.OPENED
+        assert result.status is OpenStatus.OPENED
         assert result.token is not None
 
 
@@ -65,7 +65,7 @@ def test_the_number_is_compared_with_compare_digest(
 
     monkeypatch.setattr("onesheet.pairing.hmac.compare_digest", record)
     pairing = _pairing(monkeypatch)
-    assert pairing.open("482 915", START).status is PinOpenStatus.OPENED
+    assert pairing.open("482 915", START).status is OpenStatus.OPENED
     assert calls == [(MADE_UP_NUMBER, MADE_UP_NUMBER)]
 
 
@@ -78,7 +78,7 @@ def test_a_wrong_number_or_anything_that_is_not_one_is_refused(
 ) -> None:
     pairing = _pairing(monkeypatch)
     result = pairing.open(value, START)
-    assert result.status is PinOpenStatus.WRONG
+    assert result.status is OpenStatus.WRONG
     assert result.token is None
 
 
@@ -87,23 +87,19 @@ def test_the_fifth_wrong_number_blocks_every_try_for_one_minute(
 ) -> None:
     pairing = _pairing(monkeypatch)
     for _ in range(4):
-        assert pairing.open("000000", START).status is PinOpenStatus.WRONG
-    assert pairing.open("000000", START).status is PinOpenStatus.TOO_MANY
-    assert pairing.open(MADE_UP_NUMBER, START).status is PinOpenStatus.TOO_MANY
-    assert (
-        pairing.open(MADE_UP_NUMBER, START + timedelta(seconds=59)).status is PinOpenStatus.TOO_MANY
-    )
-    assert (
-        pairing.open(MADE_UP_NUMBER, START + timedelta(seconds=60)).status is PinOpenStatus.OPENED
-    )
+        assert pairing.open("000000", START).status is OpenStatus.WRONG
+    assert pairing.open("000000", START).status is OpenStatus.TOO_MANY
+    assert pairing.open(MADE_UP_NUMBER, START).status is OpenStatus.TOO_MANY
+    assert pairing.open(MADE_UP_NUMBER, START + timedelta(seconds=59)).status is OpenStatus.TOO_MANY
+    assert pairing.open(MADE_UP_NUMBER, START + timedelta(seconds=60)).status is OpenStatus.OPENED
 
 
 def test_a_right_number_resets_wrong_tries_in_a_row(monkeypatch: pytest.MonkeyPatch) -> None:
     pairing = _pairing(monkeypatch)
     for _ in range(4):
-        assert pairing.open("000000", START).status is PinOpenStatus.WRONG
-    assert pairing.open(MADE_UP_NUMBER, START).status is PinOpenStatus.OPENED
-    assert pairing.open("000000", START).status is PinOpenStatus.WRONG
+        assert pairing.open("000000", START).status is OpenStatus.WRONG
+    assert pairing.open(MADE_UP_NUMBER, START).status is OpenStatus.OPENED
+    assert pairing.open("000000", START).status is OpenStatus.WRONG
 
 
 def test_pairing_shares_the_pin_sessions_but_has_its_own_try_limit(
@@ -122,7 +118,7 @@ def test_pairing_shares_the_pin_sessions_but_has_its_own_try_limit(
         assert pin.is_open(opened.token, START) is True
         for _ in range(5):
             pairing.open("000000", START)
-        assert pairing.open(MADE_UP_NUMBER, START).status is PinOpenStatus.TOO_MANY
-        assert pin.open(MADE_UP_PIN, START).status is PinOpenStatus.OPENED
+        assert pairing.open(MADE_UP_NUMBER, START).status is OpenStatus.TOO_MANY
+        assert pin.open(MADE_UP_PIN, START).status is OpenStatus.OPENED
     finally:
         connection.close()

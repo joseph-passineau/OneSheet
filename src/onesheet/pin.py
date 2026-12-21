@@ -7,11 +7,9 @@ import hmac
 import re
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 
-from onesheet.sessions import Sessions, TryLimit
+from onesheet.sessions import OpenResult, OpenStatus, Sessions, TryLimit
 from onesheet.settings import PinSettings, SettingsStore
 
 PIN_MIN_DIGITS = 4
@@ -26,20 +24,6 @@ WRONG_PIN_MESSAGE = "Wrong PIN."
 TOO_MANY_TRIES_MESSAGE = "Too many tries. Wait one minute."
 PIN_FORMAT_MESSAGE = "The PIN must have 4 to 6 digits."
 PIN_REQUIRED_MESSAGE = "Enter the PIN."
-
-
-class PinOpenStatus(StrEnum):
-    OPENED = "opened"
-    WRONG = "wrong"
-    TOO_MANY = "too_many"
-
-
-@dataclass(frozen=True)
-class PinOpenResult:
-    """What happened when a PIN was tried."""
-
-    status: PinOpenStatus
-    token: str | None = None
 
 
 def is_valid_pin(value: object) -> bool:
@@ -99,19 +83,19 @@ class PinService:
         """Return whether a PIN is saved in the database."""
         return self._settings_store.load_pin() is not None
 
-    def open(self, pin: object, now: datetime) -> PinOpenResult:
+    def open(self, pin: object, now: datetime) -> OpenResult:
         """Try a PIN and return the new session token when it is right."""
         if self._tries.is_blocked(now):
-            return PinOpenResult(status=PinOpenStatus.TOO_MANY)
+            return OpenResult(status=OpenStatus.TOO_MANY)
         saved = self._settings_store.load_pin()
         if saved is None:
-            return PinOpenResult(status=PinOpenStatus.WRONG)
+            return OpenResult(status=OpenStatus.WRONG)
         if not isinstance(pin, str) or not verify_pin(pin, saved):
             if self._tries.record_wrong(now):
-                return PinOpenResult(status=PinOpenStatus.TOO_MANY)
-            return PinOpenResult(status=PinOpenStatus.WRONG)
+                return OpenResult(status=OpenStatus.TOO_MANY)
+            return OpenResult(status=OpenStatus.WRONG)
         self._tries.reset()
-        return PinOpenResult(status=PinOpenStatus.OPENED, token=self._sessions.open(now))
+        return OpenResult(status=OpenStatus.OPENED, token=self._sessions.open(now))
 
     def is_open(self, token: str | None, now: datetime) -> bool:
         """Return whether a cookie token still has an open session."""
