@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ensureOk, setUnauthorizedHandler } from "../../src/onesheet/web/static/elements.js";
+import {
+  ensureOk,
+  setUnauthorizedHandler,
+  UnauthorizedError,
+} from "../../src/onesheet/web/static/elements.js";
 import { PAIR_SCREEN_ID } from "../../src/onesheet/web/static/setup_context.js";
 import {
   PLAYERS_REFRESH_MS,
@@ -33,6 +37,15 @@ test("a 401 answer gives its reason to the unauthorized handler, not its sentenc
   await assert.rejects(ensureOk(pinRefusal("Wrong number. Look at the display."), "Fallback."));
   setUnauthorizedHandler(null);
   assert.deepEqual(reasons, ["pairing", "pin"]);
+});
+
+test("an unauthorized error uses a sentence that fits its reason", () => {
+  const pairing = new UnauthorizedError("pairing");
+  const pin = new UnauthorizedError("pin");
+  assert.equal(pairing.reason, "pairing");
+  assert.equal(pairing.message, "Type the number shown on the display.");
+  assert.equal(pin.reason, "pin");
+  assert.equal(pin.message, "Enter the PIN.");
 });
 
 test("during setup a 401 with reason pairing asks for the number and keeps progress", async () => {

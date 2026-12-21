@@ -2,12 +2,13 @@
 
 export const CHANGE_ERROR = "The change could not be sent. Try again.";
 export const PIN_REQUIRED_ERROR = "Enter the PIN.";
+export const PAIRING_REQUIRED_ERROR = "Type the number shown on the display.";
 
 let unauthorizedHandler = null;
 
 export class UnauthorizedError extends Error {
   constructor(reason) {
-    super(PIN_REQUIRED_ERROR);
+    super(reason === "pairing" ? PAIRING_REQUIRED_ERROR : PIN_REQUIRED_ERROR);
     this.name = "UnauthorizedError";
     this.reason = reason;
   }
@@ -30,12 +31,6 @@ async function notifyUnauthorized(response) {
   const reason = await responseReason(response);
   if (unauthorizedHandler !== null) unauthorizedHandler(reason);
   return reason;
-}
-
-export async function noteUnauthorized(response) {
-  if (response.status !== 401) return false;
-  await notifyUnauthorized(response);
-  return true;
 }
 
 export async function ensureOk(response, fallback) {
