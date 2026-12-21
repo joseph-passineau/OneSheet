@@ -91,11 +91,14 @@ function showStep(ctx, step) {
 
 function saveRotation(ctx, rotation) {
   clearError(ctx.refs.screenError);
-  return putSettings("screen", { rotation }).catch((error) => {
-    if (!(error instanceof UnauthorizedError)) {
-      showError(ctx.refs.screenError, error, SAVE_ERROR);
-    }
-  });
+  return putSettings("screen", { rotation })
+    .then(() => true)
+    .catch((error) => {
+      if (!(error instanceof UnauthorizedError)) {
+        showError(ctx.refs.screenError, error, SAVE_ERROR);
+      }
+      return false;
+    });
 }
 
 function onRotationChange(ctx, input) {
@@ -109,13 +112,26 @@ function bindRotation(ctx) {
   }
 }
 
+function rotationFailed(ctx) {
+  return Boolean(ctx.refs.screenError && !ctx.refs.screenError.hidden);
+}
+
+function retryRotation(ctx) {
+  const rotation = checkedValue(ctx.companion, ".setup-rotation");
+  if (rotation !== null) ctx.controller.screenSave = saveRotation(ctx, rotation);
+}
+
+async function savePendingRotation(ctx) {
+  if (!ctx.controller.screenSave) return true;
+  const saved = await ctx.controller.screenSave;
+  ctx.controller.screenSave = null;
+  return saved;
+}
+
 async function onScreenNext(ctx) {
-  if (ctx.refs.screenError && !ctx.refs.screenError.hidden) {
-    const rotation = checkedValue(ctx.companion, ".setup-rotation");
-    if (rotation !== null) ctx.controller.screenSave = saveRotation(ctx, rotation);
-  }
-  if (ctx.controller.screenSave) await ctx.controller.screenSave;
-  if (ctx.refs.screenError && !ctx.refs.screenError.hidden) return;
+  if (rotationFailed(ctx)) retryRotation(ctx);
+  if (!(await savePendingRotation(ctx))) return;
+  if (rotationFailed(ctx)) return;
   completeStep(ctx, "screen");
   goNextStep(ctx, "screen");
 }
