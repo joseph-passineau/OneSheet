@@ -268,3 +268,13 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 - Another device on a real network. The tests make up the client's address, and the display was only opened on this PC.
 - No Raspberry Pi: the reinstall from 1.0.0, the permissions of a real `~/.onesheet`, and a real phone.
 - `shellcheck` didn't run here. GitHub runs it.
+
+### Check of the fixes
+
+*Checked on 2026-12-21, at `711a522`.*
+
+**Verdict: one small fix left.** The three must fixes and the four suggestions do what was asked. The refused rotation now stays on its step, and seven of the eight breakages of must fix 2 are noticed.
+
+- [ ] **Must fix 4: a tap that does nothing after the number is typed again.** `web/static/setup.js`, `savePendingRotation`, from the fix of must fix 1. Reproduced on a copy: choose "Turn right", get a 401 with `pairing` before tapping anything else, and type the new number. Back on "Turn the image", the first tap on "The text is upright" does nothing and shows no message. The second one works. The refused save is still in `controller.screenSave`. Forget it when setup continues after the number (`resumeAfterPairing`), because the page then shows the rotation the service has. Test this order: refusal, number, one tap, then "Connect to TMDB".
+
+- [ ] **Suggestion 5: the test about binding twice doesn't notice it.** `tests/web/setup_pairing.test.js`, "typing the number again does not bind a button twice". With `if (true)` in `beginSetup`, it still passes: the key button ignores a second request while the first is running. Use the rotation, which has no such guard: one choice after the number must send one `PUT /api/settings/screen`.
