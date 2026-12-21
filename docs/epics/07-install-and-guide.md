@@ -538,3 +538,9 @@ The same failure also saved an empty journal again ("No journal files were found
   - Set `IMAGE_EXTRA_BYTES` to 8 GB. With must fix 35's check, the run stops early if it is ever too small again.
   - Before starting the made-up GitHub, print `ss -ltnp 'sport = :443'` inside the container. If the port is taken, stop with "Port 443 is already in use on the runner" and that output, instead of waiting 30 seconds for nothing. Don't kill or change what holds it: first we need to know what it is.
   - If `onesheet-origin.service` stops, print `journalctl -u onesheet-origin --no-pager` at once.
+
+### Ninth runs on GitHub
+
+*Read on 2026-12-21, pull request 10, at `3bbc6e0`.* Must fix 36 works: the card has 6.0 GB free (`/dev/loop0p2 13G 6.1G 6.0G`), port 443 was free this time (`ss` shows no listener), and the made-up GitHub started. Run 8's holder of port 443 can't be known now: if it comes back, the run will name it. The install phase then failed with `bash: /opt/onesheet-test/repos/current/site/install.sh: No such file or directory`. The reviewer's must fix 35 asked to delete `/opt/onesheet-test/repos` after the build, without checking that the phases still read `install.sh` from it (`arm_scenarios.py`, lines 141 and 268). Must fix 35's numbers also show the whole of `/opt/onesheet-test` is 30 MB, so deleting it saves nothing.
+
+- [ ] **Must fix 37: keep the folder the phases read.** `tests/install/disk_usage.py`. Remove `/opt/onesheet-test/repos` from `CLEANUP_PATHS`. Keep removing the caches of `uv` and pip. Add a test that no path in `CLEANUP_PATHS` appears in `arm_scenarios.py`, or in what `run.py` runs after the build.
