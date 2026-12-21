@@ -215,12 +215,17 @@ export function createApi() {
     paired: false,
     setupDone: false,
     keyRefused: false,
+    failSetupOnce: false,
     pairingBodies: [],
     setupCalls: 0,
   };
   const routes = {
     "/api/setup": () => {
       state.setupCalls += 1;
+      if (state.failSetupOnce) {
+        state.failSetupOnce = false;
+        throw new Error("made-up lost connection");
+      }
       return state.paired ? jsonResponse(setupBody(state)) : pairingRefusal();
     },
     "/api/pairing/open": (options) => apiPairing(state, options),

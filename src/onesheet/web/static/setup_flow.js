@@ -7,6 +7,8 @@ import { createSetupController } from "./setup.js";
 import { PAIR_SCREEN_ID } from "./setup_context.js";
 import { setupScreenId, setupStepForScreen } from "./setup_state.js";
 
+export const CONTINUE_ERROR = "Could not continue. Try again.";
+
 class SetupFlow {
   constructor({ companion, tabs, displayOnlyScreen, showScreen }) {
     this.tabs = tabs;
@@ -110,7 +112,7 @@ class SetupFlow {
     try {
       result = await this.setup.resumeAfterPairing();
     } catch {
-      this.leaveSetup();
+      this.pairScreen.showError(CONTINUE_ERROR);
       return;
     }
     if (result.pairing) {

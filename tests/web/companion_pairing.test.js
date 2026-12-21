@@ -42,6 +42,15 @@ async function wrongThenRightNumber(dom, api) {
   assert.equal(dom.pairInput.value, "");
   assert.equal(dom.pairError.hidden, false);
   assert.equal(dom.pairError.textContent, "Wrong number. Look at the display.");
+  api.state.failSetupOnce = true;
+  dom.pairInput.value = SPACED_NUMBER;
+  dom.pairButton.fire("click");
+  await settle();
+  assert.equal(dom.window.location.hash, "#setup-pair");
+  assert.equal(dom.sections["setup-pair"].hidden, false);
+  assert.equal(dom.tabs.hidden, true);
+  assert.equal(dom.pairError.hidden, false);
+  assert.equal(dom.pairError.textContent, "Could not continue. Try again.");
   dom.pairInput.value = SPACED_NUMBER;
   dom.pairButton.fire("click");
   await settle();

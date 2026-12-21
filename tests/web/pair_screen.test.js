@@ -73,6 +73,14 @@ test("the number may have its space and opens the setup when right", async () =>
   assert.deepEqual(opened, [true]);
 });
 
+test("the pair screen can show a message after a lost connection", () => {
+  const dom = pairDom();
+  const screen = createPairScreen({ companion: dom.companion });
+  screen.showError("Could not continue. Try again.");
+  assert.equal(dom.error.hidden, false);
+  assert.equal(dom.error.textContent, "Could not continue. Try again.");
+});
+
 test("Enter works like the button", async () => {
   const dom = pairDom();
   const opened = [];

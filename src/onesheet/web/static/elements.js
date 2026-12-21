@@ -172,6 +172,7 @@ export function createCodeEntry(options) {
   return {
     requestPage: (value) => requestCode(panel, value),
     open: () => openCode(panel),
+    showError: (message) => showError(panel.error, new Error(message), panel.fallbackError),
   };
 }
 
