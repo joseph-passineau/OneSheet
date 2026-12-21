@@ -1,5 +1,6 @@
 /* Shared state, labels and navigation for the first setup. */
 
+import { responseReason } from "./elements.js";
 import { SAVE_ERROR } from "./settings.js";
 import {
   clearProgress,
@@ -18,6 +19,7 @@ export const NO_PLAYERS_TEXT = "No player found yet. Turn on your TV or your Chr
 export const KEY_SAVE_ERROR = "Could not save the key. Try again.";
 export const PLAYERS_SAVE_ERROR = "Could not save the players. Try again.";
 export const PLAYERS_LOAD_ERROR = "Could not load the players. Try again.";
+export const PAIR_SCREEN_ID = "setup-pair";
 
 export function defaultStorage() {
   try {
@@ -54,6 +56,9 @@ export function createState(options) {
     screenSave: null,
     busy: false,
     pollTimer: null,
+    pairing: false,
+    returnStep: null,
+    bound: false,
     options: {
       onShowScreen: options.onShowScreen,
       onDone: options.onDone,
@@ -131,14 +136,43 @@ export function stopTimers(ctx) {
 export function finishSetup(ctx) {
   const controller = ctx.controller;
   controller.active = false;
+  controller.pairing = false;
+  controller.returnStep = null;
   stopTimers(ctx);
   clearProgress(ctx.storage);
   if (controller.options.onDone) controller.options.onDone();
 }
 
+export function stopSetup(ctx) {
+  const controller = ctx.controller;
+  controller.active = false;
+  controller.pairing = false;
+  controller.returnStep = null;
+  stopTimers(ctx);
+  clearProgress(ctx.storage);
+}
+
+export function requirePairing(ctx) {
+  const controller = ctx.controller;
+  if (!controller.pairing) {
+    controller.returnStep = controller.currentStep;
+  }
+  controller.pairing = true;
+  controller.active = true;
+  ctx.players.stop();
+  if (controller.options.onShowScreen) {
+    controller.options.onShowScreen(PAIR_SCREEN_ID);
+  }
+}
+
 async function readDone() {
   const response = await fetch("/api/setup");
-  if (response.status === 401) return { done: true };
+  if (response.status === 401) {
+    const reason = await responseReason(response);
+    if (reason === "pin") return { done: true };
+    if (reason === "pairing") return { done: false, pairing: true };
+    return { done: false };
+  }
   if (!response.ok) throw new Error(SAVE_ERROR);
   return response.json();
 }
@@ -147,6 +181,7 @@ async function checkSetupStillOpen(ctx) {
   try {
     const data = await readDone();
     if (data.done) finishSetup(ctx);
+    else if (data.pairing && !ctx.controller.pairing) requirePairing(ctx);
   } catch {
     // Try again on the next poll.
   }
@@ -155,6 +190,10 @@ async function checkSetupStillOpen(ctx) {
 export function schedulePoll(ctx) {
   const controller = ctx.controller;
   if (!controller.active) return;
+  if (controller.pollTimer !== null) {
+    controller.options.cancel(controller.pollTimer);
+    controller.pollTimer = null;
+  }
   controller.pollTimer = controller.options.schedule(async () => {
     controller.pollTimer = null;
     if (!controller.active) return;

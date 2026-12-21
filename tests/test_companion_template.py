@@ -55,6 +55,24 @@ def test_setup_and_settings_name_the_api_read_access_token_and_how_to_get_it() -
         assert html.count(instruction) == INSTRUCTION_PLACES
 
 
+def test_the_pair_screen_comes_before_the_steps_without_a_step_number() -> None:
+    html = TEMPLATE.read_text(encoding="utf-8")
+    pair_start = html.index('data-screen="setup-pair"')
+    screen_start = html.index('data-screen="setup-screen"')
+    assert pair_start < screen_start
+    pair_section = html[pair_start:screen_start]
+    assert "<h1>Type the number</h1>" in pair_section
+    assert "Look at the display. It shows a number of 6 digits." in pair_section
+    assert 'inputmode="numeric"' in pair_section
+    assert 'maxlength="7"' in pair_section
+    assert 'autocomplete="off"' in pair_section
+    assert 'class="pair-input"' in pair_section
+    assert 'class="button button--primary pair-open"' in pair_section
+    assert "Start the setup" in pair_section
+    assert "setup-step" not in pair_section
+    assert "Step " not in pair_section
+
+
 def test_every_hash_link_and_every_screen_name_has_its_screen() -> None:
     parser = _CompanionParser()
     parser.feed(TEMPLATE.read_text(encoding="utf-8"))

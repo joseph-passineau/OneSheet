@@ -1,6 +1,6 @@
 /* Saves for the first setup steps. */
 
-import { clearError, responseError, showError } from "./elements.js";
+import { clearError, ensureOk, showError, UnauthorizedError } from "./elements.js";
 import { putSettings, requestSettings, SAVE_ERROR } from "./settings.js";
 import {
   CHECKING_TEXT,
@@ -18,15 +18,13 @@ async function putKey(key) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key }),
   });
-  if (!response.ok) throw new Error(await responseError(response, KEY_SAVE_ERROR));
+  await ensureOk(response, KEY_SAVE_ERROR);
   return response;
 }
 
 async function postDone() {
   const response = await fetch("/api/setup/done", { method: "POST" });
-  if (!response.ok) {
-    throw new Error(await responseError(response, "Could not finish setup. Try again."));
-  }
+  await ensureOk(response, "Could not finish setup. Try again.");
   return response;
 }
 
@@ -39,7 +37,9 @@ export async function runAction(controller, button, errorElement, fallback, acti
   try {
     await action();
   } catch (error) {
-    showError(errorElement, error, fallback);
+    if (!(error instanceof UnauthorizedError)) {
+      showError(errorElement, error, fallback);
+    }
   } finally {
     controller.busy = false;
     setButton(button, false, original);

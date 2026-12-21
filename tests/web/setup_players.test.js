@@ -134,14 +134,20 @@ test("when the player list fails to load setup keeps the default player choice",
   assert.deepEqual(done, [true]);
 });
 
-test("a 401 from the setup poll means setup is done and leaves setup", async () => {
+test("a 401 with reason pin from the setup poll means setup is done and leaves setup", async () => {
   const dom = setupDom();
   const storage = fakeStorage({ [PROGRESS_KEY]: JSON.stringify(["screen"]) });
   let calls = 0;
   const fetch = async (url) => {
     if (url === "/api/setup") {
       calls += 1;
-      if (calls > 1) return { ok: false, status: 401, json: async () => ({}) };
+      if (calls > 1) {
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ detail: "Enter the PIN.", reason: "pin" }),
+        };
+      }
       return jsonResponse(setupData());
     }
     return jsonResponse([]);

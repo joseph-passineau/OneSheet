@@ -5,6 +5,7 @@ import { createDiagnosticsScreen } from "./diagnostics.js";
 import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
+import { createPairScreen } from "./pair_screen.js";
 import { createPicker } from "./pick.js";
 import { createPinScreen } from "./pin_screen.js";
 import { createSettingsMenu } from "./settings.js";
@@ -16,25 +17,14 @@ import { createProtectionSettingsScreen } from "./settings_protection.js";
 import { createScreenSettingsScreen } from "./settings_screen.js";
 import { createUpdatesScreen } from "./settings_updates.js";
 import { createSetupController } from "./setup.js";
+import { PAIR_SCREEN_ID } from "./setup_context.js";
 import { SETUP_SCREEN_IDS, setupScreenId, setupStepForScreen } from "./setup_state.js";
 
-const SCREEN_NAMES = new Set([
-  "now",
-  "search",
-  "settings",
-  "settings-playing",
-  "settings-idle",
-  "settings-history",
-  "settings-history-clear",
-  "settings-protection",
-  "settings-screen",
-  "settings-players",
-  "settings-access",
-  "settings-updates",
-  "diagnostics",
-  "pin",
-  "about",
-]);
+const SCREEN_NAMES = new Set(
+  "now search settings settings-playing settings-idle settings-history settings-history-clear settings-protection settings-screen settings-players settings-access settings-updates diagnostics pin about".split(
+    " ",
+  ),
+);
 const DISPLAY_SCREENS = new Set(["now", "search"]);
 const SETUP_SCREENS = new Set(Object.values(SETUP_SCREEN_IDS));
 
@@ -49,11 +39,9 @@ const searchError = companion.querySelector(".search-error");
 
 let busy = false;
 let setupActive = false;
-
 function isBusy() {
   return busy;
 }
-
 function setBusy(value) {
   busy = value;
   setAllButtonsDisabled(companion, value);
@@ -75,61 +63,58 @@ const nowScreen = createNowScreen({
   setBusy,
   optionItem: picker.optionItem,
 });
-const settingsMenu = createSettingsMenu({
-  companion,
-  errorElement: companion.querySelector(".settings-menu-error"),
-});
-const idleSettings = createIdleSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".idle-error"),
-});
-const playingSettings = createPlayingSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".playing-error"),
-});
-const protectionSettings = createProtectionSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".protection-error"),
-});
-const screenSettings = createScreenSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".screen-error"),
-});
-const playersSettings = createPlayersSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".players-error"),
-});
-const accessSettings = createAccessSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".access-error"),
-});
-const updatesScreen = createUpdatesScreen({
-  companion,
-  errorElement: companion.querySelector(".updates-error"),
-});
-const diagnosticsScreen = createDiagnosticsScreen({
-  companion,
-  errorElement: companion.querySelector(".diagnostics-error"),
-});
+function screenWithError(create, selector) {
+  return create({ companion, errorElement: companion.querySelector(selector) });
+}
+
+const settingsMenu = screenWithError(createSettingsMenu, ".settings-menu-error");
+const idleSettings = screenWithError(createIdleSettingsScreen, ".idle-error");
+const playingSettings = screenWithError(createPlayingSettingsScreen, ".playing-error");
+const protectionSettings = screenWithError(createProtectionSettingsScreen, ".protection-error");
+const screenSettings = screenWithError(createScreenSettingsScreen, ".screen-error");
+const playersSettings = screenWithError(createPlayersSettingsScreen, ".players-error");
+const accessSettings = screenWithError(createAccessSettingsScreen, ".access-error");
+const updatesScreen = screenWithError(createUpdatesScreen, ".updates-error");
+const diagnosticsScreen = screenWithError(createDiagnosticsScreen, ".diagnostics-error");
+function showHash(hash) {
+  window.history.replaceState(null, "", hash);
+  showScreen();
+}
+
 let pendingPinHash = "#settings";
 const pinScreen = createPinScreen({
   companion,
-  onRequest: () => {
-    window.history.replaceState(null, "", "#pin");
-    showScreen();
-  },
-  onOpened: (hash) => {
-    window.history.replaceState(null, "", hash);
-    showScreen();
-  },
+  onRequest: () => showHash("#pin"),
+  onOpened: (hash) => showHash(hash),
 });
-setUnauthorizedHandler(() => {
-  if (setupActive) return;
+const pairScreen = createPairScreen({
+  companion,
+  onRequest: () => showHash(`#${PAIR_SCREEN_ID}`),
+  onOpened: () => void finishPairing(),
+});
+function openPinScreen() {
+  const wasSetup = setupActive;
+  if (wasSetup) {
+    setup.stop();
+    setupActive = false;
+    if (tabs) tabs.hidden = false;
+  }
   const current = window.location.hash.slice(1);
-  const target = current && current !== "pin" ? `#${current}` : pendingPinHash;
+  const target = !wasSetup && current && current !== "pin" ? `#${current}` : pendingPinHash;
   pendingPinHash = target;
   pinScreen.requestPage(target);
-});
+}
+
+function handleUnauthorized(reason) {
+  if (reason === "pairing") {
+    if (setupActive) setup.requirePairing();
+    else void startSetup();
+  } else if (reason === "pin") {
+    openPinScreen();
+  }
+}
+
+setUnauthorizedHandler(handleUnauthorized);
 const historyScreen = createHistoryScreen({
   elements: {
     list: companion.querySelector(".history"),
@@ -193,6 +178,10 @@ function showSetupStep(step) {
 const setup = createSetupController({
   companion,
   onShowScreen: (screenId) => {
+    if (screenId === PAIR_SCREEN_ID) {
+      pairScreen.requestPage();
+      return;
+    }
     const step = setupStepForScreen(screenId);
     if (step) showSetupStep(step);
   },
@@ -221,6 +210,13 @@ function showScreen() {
     return;
   }
   if (tabs) tabs.hidden = true;
+  if (setup.pairing || requested === PAIR_SCREEN_ID) {
+    if (requested !== PAIR_SCREEN_ID) {
+      window.history.replaceState(null, "", `#${PAIR_SCREEN_ID}`);
+    }
+    displayOnlyScreen(PAIR_SCREEN_ID);
+    return;
+  }
   const resolved = setup.resolveScreen(requested);
   showSetupStep(resolved.step);
 }
@@ -229,13 +225,45 @@ searchField.addEventListener("input", () => picker.input(searchField.value));
 window.addEventListener("hashchange", showScreen);
 if (tabs) tabs.hidden = true;
 
+async function finishPairing() {
+  let result;
+  try {
+    result = await setup.resumeAfterPairing();
+  } catch {
+    setupActive = false;
+    if (tabs) tabs.hidden = false;
+    showScreen();
+    return;
+  }
+  if (result.pairing) {
+    pairScreen.requestPage();
+    return;
+  }
+  if (result.done) {
+    setupActive = false;
+    setup.returnStep = null;
+    if (tabs) tabs.hidden = false;
+    window.location.hash = "#now";
+    showScreen();
+    return;
+  }
+  setupActive = true;
+  if (tabs) tabs.hidden = true;
+  setup.begin();
+  showSetupStep(result.step);
+}
+
 async function startSetup() {
   try {
     const result = await setup.load();
     if (!result.done) {
       setupActive = true;
-      setup.begin();
       if (tabs) tabs.hidden = true;
+      setup.begin();
+      if (result.pairing) {
+        pairScreen.requestPage();
+        return;
+      }
       showSetupStep(result.step);
       return;
     }

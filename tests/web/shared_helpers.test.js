@@ -41,12 +41,20 @@ test("the player checkbox is shared by setup and settings", () => {
 });
 
 test("error helpers are not copied and setup does not re-export its texts", async () => {
-  const files = ["settings_access.js", "setup_context.js", "diagnostics.js", "pin_screen.js"];
+  const files = [
+    "settings_access.js",
+    "setup_context.js",
+    "diagnostics.js",
+    "pin_screen.js",
+    "pair_screen.js",
+  ];
   for (const name of files) {
     assert.equal(/function (?:showError|clearError)\(/.test(source(name)), false, name);
   }
   assert.equal(/function createPlayerBox\(/.test(source("settings_players.js")), false);
   assert.equal(/function createPlayerBox\(/.test(source("setup_players.js")), false);
+  assert.match(source("pin_screen.js"), /createCodeEntry/);
+  assert.match(source("pair_screen.js"), /createCodeEntry/);
   const setupModule = await import("../../src/onesheet/web/static/setup.js");
   assert.equal(Object.hasOwn(setupModule, "NO_PLAYERS_TEXT"), false);
   assert.equal(Object.hasOwn(setupModule, "CHECKING_TEXT"), false);
