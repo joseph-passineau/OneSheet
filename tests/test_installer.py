@@ -11,10 +11,9 @@ from installer_helpers import FakePi, call_names, called
 
 GUIDE_URL = "https://joseph-passineau.github.io/OneSheet/"
 SYSTEM_REFUSAL = f"OneSheet needs Raspberry Pi OS (64-bit) with desktop. See the guide: {GUIDE_URL}"
-STEP_COUNT = 9
+STEP_COUNT = 8
 READY_LINE = "OneSheet is ready. Restart the Raspberry Pi to start the show."
 FAILURE_START = "OneSheet could not finish; the details are in "
-VERSION_LINE = "net.ipv4.ip_unprivileged_port_start=80"
 PIP_INSTALL_CALLS = 2
 SCRIPT_LAUNCHERS = 2
 DAMAGED_SHA256 = "0" * 64
@@ -95,6 +94,13 @@ def test_the_installer_syncs_before_marking_a_version_complete() -> None:
     assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
 
 
+def test_the_installer_makes_the_folder_private_before_writing_its_log() -> None:
+    lines = (PACKAGING / "setup.sh").read_text(encoding="utf-8").splitlines()
+    mkdir_line = lines.index('mkdir -p "$LOG_DIR"')
+    assert lines[mkdir_line + 1] == 'chmod 700 "$HOME/.onesheet"'
+    assert lines[mkdir_line + 2] == 'exec >>"$LOG_FILE" 2>&1'
+
+
 @pytest.mark.parametrize("setting", ["release_missing", "archive_missing"])
 def test_a_missing_release_file_is_not_blamed_on_the_network(tmp_path: Path, setting: str) -> None:
     pi = FakePi(tmp_path)
@@ -159,8 +165,7 @@ def _assert_version_installed(pi: FakePi, state: dict[str, Any]) -> None:
         PACKAGING / "onesheet-kiosk"
     ).read_text(encoding="utf-8")
     assert (pi.version_dir() / "bin/python").exists()
-    assert (state["sysctl"] or "").strip() == VERSION_LINE
-    assert called(state, "sysctl", "-p", "/etc/sysctl.d/90-onesheet.conf")
+    assert not called(state, "sysctl")
     assert called(state, "sync")
 
 
@@ -194,6 +199,7 @@ def _assert_second_run_says_up_to_date(pi: FakePi, autostart: str) -> None:
     state = pi.state()
     assert call_names(state).count("apt-get") == 0
     assert call_names(state).count("tee") == 0
+    assert not called(state, "sysctl")
     assert state["pip_calls"] == []
     assert _systemctl_changed(state) == []
     assert not called(state, "raspi-config", "do_blanking")
@@ -218,8 +224,7 @@ def test_first_install_then_a_second_says_already_up_to_date(tmp_path: Path) -> 
 INTERRUPTIONS = [
     ("after packages", {"command": "python3", "contains": ["venv"]}, False),
     ("after version", {"command": "venv_python", "contains": ["onesheet"]}, False),
-    ("after check", {"command": "tee", "contains": ["90-onesheet.conf"]}, False),
-    ("after port", {"command": "systemctl", "contains": ["daemon-reload"]}, False),
+    ("after check", {"command": "systemctl", "contains": ["daemon-reload"]}, False),
     ("after services", {"command": "raspi-config", "contains": ["do_blanking"]}, False),
     ("after blanking", {"command": "systemctl", "contains": ["restart"]}, False),
     ("after start", None, True),

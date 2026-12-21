@@ -75,7 +75,6 @@ def apply_overrides(state: dict[str, Any], data: Path, calls: Path) -> dict[str,
     _override_service_state(state, data)
     _override_packages(state, data)
     _override_chromium(state, data)
-    state["sysctl"] = _file_text(data, "sysctl")
     state["rebooted"] = (data / "rebooted").exists()
     pip_text = _file_text(data, "pip_calls") or ""
     state["pip_calls"] = _parse_call_lines(pip_text)
@@ -130,12 +129,7 @@ def _write_flags(state: dict[str, Any], data: Path) -> None:
             path.unlink(missing_ok=True)
 
 
-def _write_sysctl_and_packages(state: dict[str, Any], data: Path) -> None:
-    sysctl = state.get("sysctl")
-    if sysctl is None:
-        (data / "sysctl").unlink(missing_ok=True)
-    else:
-        (data / "sysctl").write_text(str(sysctl), encoding="utf-8", newline="\n")
+def _write_packages(state: dict[str, Any], data: Path) -> None:
     for name, installed in state.get("packages", {}).items():
         marker = data / f"package_{name}"
         if installed:
@@ -163,5 +157,5 @@ def write_overrides(state: dict[str, Any], data: Path) -> None:
     data.mkdir(parents=True, exist_ok=True)
     _write_variables(state, data)
     _write_flags(state, data)
-    _write_sysctl_and_packages(state, data)
+    _write_packages(state, data)
     _write_fail_rules(state, data)

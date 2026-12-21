@@ -12,7 +12,8 @@ from onesheet.simulator.catalog import SimulatorCatalog
 from onesheet.simulator.routes import add_simulator_routes
 from onesheet.simulator.scenarios import SCENARIOS
 from onesheet.web.address import AddressTracker
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 HTTP_OK = 200
 HTTP_NOT_FOUND = 404

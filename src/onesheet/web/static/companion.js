@@ -2,11 +2,10 @@
 
 import { createVersionGuard, openContentStream, readPageVersion } from "./connection.js";
 import { createDiagnosticsScreen } from "./diagnostics.js";
-import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
+import { setAllButtonsDisabled } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
 import { createNowScreen } from "./now.js";
 import { createPicker } from "./pick.js";
-import { createPinScreen } from "./pin_screen.js";
 import { createSettingsMenu } from "./settings.js";
 import { createAccessSettingsScreen } from "./settings_access.js";
 import { createIdleSettingsScreen } from "./settings_idle.js";
@@ -15,26 +14,14 @@ import { createPlayingSettingsScreen } from "./settings_playing.js";
 import { createProtectionSettingsScreen } from "./settings_protection.js";
 import { createScreenSettingsScreen } from "./settings_screen.js";
 import { createUpdatesScreen } from "./settings_updates.js";
-import { createSetupController } from "./setup.js";
-import { SETUP_SCREEN_IDS, setupScreenId, setupStepForScreen } from "./setup_state.js";
+import { createSetupFlow } from "./setup_flow.js";
+import { SETUP_SCREEN_IDS } from "./setup_state.js";
 
-const SCREEN_NAMES = new Set([
-  "now",
-  "search",
-  "settings",
-  "settings-playing",
-  "settings-idle",
-  "settings-history",
-  "settings-history-clear",
-  "settings-protection",
-  "settings-screen",
-  "settings-players",
-  "settings-access",
-  "settings-updates",
-  "diagnostics",
-  "pin",
-  "about",
-]);
+const SCREEN_NAMES = new Set(
+  "now search settings settings-playing settings-idle settings-history settings-history-clear settings-protection settings-screen settings-players settings-access settings-updates diagnostics pin about".split(
+    " ",
+  ),
+);
 const DISPLAY_SCREENS = new Set(["now", "search"]);
 const SETUP_SCREENS = new Set(Object.values(SETUP_SCREEN_IDS));
 
@@ -48,7 +35,6 @@ const searchNoResults = companion.querySelector(".no-results");
 const searchError = companion.querySelector(".search-error");
 
 let busy = false;
-let setupActive = false;
 
 function isBusy() {
   return busy;
@@ -67,6 +53,7 @@ const picker = createPicker({
   isBusy,
   setBusy,
 });
+
 const nowScreen = createNowScreen({
   companion,
   nowContent,
@@ -75,61 +62,21 @@ const nowScreen = createNowScreen({
   setBusy,
   optionItem: picker.optionItem,
 });
-const settingsMenu = createSettingsMenu({
-  companion,
-  errorElement: companion.querySelector(".settings-menu-error"),
-});
-const idleSettings = createIdleSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".idle-error"),
-});
-const playingSettings = createPlayingSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".playing-error"),
-});
-const protectionSettings = createProtectionSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".protection-error"),
-});
-const screenSettings = createScreenSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".screen-error"),
-});
-const playersSettings = createPlayersSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".players-error"),
-});
-const accessSettings = createAccessSettingsScreen({
-  companion,
-  errorElement: companion.querySelector(".access-error"),
-});
-const updatesScreen = createUpdatesScreen({
-  companion,
-  errorElement: companion.querySelector(".updates-error"),
-});
-const diagnosticsScreen = createDiagnosticsScreen({
-  companion,
-  errorElement: companion.querySelector(".diagnostics-error"),
-});
-let pendingPinHash = "#settings";
-const pinScreen = createPinScreen({
-  companion,
-  onRequest: () => {
-    window.history.replaceState(null, "", "#pin");
-    showScreen();
-  },
-  onOpened: (hash) => {
-    window.history.replaceState(null, "", hash);
-    showScreen();
-  },
-});
-setUnauthorizedHandler(() => {
-  if (setupActive) return;
-  const current = window.location.hash.slice(1);
-  const target = current && current !== "pin" ? `#${current}` : pendingPinHash;
-  pendingPinHash = target;
-  pinScreen.requestPage(target);
-});
+
+function screenWithError(create, selector) {
+  return create({ companion, errorElement: companion.querySelector(selector) });
+}
+
+const settingsMenu = screenWithError(createSettingsMenu, ".settings-menu-error");
+const idleSettings = screenWithError(createIdleSettingsScreen, ".idle-error");
+const playingSettings = screenWithError(createPlayingSettingsScreen, ".playing-error");
+const protectionSettings = screenWithError(createProtectionSettingsScreen, ".protection-error");
+const screenSettings = screenWithError(createScreenSettingsScreen, ".screen-error");
+const playersSettings = screenWithError(createPlayersSettingsScreen, ".players-error");
+const accessSettings = screenWithError(createAccessSettingsScreen, ".access-error");
+const updatesScreen = screenWithError(createUpdatesScreen, ".updates-error");
+const diagnosticsScreen = screenWithError(createDiagnosticsScreen, ".diagnostics-error");
+
 const historyScreen = createHistoryScreen({
   elements: {
     list: companion.querySelector(".history"),
@@ -181,29 +128,6 @@ function loadScreenValues(id) {
   if (loader) void loader.load();
 }
 
-function showSetupStep(step) {
-  const screenId = setupScreenId(step);
-  if (window.location.hash !== `#${screenId}`) {
-    window.history.replaceState(null, "", `#${screenId}`);
-  }
-  displayOnlyScreen(screenId);
-  setup.onShown(step);
-}
-
-const setup = createSetupController({
-  companion,
-  onShowScreen: (screenId) => {
-    const step = setupStepForScreen(screenId);
-    if (step) showSetupStep(step);
-  },
-  onDone: () => {
-    setupActive = false;
-    if (tabs) tabs.hidden = false;
-    window.location.hash = "#now";
-    showScreen();
-  },
-});
-
 function showNormalScreen(requested) {
   const id = SCREEN_NAMES.has(requested) && !SETUP_SCREENS.has(requested) ? requested : "now";
   if (id !== requested) window.history.replaceState(null, "", `#${id}`);
@@ -216,36 +140,19 @@ function showNormalScreen(requested) {
 
 function showScreen() {
   const requested = window.location.hash.slice(1);
-  if (!setupActive) {
+  if (!setupFlow.active) {
     showNormalScreen(requested);
     return;
   }
   if (tabs) tabs.hidden = true;
-  const resolved = setup.resolveScreen(requested);
-  showSetupStep(resolved.step);
+  setupFlow.showSetupScreen(requested);
 }
+
+const setupFlow = createSetupFlow({ companion, tabs, displayOnlyScreen, showScreen });
 
 searchField.addEventListener("input", () => picker.input(searchField.value));
 window.addEventListener("hashchange", showScreen);
 if (tabs) tabs.hidden = true;
-
-async function startSetup() {
-  try {
-    const result = await setup.load();
-    if (!result.done) {
-      setupActive = true;
-      setup.begin();
-      if (tabs) tabs.hidden = true;
-      showSetupStep(result.step);
-      return;
-    }
-  } catch {
-    // The ordinary companion screen still opens when setup cannot be loaded.
-  }
-  setupActive = false;
-  if (tabs) tabs.hidden = false;
-  showScreen();
-}
 
 function isEditingField() {
   const active = document.activeElement;
@@ -261,7 +168,7 @@ document.addEventListener?.("focusout", () => {
   window.setTimeout(() => versionGuard.leaveField(), 0);
 });
 
-void startSetup();
+void setupFlow.startSetup();
 openContentStream({
   createSource: () => new EventSource("/events/companion"),
   onView: (view) => {

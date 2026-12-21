@@ -17,7 +17,8 @@ from onesheet.now_playing import ManualPick
 from onesheet.titles import Candidate, TitleKind
 from onesheet.tmdb_parsing import CatalogError
 from onesheet.web.address import qr_svg
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.routes import companion_address
 
 HTTP_OK = 200

@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import logging
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import httpx
 from fastapi import FastAPI
@@ -15,32 +13,31 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from onesheet.database import open_database, open_memory_database
-from onesheet.display_content import Timing
 from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
 from onesheet.live_catalog import LiveCatalog
+from onesheet.pairing import Pairing
 from onesheet.pin import PinService
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
+from onesheet.sessions import Sessions
 from onesheet.settings import SettingsStore
 from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
-from onesheet.token_store import TokenStore
 from onesheet.update_files import start_updater_service
-from onesheet.update_network import DEFAULT_RELEASE_URL, DEFAULT_RELEASES_API_URL
-from onesheet.version import package_version
 from onesheet.web.address import AddressTracker
+from onesheet.web.app_options import resolve_options
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
 from onesheet.web.origin import register_web_middleware
+from onesheet.web.pairing_routes import register_pairing_routes
 from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
-    HTTP_PORT,
     TEMPLATES_FOLDER,
     Context,
     register_routes,
@@ -51,6 +48,9 @@ from onesheet.web.update_routes import UpdateRoutesContext, register_update_rout
 from onesheet.web.view_builder import ViewParts, make_view_builder
 from onesheet.web.view_parts import PosterUrl
 
+if TYPE_CHECKING:
+    from onesheet.web.app_options import WebOptions
+
 STATIC_FOLDER = Path(__file__).parent / "static"
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,28 +58,6 @@ _LOGGER = logging.getLogger(__name__)
 
 class ServiceCatalog(Catalog, IdleCatalog, Protocol):
     """A catalog that can match titles and list releases."""
-
-
-@dataclass(frozen=True)
-class WebOptions:
-    port: int = HTTP_PORT
-    address_tracker: AddressTracker | None = None
-    database_path: Path | None = None
-    timing: Timing = Timing()
-    poster_language: str | None = None
-    poster_folder: Path | None = None
-    poster_store: PosterStore | None = None
-    image_client: httpx.Client | None = None
-    display_poster_url: PosterUrl | None = None
-    token_store: TokenStore | None = None
-    log_folder: Path | None = None
-    check_key: Callable[[str], str | None] | None = None
-    package_version: str | None = None
-    updates_installed: bool | None = None
-    update_client: httpx.Client | None = None
-    release_url: str = DEFAULT_RELEASE_URL
-    releases_api_url: str = DEFAULT_RELEASES_API_URL
-    start_update: Callable[[], None] | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
@@ -110,16 +88,30 @@ def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
         setattr(app.state, name, value)
 
 
+def _make_services(
+    clock: Clock,
+    settings_store: SettingsStore,
+) -> tuple[CompanionPresence, PinService, Pairing]:
+    sessions = Sessions()
+    return (
+        CompanionPresence(clock),
+        PinService(settings_store, clock, sessions),
+        Pairing(sessions, clock),
+    )
+
+
 def _register_routes_and_pin(
     app: FastAPI,
     context: Context,
     pin: PinService,
-    settings_store: SettingsStore,
+    pairing: Pairing,
     update_context: UpdateRoutesContext,
 ) -> None:
+    settings_store = context.settings.settings_store
     register_routes(app, context)
     register_update_routes(app, update_context)
-    register_pin_routes(app, pin, settings_store)
+    register_pin_routes(app, pin, pairing, settings_store)
+    register_pairing_routes(app, pairing, settings_store)
     register_diagnostics_routes(app, context)
 
 
@@ -142,14 +134,6 @@ def _update_routes_context(settings: WebOptions, app_version: str) -> UpdateRout
     )
 
 
-def _resolve_options(options: WebOptions | None) -> tuple[WebOptions, str]:
-    settings = WebOptions() if options is None else options
-    app_version = (
-        package_version() if settings.package_version is None else settings.package_version
-    )
-    return settings, app_version
-
-
 def create_app(
     engine: Engine,
     catalog: ServiceCatalog,
@@ -158,7 +142,7 @@ def create_app(
     options: WebOptions | None = None,
 ) -> FastAPI:
     """Build the application around the engine, catalog and clock."""
-    settings, app_version = _resolve_options(options)
+    settings, app_version = resolve_options(options)
     tracker = settings.address_tracker or AddressTracker()
     connection = (
         open_memory_database()
@@ -175,7 +159,7 @@ def create_app(
     )
     if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
         catalog.use(settings.token_store.token, language)
-    presence, pin_service = CompanionPresence(clock), PinService(settings_store, clock)
+    presence, pin_service, pairing = _make_services(clock, settings_store)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -288,13 +272,14 @@ def create_app(
         poster_store=poster_store,
         image_client=image_client,
         presence=presence,
+        pairing=pairing,
         check_key=settings.check_key,
     )
     _register_routes_and_pin(
         app,
         context,
         pin_service,
-        settings_store,
+        pairing,
         _update_routes_context(settings, app_version),
     )
     return app

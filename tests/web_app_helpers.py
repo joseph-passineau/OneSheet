@@ -21,7 +21,8 @@ from onesheet.runner import Clock
 from onesheet.settings import SettingsStore, SetupSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 PORT = 8080
 
@@ -30,6 +31,17 @@ def mark_setup_done(app: FastAPI) -> None:
     """Mark the first setup done in an already built application."""
     app.state.settings_store.save_setup(SetupSettings(done=True))
     app.state.idle_service.apply(app.state.updater.current_lists())
+
+
+def setup_done_database(folder: Path) -> Path:
+    """Create a database in a folder with the first setup done and return its path."""
+    path = folder / "onesheet.db"
+    connection = open_database(path)
+    try:
+        SettingsStore(connection).save_setup(SetupSettings(done=True))
+    finally:
+        connection.close()
+    return path
 
 
 def free_port() -> int:

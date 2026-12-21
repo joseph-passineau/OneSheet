@@ -22,7 +22,7 @@ from onesheet.update_network import (
 )
 from onesheet.updates import ReleaseInfo, UpdateStatus, result_sentence
 
-HEALTH_URL = "http://127.0.0.1/api/health"
+HEALTH_URL = "http://127.0.0.1:8080/api/health"
 RELEASE_URL = "https://github.com/made-up/OneSheet/releases/latest/download/release.json"
 MADE_UP_VERSION = "1.0.0"
 PROOF_SECONDS = 30.0

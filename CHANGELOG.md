@@ -2,6 +2,19 @@
 
 What changed for people using OneSheet. It uses plain words, without technical terms.
 
+## 1.1.0
+
+From 1.0.0, don't use the Install button. Uninstall OneSheet, restart the Raspberry Pi, then install it again with the line of the guide. Your settings and history are kept.
+
+### Safer setup and updates
+
+- On the first start, the display shows a number of 6 digits. The companion asks for it before the five setup questions, so only someone who can see the display can set it up. The number changes when the Raspberry Pi restarts during setup.
+- The number appears only on the Raspberry Pi's own screen. Another screen says where to look.
+- With a PIN set, looking for a new version and installing it need the PIN.
+- The address of the companion now ends with `:8080`, for example `192.0.2.10:8080`. Scan the code again on your phone.
+- OneSheet's folder on the Raspberry Pi is private to your account.
+- OneSheet no longer changes a network setting of the Raspberry Pi.
+
 ## 1.0.0
 
 ### Install from the phone

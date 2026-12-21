@@ -112,11 +112,11 @@ def test_the_arm_origin_uses_the_real_github_address_from_the_app() -> None:
     assert "wait_origin(machine, release_url)" in system_text
 
 
-def test_the_arm_services_trust_the_made_up_certificate_and_sysctl_is_writable() -> None:
+def test_the_arm_services_trust_the_made_up_certificate_and_leave_sysctl_alone() -> None:
     system_text = IMAGE_SYSTEM.read_text(encoding="utf-8")
     assert 'SSL_CERTIFICATE_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"' in system_text
     assert "DefaultEnvironment=SSL_CERT_FILE={SSL_CERTIFICATE_BUNDLE}" in system_text
-    assert 'environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "network"' in system_text
+    assert "SYSTEMD_NSPAWN_API_VFS_WRITABLE" not in system_text
     assert 'root / "etc" / "systemd" / "user.conf"' in system_text
 
 

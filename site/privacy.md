@@ -28,6 +28,10 @@ Everything is in the `.onesheet` folder in your home folder on the Raspberry Pi:
 - **Logs**: what happened on the Pi, kept in `.onesheet/logs`. Logs may mention titles and player names.
 - **Diagnostics**: only kept when you download a report from the companion. It is made on the Pi and saved by your phone's browser.
 
+## On your home network
+
+The companion isn't encrypted, so use it on your own Wi-Fi network. Set a PIN if guests share your Wi-Fi, so they can't change settings. Never open OneSheet to the internet from your router.
+
 ## What is sent to TMDB
 
 Your Raspberry Pi sends requests to TMDB using your own key: searches, title details, lists and poster images. TMDB sees your home's network address, as any website does. TMDB's own privacy policy applies to those requests.

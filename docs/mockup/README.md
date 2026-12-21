@@ -54,7 +54,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 - **Notices** replace the poster with a closed curtain and instructions:
   - *Setup: scan the code*, on the first start. The code and the text both give the Pi's address.
   - *Setup: phone connected*, from the moment a phone opens the companion until setup is done.
-  - Both also show the number to type on the phone, planned in [epic 08](../epics/08-security.md). *Setup: display opened on another device* is the same page without the number.
+  - Both also show the number to type on the phone. *Setup: display opened on another device* is the same page without the number.
   - *Setup: no network*, only before setup is done. Later, without a network, the display keeps showing cached posters.
   - *First minute after a start*, so the code can be found again. It gives way at once if something is playing.
 - **Pixel shift:** 6 px in each direction over 40 minutes, for the whole display.
@@ -63,7 +63,7 @@ The poster is slightly narrower than the screen, which leaves room for the glow,
 
 # Companion
 
-- **Type the number** comes before the first setup, planned in [epic 08](../epics/08-security.md). It isn't one of the five steps.
+- **Type the number** comes before the first setup. It isn't one of the five steps.
 - **Setup** is five steps, asked once: turning the image, TMDB key, language, rating limit, players. Each can be changed later in settings.
 - **Display tab** shows what is on the display. Its buttons depend on the state: a detected title can only be replaced, while a manual pick can also be paused or ended, because the companion doesn't control the TV.
 - **Title unknown** asks "What are you watching?" and names the app and the player.

@@ -38,7 +38,8 @@ from onesheet.system_time import local_clock
 from onesheet.tmdb import POSTER_LANGUAGE, TmdbCatalog, create_client, create_image_client
 from onesheet.token_store import TOKEN_ENV
 from onesheet.web.address import find_network_address
-from onesheet.web.app import ServiceCatalog, WebOptions, create_app
+from onesheet.web.app import ServiceCatalog, create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.server import (
     DEFAULT_PORT,
     PORT_IN_USE_MESSAGE,

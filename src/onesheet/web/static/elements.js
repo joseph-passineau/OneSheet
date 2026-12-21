@@ -2,21 +2,41 @@
 
 export const CHANGE_ERROR = "The change could not be sent. Try again.";
 export const PIN_REQUIRED_ERROR = "Enter the PIN.";
+export const PAIRING_REQUIRED_ERROR = "Type the number shown on the display.";
 
 let unauthorizedHandler = null;
+
+export class UnauthorizedError extends Error {
+  constructor(reason) {
+    super(reason === "pairing" ? PAIRING_REQUIRED_ERROR : PIN_REQUIRED_ERROR);
+    this.name = "UnauthorizedError";
+    this.reason = reason;
+  }
+}
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
-export function noteUnauthorized(response) {
-  if (response.status !== 401) return false;
-  if (unauthorizedHandler !== null) unauthorizedHandler();
-  return true;
+export async function responseReason(response) {
+  try {
+    const body = await response.json();
+    return typeof body?.reason === "string" ? body.reason : null;
+  } catch {
+    return null;
+  }
+}
+
+async function notifyUnauthorized(response) {
+  const reason = await responseReason(response);
+  if (unauthorizedHandler !== null) unauthorizedHandler(reason);
+  return reason;
 }
 
 export async function ensureOk(response, fallback) {
-  if (noteUnauthorized(response)) throw new Error(PIN_REQUIRED_ERROR);
+  if (response.status === 401) {
+    throw new UnauthorizedError(await notifyUnauthorized(response));
+  }
   if (!response.ok) throw new Error(await responseError(response, fallback));
   return response;
 }
@@ -76,6 +96,79 @@ export async function sendChange(url, body, fallback = CHANGE_ERROR) {
   const response = await fetch(url, options);
   if (!response.ok) throw new Error(await responseError(response, fallback));
   return response;
+}
+
+function clearCodeInput(panel) {
+  if (panel.input) panel.input.value = "";
+}
+
+async function attemptCode(panel, value) {
+  const response = await fetch(panel.endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ [panel.field]: value }),
+  });
+  if (response.ok) return { ok: true, message: null };
+  return { ok: false, message: await responseError(response, panel.fallbackError) };
+}
+
+async function openCode(panel) {
+  if (panel.busy) return;
+  panel.busy = true;
+  if (panel.button) panel.button.disabled = true;
+  clearError(panel.error);
+  try {
+    const result = await attemptCode(panel, panel.input ? panel.input.value : "");
+    if (!result.ok) {
+      clearCodeInput(panel);
+      showError(panel.error, new Error(result.message), panel.fallbackError);
+      return;
+    }
+    clearCodeInput(panel);
+    clearError(panel.error);
+    if (panel.onOpened) panel.onOpened(panel.requested);
+  } catch (failure) {
+    clearCodeInput(panel);
+    showError(panel.error, failure, panel.fallbackError);
+  } finally {
+    panel.busy = false;
+    if (panel.button) panel.button.disabled = false;
+  }
+}
+
+function requestCode(panel, value) {
+  panel.requested = value || panel.defaultRequest;
+  clearCodeInput(panel);
+  clearError(panel.error);
+  if (panel.onRequest) panel.onRequest();
+}
+
+export function createCodeEntry(options) {
+  const companion = options.companion;
+  const panel = {
+    input: companion.querySelector(options.inputSelector),
+    button: companion.querySelector(options.buttonSelector),
+    error: companion.querySelector(options.errorSelector),
+    endpoint: options.endpoint,
+    field: options.field,
+    fallbackError: options.fallbackError,
+    defaultRequest: options.defaultRequest ?? null,
+    onRequest: options.onRequest,
+    onOpened: options.onOpened,
+    requested: options.defaultRequest ?? null,
+    busy: false,
+  };
+  panel.button?.addEventListener("click", () => void openCode(panel));
+  panel.input?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    void openCode(panel);
+  });
+  return {
+    requestPage: (value) => requestCode(panel, value),
+    open: () => openCode(panel),
+    showError: (message) => showError(panel.error, new Error(message), panel.fallbackError),
+  };
 }
 
 export function linesParagraph(lines) {

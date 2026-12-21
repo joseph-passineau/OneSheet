@@ -26,7 +26,8 @@ from onesheet.settings import (
 )
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 JUST_RELEASED = IdleKind.JUST_RELEASED
 RELEASE_DATE = date(2026, 12, 21)

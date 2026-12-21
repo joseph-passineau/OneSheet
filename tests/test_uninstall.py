@@ -21,7 +21,8 @@ def test_installing_leaves_the_script_short_and_the_service_restarting() -> None
     assert "RestartSec=5" in service_lines
     assert "RestartSec=500" not in service_lines
     assert "StartLimitIntervalSec=0" in service_lines
-    assert "ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet --port 80" in service
+    assert "ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet" in service
+    assert "--port" not in service
     assert "network-online" not in service
     assert "Requires=" not in service
 
@@ -45,9 +46,16 @@ def test_uninstall_removes_what_it_added_and_keeps_data(tmp_path: Path) -> None:
     assert state["systemd"] == {"enabled": False, "active": False}
     assert state["linger"] is False
     assert state["blanking"] is True
-    assert state["sysctl"] is None
+    assert not called(state, "sysctl")
     assert called(state, "raspi-config", "do_blanking", "0")
     assert called(state, "loginctl", "disable-linger")
+
+
+def test_packaging_does_not_set_system_network_settings() -> None:
+    for name in ("setup.sh", "uninstall"):
+        text = (PACKAGING / name).read_text(encoding="utf-8")
+        assert "sysctl" not in text
+        assert "90-onesheet.conf" not in text
 
 
 def test_uninstall_removes_an_autostart_file_it_created(tmp_path: Path) -> None:

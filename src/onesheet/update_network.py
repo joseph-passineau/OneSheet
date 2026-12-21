@@ -22,11 +22,12 @@ from onesheet.updates import (
     UpdateStatus,
     parse_release,
 )
+from onesheet.web.server import DEFAULT_PORT
 
 DEFAULT_RELEASE_URL = (
     "https://github.com/joseph-passineau/OneSheet/releases/latest/download/release.json"
 )
-DEFAULT_HEALTH_URL = "http://127.0.0.1/api/health"
+DEFAULT_HEALTH_URL = f"http://127.0.0.1:{DEFAULT_PORT}/api/health"
 DEFAULT_RELEASES_API_URL = "https://api.github.com/repos/joseph-passineau/OneSheet/releases/latest"
 GITHUB_HEADERS = {
     "Accept": "application/vnd.github+json",

@@ -1,6 +1,6 @@
 [project]
 name = "onesheet"
-version = "1.0.0"
+version = "1.1.0"
 description = "Movie-theater poster display for a Raspberry Pi"
 readme = "README.md"
 license = "MIT"

@@ -12,6 +12,15 @@
 <body>
   <div class="screen">
     <div class="companion">
+      <section data-screen="setup-pair" hidden>
+        <h1>Type the number</h1>
+        <p>Look at the display. It shows a number of 6 digits.</p>
+        <label class="field">Number <input class="pair-input" type="text" inputmode="numeric" maxlength="7" autocomplete="off"></label>
+        <p class="hint">It proves that you're in front of the display. You type it only for the first setup.</p>
+        <button type="button" class="button button--primary pair-open">Start the setup</button>
+        <p class="error pair-error" role="status" hidden></p>
+      </section>
+
       <section data-screen="setup-screen" hidden>
         <p class="step setup-step">Step 1 of 5</p>
         <h1>Turn the image</h1>

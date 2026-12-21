@@ -10,12 +10,12 @@ import pytest
 
 from onesheet.database import open_database
 from onesheet.pin import (
-    PinOpenStatus,
     PinService,
     hash_pin,
     is_valid_pin,
     verify_pin,
 )
+from onesheet.sessions import OpenStatus
 from onesheet.settings import PinSettings, SettingsStore
 
 START = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
@@ -85,8 +85,8 @@ def test_a_session_token_holds_thirty_two_random_bytes(tmp_path: Path) -> None:
         service.set_pin(MADE_UP_PIN, None, START)
         first = service.open(MADE_UP_PIN, START)
         second = service.open(MADE_UP_PIN, START)
-        assert first.status is PinOpenStatus.OPENED
-        assert second.status is PinOpenStatus.OPENED
+        assert first.status is OpenStatus.OPENED
+        assert second.status is OpenStatus.OPENED
         assert first.token is not None and second.token is not None
         assert first.token != second.token
         assert len(bytes.fromhex(first.token)) == SESSION_BYTES
@@ -138,16 +138,15 @@ def test_the_fifth_wrong_try_blocks_every_try_for_one_minute(tmp_path: Path) -> 
     try:
         service.set_pin(MADE_UP_PIN, None, START)
         for _ in range(4):
-            assert service.open("0000", START).status is PinOpenStatus.WRONG
+            assert service.open("0000", START).status is OpenStatus.WRONG
         fifth = service.open("0000", START)
-        assert fifth.status is PinOpenStatus.TOO_MANY
-        assert service.open(MADE_UP_PIN, START).status is PinOpenStatus.TOO_MANY
+        assert fifth.status is OpenStatus.TOO_MANY
+        assert service.open(MADE_UP_PIN, START).status is OpenStatus.TOO_MANY
         assert (
-            service.open(MADE_UP_PIN, START + timedelta(seconds=59)).status
-            is PinOpenStatus.TOO_MANY
+            service.open(MADE_UP_PIN, START + timedelta(seconds=59)).status is OpenStatus.TOO_MANY
         )
         opened = service.open(MADE_UP_PIN, START + timedelta(seconds=60))
-        assert opened.status is PinOpenStatus.OPENED
+        assert opened.status is OpenStatus.OPENED
     finally:
         connection.close()
 
@@ -159,7 +158,7 @@ def test_a_clock_jump_does_not_keep_the_pin_blocked_forever(tmp_path: Path) -> N
         for _ in range(5):
             service.open("0000", START)
         jumped = service.open(MADE_UP_PIN, START - timedelta(hours=1))
-        assert jumped.status is PinOpenStatus.OPENED
+        assert jumped.status is OpenStatus.OPENED
     finally:
         connection.close()
 
@@ -173,7 +172,7 @@ def test_changing_the_pin_closes_every_other_session(tmp_path: Path) -> None:
         service.set_pin(OTHER_PIN, first, START)
         assert service.is_open(first, START) is True
         assert service.is_open(second, START) is False
-        assert service.open(MADE_UP_PIN, START).status is PinOpenStatus.WRONG
+        assert service.open(MADE_UP_PIN, START).status is OpenStatus.WRONG
         new_session = service.open(OTHER_PIN, START).token
         assert service.is_open(new_session, START) is True
         service.remove_pin()

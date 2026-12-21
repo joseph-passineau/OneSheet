@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from setup_api_helpers import MADE_UP_KEY, MutableClock, make_setup_app
+from setup_api_helpers import MADE_UP_KEY, MutableClock, make_setup_app, open_pairing
 
 from onesheet.engine import Engine
 from onesheet.settings import SetupSettings
@@ -53,6 +53,7 @@ def test_finishing_setup_restarts_the_first_minute_on_the_engine(
 
     monkeypatch.setattr(engine, "restart_first_minute", record)
     with TestClient(app) as client:
+        open_pairing(client, app)
         response = client.post("/api/setup/done")
     assert response.status_code == HTTP_NO_CONTENT
     assert calls == [clock.now]

@@ -94,7 +94,6 @@ curl_output() {
 }
 SWAYIDLE_LINE="swayidle -w timeout 600 "
 SWAYIDLE_LINE="$SWAYIDLE_LINE'wlopm --off \\*' resume 'wlopm --on \\*' &"
-PORT_SED='s/.*--port[[:space:]]*\([0-9][0-9]*\).*/\1/p'
 """
 
 

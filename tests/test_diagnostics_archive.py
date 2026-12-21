@@ -27,7 +27,8 @@ from onesheet.settings import SettingsStore, SetupSettings
 from onesheet.titles import TitleKind
 from onesheet.token_store import TOKEN_ENV, TOKEN_FILE_NAME, TokenStore
 from onesheet.web import diagnostics_routes
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.diagnostics_routes import build_archive, stream_archive
 
 MADE_UP_KEY = "made-up-diagnostics-key"

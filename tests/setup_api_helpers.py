@@ -5,13 +5,16 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI
 from web_helpers import FakeCatalog, make_tracker
 
 from onesheet.engine import Engine
 from onesheet.runner import Clock
 from onesheet.token_store import TokenStore
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
+from onesheet.web.pin_routes import COOKIE_NAME
 
 MADE_UP_KEY = "made-up-key-for-setup"
 MADE_UP_ENV_KEY = "made-up-environment-key"
@@ -49,3 +52,11 @@ def make_setup_app(
         ),
     )
     return app, store
+
+
+def open_pairing(client: httpx.Client | httpx.AsyncClient, app: FastAPI) -> None:
+    """Give a test client an open pairing session, as the display's number would."""
+    pairing = app.state.pairing
+    result = pairing.open(pairing.number, pairing.now())
+    assert result.token is not None
+    client.cookies.set(COOKIE_NAME, result.token)

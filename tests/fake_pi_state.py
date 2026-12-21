@@ -17,7 +17,6 @@ from fake_pi_overrides import DRIVE_LENGTH, apply_overrides
 from onesheet.version import normalize_version
 
 STATE_ENV = "FAKE_PI_STATE"
-SYSCTL_PATH = "/etc/sysctl.d/90-onesheet.conf"
 OS_RELEASE_PATH = "/etc/os-release"
 REPLACE_ATTEMPTS = 50
 READ_ATTEMPTS = 50

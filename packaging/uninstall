@@ -7,7 +7,6 @@ SERVICES_DIR="$HOME_DIR/.config/systemd/user"
 AUTOSTART_FILE="$HOME_DIR/.config/labwc/autostart"
 AUTOSTART_START="# OneSheet kiosk start"
 AUTOSTART_END="# OneSheet kiosk end"
-SYSCTL_FILE="/etc/sysctl.d/90-onesheet.conf"
 LOG_DIR="$HOME_DIR/.onesheet/logs"
 LOG_FILE="$LOG_DIR/install.log"
 USER_NAME="${USER:-$(id -un)}"
@@ -77,7 +76,6 @@ fi
 if [ -f "$ROOT/linger-enabled" ]; then
   sudo loginctl disable-linger "$USER_NAME" >/dev/null 2>&1 || true
 fi
-sudo rm -f "$SYSCTL_FILE"
 
 exec >/dev/null 2>&1
 if [ "$REMOVE_DATA" -eq 1 ]; then

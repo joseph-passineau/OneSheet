@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from idle_helpers import make_title
+from setup_api_helpers import open_pairing
 from web_helpers import make_tracker
 
 from onesheet.display_content import Timing
@@ -18,7 +19,8 @@ from onesheet.engine import Engine
 from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.token_store import TokenStore
 from onesheet.web import setup_routes
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 TODAY = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
 MADE_UP_KEY = "made-up-key-for-setup"
@@ -92,6 +94,7 @@ def test_five_steps_from_an_empty_folder_reach_the_first_idle_poster(
     )
     app, engine, poster_folder = _flow_app(tmp_path, _FlowCatalog(title))
     with TestClient(app) as client:
+        open_pairing(client, app)
         assert client.get("/api/setup").json()["done"] is False
 
         screen = client.put("/api/settings/screen", json={"rotation": "right"})

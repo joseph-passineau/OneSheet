@@ -6,6 +6,7 @@ import json
 import os
 import signal
 import sqlite3
+import stat
 import sys
 import time
 from datetime import UTC, datetime
@@ -16,12 +17,19 @@ from scenario_client import (
     HEALTH_TIMEOUT,
     HTTP_NO_CONTENT,
     HTTP_OK,
+    HTTP_UNAUTHORIZED,
     api,
+    folder_state,
+    open_pairing,
+    open_pin,
     run,
     say,
+    settings_snapshot,
     wait_health,
+    wait_new_log_line,
     wait_poster,
     wait_quiet,
+    wait_result,
 )
 
 TEST_ROOT = Path("/opt/onesheet-test")
@@ -30,9 +38,12 @@ STATE = TEST_ROOT / "state.json"
 LATEST = TEST_ROOT / "latest"
 HOME = Path("/home/pi")
 PREFIX = "/home/pi/.local/share/onesheet"
-UPDATE_TIMEOUT = 360.0
+SYSCTL_FOLDER = Path("/etc/sysctl.d")
 BROWSER_TIMEOUT = 15.0
 POSTER_ID = 11
+MADE_UP_PIN = "7391"
+PRIVATE_MODE = 0o700
+OPEN_MODE = 0o755
 
 
 def capture(name: str) -> None:
@@ -109,26 +120,6 @@ def history_count() -> int:
         connection.close()
 
 
-def settings_snapshot() -> dict[str, Any]:
-    status, body = api("GET", "/api/settings")
-    assert status == HTTP_OK and isinstance(body, dict), body
-    return dict(body["values"])
-
-
-def wait_result(expected: str, *, timeout: float = UPDATE_TIMEOUT) -> dict[str, Any]:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        try:
-            status, body = api("GET", "/api/updates", timeout=3.0)
-        except OSError:
-            time.sleep(1.0)
-            continue
-        if status == HTTP_OK and isinstance(body, dict) and body.get("result") == expected:
-            return body
-        time.sleep(1.0)
-    raise AssertionError(f"update result did not become {expected!r}")
-
-
 def phase_install() -> None:
     autostart = HOME / ".config" / "labwc" / "autostart"
     STATE.write_text(
@@ -139,13 +130,20 @@ def phase_install() -> None:
     )
     version = INFO["current"]
     package = TEST_ROOT / "repos" / "current" / "site" / "install.sh"
+    sysctl_before = folder_state(SYSCTL_FOLDER)
     result = run(["bash", str(package), "--version", version], timeout=900.0)
     assert result.returncode == 0, result.stderr + result.stdout
     assert "OneSheet is ready. Restart the Raspberry Pi to start the show." in result.stdout
+    assert folder_state(SYSCTL_FOLDER) == sysctl_before
+    assert stat.S_IMODE((HOME / ".onesheet").stat().st_mode) == PRIVATE_MODE
     say("first install: ok")
 
 
 def setup_requests() -> None:
+    status, answer = api("GET", "/api/settings")
+    assert status == HTTP_UNAUTHORIZED, (status, answer)
+    assert isinstance(answer, dict) and answer.get("reason") == "pairing", answer
+    open_pairing()
     calls: list[tuple[str, str, dict[str, Any] | None]] = [
         ("PUT", "/api/settings/screen", {"rotation": "right"}),
         ("PUT", "/api/key", {"key": "made-up-test-tmdb-key"}),
@@ -156,6 +154,7 @@ def setup_requests() -> None:
             {"kinds": ["coming-soon"], "rating_limit": "PG", "time_per_poster_seconds": 60},
         ),
         ("PUT", "/api/settings/players", {"followed": []}),
+        ("PUT", "/api/pin", {"pin": MADE_UP_PIN}),
         ("POST", "/api/setup/done", None),
         ("POST", "/api/pick", {"kind": "movie", "tmdb_id": POSTER_ID}),
     ]
@@ -206,20 +205,6 @@ def assert_preserved() -> None:
     assert history_count() == 1
 
 
-def wait_new_log_line(marker: str, offset: int, *, timeout: float = 60.0) -> None:
-    log_file = HOME / ".onesheet" / "logs" / "onesheet.log"
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if log_file.exists():
-            with log_file.open("rb") as file:
-                file.seek(offset)
-                text = file.read().decode("utf-8", "replace")
-            if marker in text:
-                return
-        time.sleep(0.5)
-    raise AssertionError(f"the page did not reload for {marker!r}")
-
-
 def update_to(
     version: str,
     expected_result: str,
@@ -236,9 +221,14 @@ def update_to(
     assert status == HTTP_NO_CONTENT
     wait_result(expected_result)
     wait_health(running_version)
+    open_pin(MADE_UP_PIN)
     assert_preserved()
     if check_reload:
-        wait_new_log_line(f"Serving display page for version {running_version}", log_offset)
+        wait_new_log_line(
+            log_file,
+            f"Serving display page for version {running_version}",
+            log_offset,
+        )
     capture(f"04-update-{version}.png")
 
 
@@ -246,10 +236,12 @@ def uninstall() -> None:
     autostart = HOME / ".config" / "labwc" / "autostart"
     saved = json.loads(STATE.read_text(encoding="utf-8"))["autostart"]
     script = Path(PREFIX) / "uninstall"
+    sysctl_before = folder_state(SYSCTL_FOLDER)
     result = run([str(script)], timeout=120.0)
     assert result.returncode == 0, result.stderr + result.stdout
     assert (HOME / ".onesheet").is_dir()
     assert not Path(PREFIX).exists()
+    assert folder_state(SYSCTL_FOLDER) == sysctl_before
     if saved is None:
         assert not autostart.exists()
     else:
@@ -271,7 +263,15 @@ def phase_after_power_cut() -> None:
         again.stdout + again.stderr
     )
     say("second install: already up to date")
+    status, answer = api("POST", "/api/updates/install")
+    assert status == HTTP_UNAUTHORIZED, (status, answer)
+    assert isinstance(answer, dict) and answer.get("reason") == "pin", answer
+    say("update refused without a session: ok")
+    open_pin(MADE_UP_PIN)
+    folder = HOME / ".onesheet"
+    folder.chmod(OPEN_MODE)
     update_to(next_version, f"Updated to {next_version}.", next_version, check_reload=True)
+    assert stat.S_IMODE(folder.stat().st_mode) == PRIVATE_MODE
     say("good update: ok")
     update_to(
         bad_version,

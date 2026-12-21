@@ -17,7 +17,8 @@ from onesheet import __main__ as live
 from onesheet.engine import Engine
 from onesheet.live_catalog import LiveCatalog
 from onesheet.token_store import TOKEN_ENV, TokenStore
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 WAIT_SECONDS = 2.2
 MADE_UP_TOKEN = "made-up-good-token"

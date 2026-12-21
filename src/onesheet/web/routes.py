@@ -3,23 +3,22 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
-from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, StrictStr
 
 from onesheet.background import run_in_daemon
 from onesheet.engine import Engine
 from onesheet.matching import merge_same_title
+from onesheet.pairing import Pairing
 from onesheet.players import UNKNOWN_PLAYER_NAME, Player, follows_player
 from onesheet.poster_store import PosterStore, download_poster, poster_filename
 from onesheet.runner import Clock, Runner
@@ -32,13 +31,13 @@ from onesheet.web.companion_view import (
     CompanionOption,
     option_list,
 )
+from onesheet.web.event_routes import register_event_routes
 from onesheet.web.health_routes import register_health_route
 from onesheet.web.settings_routes import SettingsContext, register_settings_routes
 from onesheet.web.setup_routes import CompanionPresence, SetupConfig, register_setup_routes
 from onesheet.web.view_parts import PosterUrl
 
 TEMPLATES_FOLDER = Path(__file__).parent / "templates"
-CONTENT_EVENT = "content"
 MAX_SEARCH_RESULTS = 20
 TMDB_ERROR_MESSAGE = "TMDB could not be reached. Try again."
 HTTP_PORT = 80
@@ -79,6 +78,7 @@ class Context:
     poster_store: PosterStore
     image_client: httpx.Client
     presence: CompanionPresence
+    pairing: Pairing
     check_key: Callable[[str], str | None] | None = None
 
 
@@ -95,11 +95,6 @@ def companion_address(tracker: AddressTracker, port: int) -> str | None:
 def _catalog_error(error: CatalogError) -> HTTPException:
     _LOGGER.warning("TMDB request failed: %s", error)
     return HTTPException(status_code=HTTPStatus.BAD_GATEWAY, detail=TMDB_ERROR_MESSAGE)
-
-
-async def _content_events(feed: Any) -> AsyncIterator[ServerSentEvent]:
-    async for view in feed.listen():
-        yield ServerSentEvent(data=view, event=CONTENT_EVENT)
 
 
 def _register_page_routes(app: FastAPI, context: Context) -> None:
@@ -122,24 +117,6 @@ def _register_page_routes(app: FastAPI, context: Context) -> None:
         if address is None:
             return Response(status_code=HTTPStatus.NOT_FOUND)
         return Response(content=qr_svg(address), media_type="image/svg+xml")
-
-
-def _register_event_routes(app: FastAPI, context: Context) -> None:
-    @app.get("/events/display", response_class=EventSourceResponse)
-    async def events_display() -> AsyncIterator[ServerSentEvent]:
-        async for event in _content_events(context.runner.display):
-            yield event
-
-    @app.get("/events/companion", response_class=EventSourceResponse)
-    async def events_companion() -> AsyncIterator[ServerSentEvent]:
-        context.presence.opened()
-        context.runner.notify_change()
-        try:
-            async for event in _content_events(context.runner.companion):
-                yield event
-        finally:
-            context.presence.closed()
-            context.runner.notify_change()
 
 
 def _register_search_route(app: FastAPI, context: Context) -> None:
@@ -290,7 +267,13 @@ def register_routes(app: FastAPI, context: Context) -> None:
     """Register every page, event and API route."""
     _register_page_routes(app, context)
     register_health_route(app, context.package_version, context.runner)
-    _register_event_routes(app, context)
+    register_event_routes(
+        app,
+        context.runner,
+        context.presence,
+        context.pairing,
+        context.settings.settings_store,
+    )
     _register_search_route(app, context)
     _register_pick_routes(app, context)
     _register_player_routes(app, context)

@@ -6,7 +6,16 @@ from dataclasses import dataclass, replace
 
 from pydantic import BaseModel
 
-from onesheet.display_content import DisplayContent, DisplayState, setup_content
+from onesheet.display_content import (
+    SETUP_CODE_LINE,
+    SETUP_HEADING,
+    SETUP_OTHER_DEVICE_LINE,
+    SETUP_PHONE_CODE_LINE,
+    SETUP_PHONE_HEADING,
+    DisplayContent,
+    DisplayState,
+    setup_content,
+)
 from onesheet.display_content import Notice as ContentNotice
 from onesheet.engine import EngineState
 from onesheet.idle_content import ADDRESS_PLACEHOLDER
@@ -21,6 +30,7 @@ NO_NETWORK_LINES = (
     "If its name or password is wrong, connect this Raspberry Pi to your router with a cable.",
 )
 NO_NETWORK_MESSAGE = "Trying again every few seconds"
+CODE_GROUP_DIGITS = 3
 
 
 class DisplayPoster(BaseModel):
@@ -32,6 +42,7 @@ class DisplayPoster(BaseModel):
 class NoticeLine(BaseModel):
     text: str
     address: str | None = None
+    code: str | None = None
 
 
 class DisplayNotice(BaseModel):
@@ -79,6 +90,36 @@ def _notice_from_content(notice: ContentNotice, companion_address: str | None) -
         )
         lines.append(NoticeLine(text=line, address=address))
     return DisplayNotice(heading=notice.heading, lines=lines)
+
+
+def grouped_code(number: str) -> str:
+    """Return the pairing number in two groups, as shown on the display."""
+    return f"{number[:CODE_GROUP_DIGITS]} {number[CODE_GROUP_DIGITS:]}"
+
+
+def add_setup_pairing_line(
+    view: DisplayView,
+    *,
+    setup_done: bool,
+    local: bool,
+    number: str,
+) -> DisplayView:
+    """Return the view with the setup pairing line meant for this display."""
+    if setup_done or view.notice is None:
+        return view
+    heading = view.notice.heading
+    if heading == SETUP_HEADING:
+        text = SETUP_CODE_LINE
+    elif heading == SETUP_PHONE_HEADING:
+        text = SETUP_PHONE_CODE_LINE
+    else:
+        return view
+    if not local:
+        line = NoticeLine(text=SETUP_OTHER_DEVICE_LINE)
+    else:
+        line = NoticeLine(text=text, code=grouped_code(number))
+    notice = view.notice.model_copy(update={"lines": [*view.notice.lines, line]})
+    return view.model_copy(update={"notice": notice})
 
 
 def _no_network_view(content: DisplayContent) -> DisplayView:

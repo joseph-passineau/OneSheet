@@ -207,7 +207,6 @@ class Machine:
         ensure_not_registered(MACHINE)
         log = self.log_path.open("w", encoding="utf-8")
         environment = dict(os.environ)
-        environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "network"
         self.process = subprocess.Popen(
             [
                 "systemd-nspawn",

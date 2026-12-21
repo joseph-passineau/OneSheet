@@ -213,8 +213,72 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 
 ## Report
 
-*Filled in by the coder.*
+- **Tasks done:** All nine tasks, one commit each, then this report. `uv run python -m tools.check` passed on Python 3.13, including all Python and JavaScript tests; ShellCheck was skipped on this PC because it is not installed.
+- **Differences from the plan, and why:**
+  - Task 1: `WebOptions` and `resolve_options` moved to `web/app_options.py`; tests and callers import them there. `pin.py` keeps `PinService` and uses `Sessions` and `TryLimit` from the new `sessions.py`.
+  - Task 3: the mode is tested by recording the requested mode on Windows and checking the real mode on POSIX.
+  - Task 4: `WebOptions` also defaults to port 8080, and `update_network.py` imports the same `DEFAULT_PORT`. The fake Raspberry Pi's curl now accepts only port 8080. The fake sysctl wrapper and state were removed with the packaging setting.
+  - Task 5: `PinService` accepts the shared `Sessions` object, and `Pairing` also uses it with its own `TryLimit`. `POST /api/pin/open` refuses during setup. The protected middleware and update routes distinguish `reason` values `pairing` and `pin`.
+  - Task 6: the extra setup line is added per client by `/events/display`; the shared view is unchanged. If the database cannot say whether setup is done, the line is left out. The two notices were checked in a browser at the four rotations with nothing cut.
+  - Task 7: `createCodeEntry` in `elements.js` is shared by `pin_screen.js` and the new `pair_screen.js`. Setup keeps the interrupted step when a `pairing` 401 comes back, and the existing setup timer polls while the number screen is open. The number screen was checked in the simulator at 390 px: 350 px fields and buttons of at least 48 px.
+  - Task 8: the simulator needed no source change because it uses the real service; a test now reads the number from its loopback display stream. The ARM scenario sets a PIN during setup, checks `~/.onesheet` is `0700`, reads the pairing number from `/events/display`, refuses an update without a session, signs in with the PIN around each update, and sets the folder back after changing it to `0755`. It also checks `/etc/sysctl.d/` before and after install and uninstall. ARM helper tests run on the PC; the ARM suite itself cannot run here.
+  - Task 9: `display-setup.png` was regenerated from the mockup at 540 × 960 with `?preview#setup` using headless Edge. The version is 1.1.0 in `pyproject.toml` and `uv.lock`.
+- **Not tested, or not certain:**
+  - No real Raspberry Pi or ARM container was used. The GitHub ARM run has not happened because I can't push; its failures will need review fixes.
+  - ShellCheck was not installed on this PC; that one check was reported skipped by `tools.check`.
+  - The guide pages other than the regenerated picture were not opened in a browser at 390 px; `tools.check` validated their links, headings, pictures and wording.
 
 ## Review
 
-*Filled in by the reviewer.*
+*Reviewed on 2026-12-21, at `fa73766`.*
+
+**Verdict: changes needed, and close.** The protection itself is right: without a session, every protected request is refused during setup, only a loopback client receives the number, and made-up headers don't change that. Every check passes, except `shellcheck`, which isn't installed on this PC. In the simulator, the number screen has the right sizes at 390 px, and "Set up your display" is complete in the four directions.
+
+### Must fix
+
+- [x] **Must fix 1: a refused rotation is skipped, and so is the number screen.** `web/static/setup.js`, `onScreenNext`. Reproduced in the real page: choose "Turn right", tap "The text is upright" before the answer comes, and let the answer be a 401 with `pairing`, as after a restart. `saveRotation` swallows the refusal, so the step is marked as done and "Connect to TMDB" replaces the number screen, although the rotation wasn't saved. Go on only when the save succeeded: let `saveRotation` say whether it did. After the number, the same step comes back, with the rotation the service has. Test it with an answer that arrives after the tap, for a `pairing` 401 and for another error.
+
+- [x] **Must fix 2: breakages that no test notices.** Each was tried on a copy of the branch.
+  - `display.js` can stop drawing the number: remove `createNoticeCode` from the line, and every JavaScript test still passes. Without the number, nobody can set up a display.
+  - The list of players can keep refreshing behind the number screen (`requirePairing`, `ctx.players.stop()`). Each refused refresh would empty the field while the person types.
+  - `onesheet.service` can get `--port 80` back: `test_ports.py` still passes. Task 4 asked for one test that fails when any port in `packaging/` differs.
+  - `setup.sh` can lose `chmod 700`. The ARM suite wouldn't notice either, because the service does the same a moment later. Check that the script asks for it before anything else is written in the folder.
+  - The wrong tries can stop being "in a row" (`Pairing.open`, `self._tries.reset()`). Test four wrong numbers, the right one, then a wrong one: it answers 403, not 429.
+  - The number can be logged when it is made. The log test only looks at the tries: start its capture before the application is created.
+  - A 401 without a known `reason` can count as "setup is done", in `loadSetup` and in `readDone`. Test that it doesn't.
+  - `beginSetup` can bind the buttons a second time after the number is typed again. Test that one tap then sends one request.
+
+- [x] **Must fix 3: blank lines were removed to stay under 300 lines.** `web/static/companion.js` and `display.css`. The limit asks to split a file, not to squeeze it. Put the blank lines back. Move the start of the setup and the pairing (`startSetup`, `finishPairing`, `handleUnauthorized`, `openPinScreen`) out of `companion.js` into their own module, and the `@font-face` rules out of `display.css` into `fonts.css`, or an equivalent split.
+
+### Suggestions
+
+- [x] **Suggestion 1: a lost connection just after the right number leaves the setup.** `companion.js`, `finishPairing`. If `GET /api/setup` fails once, the page goes to the display tab with setup not done, and only a reload brings it back. Not tried, read in the code. Stay on the number screen with "Could not continue. Try again." instead.
+- [x] **Suggestion 2: small leftovers.** `noteUnauthorized` in `elements.js` is no longer used: remove it. `UnauthorizedError` always says "Enter the PIN.", even when the number is asked for: use a sentence that fits its `reason`.
+- [x] **Suggestion 3: a name that no longer fits.** `Pairing` returns a `PinOpenResult` with a `PinOpenStatus`. Both now belong to `sessions.py`, under names without "Pin".
+- [x] **Suggestion 4: documents.** In `brief.md`, "On the first start" begins two sentences of the same paragraph: merge them. In `docs/roadmap.md`, milestone 5 still says "Planned".
+
+### Answers about the report
+
+- Leaving the line out when the database can't say whether setup is done is right: showing nothing is the safe side.
+- Refusing `POST /api/pin/open` during setup is right.
+
+### Not verified
+
+- The ARM suite: it runs once the owner pushes. Its new steps were only read.
+- Another device on a real network. The tests make up the client's address, and the display was only opened on this PC.
+- No Raspberry Pi: the reinstall from 1.0.0, the permissions of a real `~/.onesheet`, and a real phone.
+- `shellcheck` didn't run here. GitHub runs it.
+
+### Check of the fixes
+
+*Checked on 2026-12-21, at `711a522`.*
+
+**Verdict: one small fix left.** The three must fixes and the four suggestions do what was asked. The refused rotation now stays on its step, and seven of the eight breakages of must fix 2 are noticed.
+
+- [x] **Must fix 4: a tap that does nothing after the number is typed again.** `web/static/setup.js`, `savePendingRotation`, from the fix of must fix 1. Reproduced on a copy: choose "Turn right", get a 401 with `pairing` before tapping anything else, and type the new number. Back on "Turn the image", the first tap on "The text is upright" does nothing and shows no message. The second one works. The refused save is still in `controller.screenSave`. Forget it when setup continues after the number (`resumeAfterPairing`), because the page then shows the rotation the service has. Test this order: refusal, number, one tap, then "Connect to TMDB".
+
+- [x] **Suggestion 5: the test about binding twice doesn't notice it.** `tests/web/setup_pairing.test.js`, "typing the number again does not bind a button twice". With `if (true)` in `beginSetup`, it still passes: the key button ignores a second request while the first is running. Use the rotation, which has no such guard: one choice after the number must send one `PUT /api/settings/screen`.
+
+Both fixed by the reviewer at the owner's request. `resumeAfterPairing` forgets the refused save, with a test that fails without it. The test about binding twice now uses the rotation, and fails when the buttons are bound again.
+
+**Verdict: accepted. The branch can be pushed.** The ARM suite and `shellcheck` run on GitHub, and their failures are added below as findings.

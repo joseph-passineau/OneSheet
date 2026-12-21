@@ -19,6 +19,7 @@ from setup_api_helpers import (
     MADE_UP_KEY,
     MutableClock,
     make_setup_app,
+    open_pairing,
 )
 from web_app_helpers import free_port
 
@@ -44,6 +45,7 @@ EVIL = {"Origin": "http://evil.example"}
 def test_get_setup_returns_flags_and_each_step_value(tmp_path: Path) -> None:
     app, _store = make_setup_app(tmp_path)
     with TestClient(app) as client:
+        open_pairing(client, app)
         initial = client.get("/api/setup").json()
         screen = client.put("/api/settings/screen", json={"rotation": "half"})
         language = client.put("/api/settings/language", json={"posters": "fr-CA"})
@@ -81,6 +83,7 @@ def test_get_setup_reports_a_key_from_the_environment_without_showing_it(
 ) -> None:
     app, store = make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
+        open_pairing(client, app)
         response = client.get("/api/setup")
         refused = client.put("/api/key", json={"key": MADE_UP_KEY})
     assert response.json()["has_key"] is True
@@ -99,6 +102,7 @@ def test_put_key_saves_a_good_key_without_showing_it_in_the_answer_or_log(
     monkeypatch.setattr(setup_routes, "check_token", lambda _token: None)
     app, store = make_setup_app(tmp_path)
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
+        open_pairing(client, app)
         response = client.put("/api/key", json={"key": f"  {MADE_UP_KEY}\n"})
         setup = client.get("/api/setup")
     assert response.status_code == HTTP_NO_CONTENT
@@ -118,6 +122,7 @@ async def _ask_while_key_is_checked(
         async with asyncio.timeout(5):
             await server.started_event.wait()
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
+            open_pairing(client, app)
             key_task = asyncio.create_task(client.put("/api/key", json={"key": MADE_UP_KEY}))
             assert await asyncio.to_thread(started.wait, 5)
             before = time.monotonic()
@@ -159,6 +164,7 @@ def test_put_key_answers_422_with_each_refused_sentence_and_never_repeats_the_ke
 ) -> None:
     app, store = make_setup_app(tmp_path)
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
+        open_pairing(client, app)
         for sentence in (KEY_REFUSED_MESSAGE, BAD_KEY_MESSAGE):
             monkeypatch.setattr(setup_routes, "check_token", lambda _token, s=sentence: s)
             response = client.put("/api/key", json={"key": MADE_UP_KEY})
@@ -185,6 +191,7 @@ def test_put_key_refuses_unusual_characters_without_a_server_error(
     app, store = make_setup_app(tmp_path)
     payload = json.dumps({"key": token})
     with TestClient(app) as client:
+        open_pairing(client, app)
         response = client.put(
             "/api/key",
             content=payload,
@@ -201,6 +208,7 @@ def test_put_key_answers_502_when_tmdb_cannot_be_reached(
     monkeypatch.setattr(setup_routes, "check_token", lambda _token: UNREACHABLE_MESSAGE)
     app, _store = make_setup_app(tmp_path)
     with TestClient(app) as client:
+        open_pairing(client, app)
         response = client.put("/api/key", json={"key": MADE_UP_KEY})
     assert response.status_code == HTTP_BAD_GATEWAY
     assert response.json()["detail"] == UNREACHABLE_MESSAGE
@@ -210,6 +218,7 @@ def test_put_key_answers_502_when_tmdb_cannot_be_reached(
 def test_setup_done_needs_a_key_and_never_goes_back(tmp_path: Path) -> None:
     app, store = make_setup_app(tmp_path)
     with TestClient(app) as client:
+        open_pairing(client, app)
         refused = client.post("/api/setup/done")
         assert refused.status_code == HTTP_CONFLICT
         assert refused.json()["detail"] == "Add your TMDB key first."
@@ -230,6 +239,7 @@ def test_setup_done_restarts_the_usual_first_minute(tmp_path: Path) -> None:
     app, store = make_setup_app(tmp_path, clock=clock, engine=engine)
     engine.set_idle([], Settings(idle=IdleSettings(kinds=())))
     with TestClient(app) as client:
+        open_pairing(client, app)
         clock.now += timedelta(minutes=10)
         assert engine.state(clock.now).content.state.value == "dark"
         store.save(MADE_UP_KEY)
@@ -253,6 +263,7 @@ def test_other_sites_are_refused_on_each_new_request(
     app, store = make_setup_app(tmp_path)
     store.save(MADE_UP_KEY)
     with TestClient(app) as client:
+        open_pairing(client, app)
         response = client.request(method, path, json=body, headers=EVIL)
         setup = client.get("/api/setup")
         done = client.get("/api/setup").json()["done"]
@@ -264,6 +275,7 @@ def test_other_sites_are_refused_on_each_new_request(
 def test_environment_key_is_not_saved_or_replaced(tmp_path: Path) -> None:
     app, store = make_setup_app(tmp_path, environment={TOKEN_ENV: MADE_UP_ENV_KEY})
     with TestClient(app) as client:
+        open_pairing(client, app)
         assert client.post("/api/setup/done").status_code == HTTP_NO_CONTENT
     assert store.token == MADE_UP_ENV_KEY
     assert not (tmp_path / ".onesheet" / "tmdb-token").exists()
@@ -273,6 +285,7 @@ def test_done_saved_in_the_database_stays_done_after_a_restart(tmp_path: Path) -
     app, store = make_setup_app(tmp_path)
     store.save(MADE_UP_KEY)
     with TestClient(app) as client:
+        open_pairing(client, app)
         assert client.post("/api/setup/done").status_code == HTTP_NO_CONTENT
     connection = open_database(tmp_path / ".onesheet" / "onesheet.db")
     try:
