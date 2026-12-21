@@ -8,7 +8,7 @@ Each milestone ends with something the friend can run or see.
 | [2: now playing](#milestone-2-now-playing) | Done |
 | [3: idle posters](#milestone-3-idle-posters) | Done |
 | [4: install](#milestone-4-install) | Code done: installer, full screen, updates, ARM tests and user guide. Version 1.0.0 is ready to publish and try. |
-| [5: security](#milestone-5-security) | Planned |
+| [5: security](#milestone-5-security) | Code done: pairing code before setup, updates behind the PIN, private folder and port 8080. Version 1.1.0 is ready to publish and try. |
 
 ## Milestone 1: probe
 

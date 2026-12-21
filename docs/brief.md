@@ -75,7 +75,7 @@ Classic has large bright areas that stay in place, so its card in the theme pick
 
 A web page served by the Pi. The display shows its QR code during setup, for the first minute after each start unless something is playing, and when a playing title is unknown. The [mockup](mockup/README.md#companion) is the visual reference.
 
-On the first start, the display shows a pairing code: a number of 6 digits, sent only to a browser on the Pi itself and made anew at each start. The companion asks for it before the five setup questions. On the first start, it then asks for five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
+On the first start, the display shows a pairing code: a number of 6 digits, sent only to a browser on the Pi itself and made anew at each start. The companion asks for it, then asks five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
 
 - search for a title and tap it to set it as playing, then pause or end it
 - change settings, each on its own page (see below)
