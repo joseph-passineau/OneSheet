@@ -18,7 +18,8 @@ from onesheet.engine import Engine
 from onesheet.titles import Candidate, Title, TitleKind
 from onesheet.token_store import TokenStore
 from onesheet.web import setup_routes
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 TODAY = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
 MADE_UP_KEY = "made-up-key-for-setup"

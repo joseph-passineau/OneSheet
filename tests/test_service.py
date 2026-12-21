@@ -27,7 +27,8 @@ from onesheet.history import History
 from onesheet.play_counter import PlayCounter
 from onesheet.runner import Runner, RunnerOptions
 from onesheet.titles import Candidate, TitleKind
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.lifespan import _purge_history_loop
 from onesheet.web.server import create_server
 

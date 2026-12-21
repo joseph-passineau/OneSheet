@@ -21,7 +21,8 @@ from onesheet.runner import Clock
 from onesheet.settings import SettingsStore, SetupSettings
 from onesheet.title_cache import TitleCache
 from onesheet.titles import Title
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 PORT = 8080
 

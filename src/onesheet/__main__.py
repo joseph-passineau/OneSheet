@@ -31,7 +31,8 @@ from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
 from onesheet.version import package_version
 from onesheet.web.address import AddressTracker, find_network_address
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.routes import companion_address
 from onesheet.web.server import (
     DEFAULT_PORT,

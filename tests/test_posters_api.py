@@ -21,7 +21,8 @@ from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 from onesheet.display_content import DisplayContent, DisplayState, Timing
 from onesheet.engine import Engine
 from onesheet.poster_keeper import PosterKeeper
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.server import create_server
 
 HTTP_OK = 200

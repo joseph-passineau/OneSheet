@@ -19,7 +19,8 @@ from onesheet.engine import Engine
 from onesheet.runner import Clock
 from onesheet.settings import SetupSettings
 from onesheet.version import package_version
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.view_builder import ViewParts, make_view_builder
 
 MADE_UP_VERSION = "9.9.9"

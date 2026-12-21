@@ -25,7 +25,8 @@ from web_helpers import FakeCatalog, fixed_clock, make_tracker, poster_url
 
 from onesheet.engine import Engine
 from onesheet.web.address import AddressTracker
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.server import DEFAULT_PORT, GRACEFUL_SHUTDOWN_SECONDS, create_server
 
 HTTP_OK = 200

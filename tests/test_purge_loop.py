@@ -22,7 +22,8 @@ from onesheet.now_playing import ManualPick
 from onesheet.play_counter import Play, PlayCounter
 from onesheet.titles import TitleKind
 from onesheet.web import lifespan as web_lifespan
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.lifespan import _purge_history_loop, _run_checked
 from onesheet.web.server import create_server
 

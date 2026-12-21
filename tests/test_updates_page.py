@@ -17,7 +17,8 @@ from web_helpers import FakeCatalog, fixed_clock, make_tracker
 from onesheet.engine import Engine
 from onesheet.update_files import UpdateLock, start_updater_service, write_result
 from onesheet.updates import UpdateResult, UpdateStatus
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204

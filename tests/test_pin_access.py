@@ -18,7 +18,8 @@ from onesheet.database import open_database
 from onesheet.engine import Engine
 from onesheet.pin import PinService, hash_pin
 from onesheet.settings import SettingsStore, SetupSettings
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 from onesheet.web.pin_routes import OPEN_API_ROUTES, PROTECTED_API_ROUTES
 
 MADE_UP_PIN = "7391"

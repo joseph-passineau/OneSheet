@@ -15,7 +15,8 @@ from onesheet.database import open_database
 from onesheet.engine import Engine
 from onesheet.settings import SettingsStore, SetupSettings
 from onesheet.token_store import TOKEN_ENV, TokenStore
-from onesheet.web.app import WebOptions, create_app
+from onesheet.web.app import create_app
+from onesheet.web.app_options import WebOptions
 
 HTTP_NO_CONTENT = 204
 HTTP_OK = 200
