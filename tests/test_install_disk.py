@@ -108,6 +108,8 @@ def test_cleanup_paths_are_not_used_by_the_scenarios_or_runner(
     for path in disk_usage.CLEANUP_PATHS:
         assert path not in scenario_text
         assert path not in run_text
+        # The scenarios build paths in pieces, such as TEST_ROOT / "repos".
+        assert f'"{Path(path).name}"' not in scenario_text, path
 
 
 def test_each_phase_reports_du_usage(
