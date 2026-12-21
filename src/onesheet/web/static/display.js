@@ -77,10 +77,19 @@ function createFact([name, value]) {
   return fact;
 }
 
+function createNoticeCode(code) {
+  const element = createElement("strong", code);
+  element.className = "notice__code";
+  return element;
+}
+
 function createNoticeLine(line) {
   const paragraph = createElement("p", line.text);
   if (line.address !== null && line.address !== undefined) {
     paragraph.append(createElement("strong", line.address));
+  }
+  if (line.code !== null && line.code !== undefined) {
+    paragraph.append(createNoticeCode(line.code));
   }
   return paragraph;
 }

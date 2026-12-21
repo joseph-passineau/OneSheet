@@ -28,6 +28,9 @@ SETUP_MESSAGE = "Scan with your phone's camera"
 SETUP_PHONE_HEADING = "Almost showtime"
 SETUP_PHONE_LINE = "Finish the setup on your phone."
 SETUP_PHONE_MESSAGE = "The show starts when you're done"
+SETUP_CODE_LINE = "Then type this number on your phone:"
+SETUP_PHONE_CODE_LINE = "If your phone asks for a number, type:"
+SETUP_OTHER_DEVICE_LINE = "The number to type is on the Raspberry Pi's own screen."
 
 
 class DisplayState(StrEnum):

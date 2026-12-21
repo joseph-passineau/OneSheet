@@ -272,6 +272,7 @@ def create_app(
         poster_store=poster_store,
         image_client=image_client,
         presence=presence,
+        pairing=pairing,
         check_key=settings.check_key,
     )
     _register_routes_and_pin(

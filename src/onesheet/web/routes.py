@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, StrictStr
 from onesheet.background import run_in_daemon
 from onesheet.engine import Engine
 from onesheet.matching import merge_same_title
+from onesheet.pairing import Pairing
 from onesheet.players import UNKNOWN_PLAYER_NAME, Player, follows_player
 from onesheet.poster_store import PosterStore, download_poster, poster_filename
 from onesheet.runner import Clock, Runner
@@ -77,6 +78,7 @@ class Context:
     poster_store: PosterStore
     image_client: httpx.Client
     presence: CompanionPresence
+    pairing: Pairing
     check_key: Callable[[str], str | None] | None = None
 
 
@@ -265,7 +267,13 @@ def register_routes(app: FastAPI, context: Context) -> None:
     """Register every page, event and API route."""
     _register_page_routes(app, context)
     register_health_route(app, context.package_version, context.runner)
-    register_event_routes(app, context.runner, context.presence)
+    register_event_routes(
+        app,
+        context.runner,
+        context.presence,
+        context.pairing,
+        context.settings.settings_store,
+    )
     _register_search_route(app, context)
     _register_pick_routes(app, context)
     _register_player_routes(app, context)

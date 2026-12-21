@@ -1,6 +1,5 @@
 /* Layout shared by every theme, at the design size of 1080 x 1920.
    Colors, lettering and the marquee's look are in the theme files. */
-
 @font-face {
   font-family: "Barlow Semi Condensed";
   font-style: normal;
@@ -8,7 +7,6 @@
   font-display: swap;
   src: url("fonts/BarlowSemiCondensed-Regular.ttf") format("truetype");
 }
-
 @font-face {
   font-family: "Barlow Semi Condensed";
   font-style: normal;
@@ -16,7 +14,6 @@
   font-display: swap;
   src: url("fonts/BarlowSemiCondensed-SemiBold.ttf") format("truetype");
 }
-
 @font-face {
   font-family: "Barlow Semi Condensed";
   font-style: normal;
@@ -24,7 +21,6 @@
   font-display: swap;
   src: url("fonts/BarlowSemiCondensed-Bold.ttf") format("truetype");
 }
-
 :root {
   --poster-width: 1000px;
   --poster-height: 1500px;
@@ -180,6 +176,12 @@ body {
 .notice__lines strong {
   display: block;
   font-size: 68px;
+}
+
+.notice__lines .notice__code {
+  font-size: 120px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
 }
 
 /* Footer */
