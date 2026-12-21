@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -16,7 +17,11 @@ from onesheet.web import setup_routes
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
 HTTP_NOT_FOUND = 404
+HTTP_UNAUTHORIZED = 401
 HTTP_UNPROCESSABLE = 422
+LOOPBACK_CLIENT = ("127.0.0.1", 50000)
+DATA_PREFIX = "data: "
+PAIRING_DIGITS = 6
 EXPECTED_PLAYERS = 3
 MADE_UP_KEY = "made-up-key"
 MADE_UP_SPACED_KEY = "  made-up banana  "
@@ -50,6 +55,28 @@ def test_setup_flag_starts_with_nothing_configured_and_three_made_up_players(
     assert setup["key_from_environment"] is False
     assert setup["players"] is None
     assert {player["name"]: player["followed"] for player in listed} == SETUP_PLAYERS
+
+
+def test_setup_flag_asks_for_the_number_like_the_real_display(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    code, _output, app = run_simulator(monkeypatch, ["--setup"])
+    with TestClient(app, client=LOOPBACK_CLIENT) as client:
+        with client.stream("GET", "/events/display") as response:
+            line = next(line for line in response.iter_lines() if line.startswith(DATA_PREFIX))
+        view = json.loads(line[len(DATA_PREFIX) :])
+        code_text = view["notice"]["lines"][-1]["code"]
+        number = code_text.replace(" ", "")
+        refused = client.get("/api/settings")
+        opened = client.post("/api/pairing/open", json={"number": number})
+        allowed = client.get("/api/settings")
+    assert code == 0
+    assert view["notice"]["heading"] == "Set up your display"
+    assert len(number) == PAIRING_DIGITS and number.isdigit()
+    assert refused.status_code == HTTP_UNAUTHORIZED
+    assert refused.json()["reason"] == "pairing"
+    assert opened.status_code == HTTP_NO_CONTENT
+    assert allowed.status_code == HTTP_OK
 
 
 def test_without_setup_flag_setup_is_already_done(monkeypatch: pytest.MonkeyPatch) -> None:
