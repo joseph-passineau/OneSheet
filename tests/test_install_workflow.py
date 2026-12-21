@@ -5,10 +5,13 @@ from __future__ import annotations
 import re
 import runpy
 from collections.abc import Callable
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
+
+from onesheet.poster_store import poster_filename
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL_FOLDER = ROOT / "tests" / "install"
@@ -19,6 +22,7 @@ IMAGE_SYSTEM = INSTALL_FOLDER / "image_system.py"
 FAKE_ORIGIN = INSTALL_FOLDER / "fake_origin.py"
 RUN = INSTALL_FOLDER / "run.py"
 SCENARIOS = INSTALL_FOLDER / "arm_scenarios.py"
+SCENARIO_CLIENT = INSTALL_FOLDER / "scenario_client.py"
 
 
 def test_the_image_version_is_written_in_one_place() -> None:
@@ -158,6 +162,36 @@ def test_the_arm_image_runs_on_a_fresh_enlarged_copy_and_only_the_xz_is_cached()
     assert "IMAGE_EXTRA_BYTES" in mount_text
     assert "extract_image(archive, work)" in run_text
     assert "enlarge_image(image)" in run_text
+
+
+def test_the_made_up_poster_is_a_png_at_an_accepted_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(INSTALL_FOLDER))
+    namespace = runpy.run_path(str(FAKE_ORIGIN))
+    details = cast(Callable[[], dict[str, Any]], namespace["_movie_details"])()
+    assert details["poster_path"] == "/poster.png"
+    assert details["images"]["posters"][0]["file_path"] == "/poster.png"
+    assert poster_filename(details["poster_path"]) == "poster.png"
+    response = cast(Callable[[str], tuple[int, bytes, str]], namespace["_tmdb_response"])
+    status, body, content_type = response("/t/p/original/poster.png")
+    assert status == HTTPStatus.OK
+    assert content_type == "image/png"
+    assert body.startswith(b"\x89PNG\r\n\x1a\n")
+    assert "poster.svg" not in FAKE_ORIGIN.read_text(encoding="utf-8")
+
+
+def test_the_arm_test_waits_for_the_poster_before_the_turned_picture() -> None:
+    scenario_text = SCENARIOS.read_text(encoding="utf-8")
+    client_text = SCENARIO_CLIENT.read_text(encoding="utf-8")
+    assert '"/posters/poster.png"' in scenario_text
+    assert "def wait_poster(" in client_text
+    assert "The poster was not downloaded" in client_text
+    assert "onesheet.log" in scenario_text
+    assert "POSTER_LOG_TAIL" in client_text
+    setup = scenario_text[scenario_text.index("def setup_requests(") :]
+    setup = setup[: setup.index("def kill_browser(")]
+    assert setup.index("wait_poster(") < setup.index('capture("02-poster-turned.png")')
 
 
 def test_a_missing_arm_picture_fails_and_the_good_update_checks_the_page_reloaded() -> None:

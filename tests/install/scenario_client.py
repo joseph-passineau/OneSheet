@@ -8,12 +8,16 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 API = "http://127.0.0.1"
 HEALTH_TIMEOUT = 180.0
 HTTP_OK = 200
 HTTP_NO_CONTENT = 204
+POSTER_TIMEOUT = 30.0
+POSTER_LOG_TAIL = 30
+POSTER_POLL_SECONDS = 0.5
 
 
 def say(text: str) -> None:
@@ -51,6 +55,28 @@ def health() -> dict[str, Any] | None:
     except (OSError, urllib.error.URLError):
         return None
     return body if status == HTTP_OK and isinstance(body, dict) else None
+
+
+def wait_poster(path: str, log_file: Path, *, timeout: float = POSTER_TIMEOUT) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(API + path, timeout=3.0) as response:
+                response.read()
+                status = response.status
+        except urllib.error.HTTPError as error:
+            status = error.code
+        except (OSError, urllib.error.URLError):
+            status = None
+        if status == HTTP_OK:
+            return
+        time.sleep(POSTER_POLL_SECONDS)
+    lines: list[str] = []
+    if log_file.exists():
+        lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()[
+            -POSTER_LOG_TAIL:
+        ]
+    raise AssertionError("The poster was not downloaded\n" + "\n".join(lines))
 
 
 def wait_health(version: str | None = None, *, timeout: float = HEALTH_TIMEOUT) -> dict[str, Any]:

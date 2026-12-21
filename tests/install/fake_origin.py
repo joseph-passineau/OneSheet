@@ -6,7 +6,9 @@ import argparse
 import json
 import logging
 import ssl
+import struct
 import sys
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -14,14 +16,79 @@ from urllib.parse import urlparse
 
 _LOGGER = logging.getLogger("onesheet.fake-origin")
 MOVIE_ID = 11
-POSTER_SVG = b"""<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1500">
-<rect width="1000" height="1500" fill="#532b66"/>
-<rect x="80" y="80" width="840" height="1340" fill="none" stroke="#f5d36a" stroke-width="12"/>
-<text x="500" y="700" text-anchor="middle" fill="#f5d36a" font-size="110">PAPER</text>
-<text x="500" y="850" text-anchor="middle" fill="#f5d36a" font-size="110">FOXES</text>
-</svg>
-"""
+POSTER_WIDTH = 1000
+POSTER_HEIGHT = 1500
+POSTER_BACKGROUND = (0x53, 0x2B, 0x66)
+POSTER_GOLD = (0xF5, 0xD3, 0x6A)
+POSTER_SCALE = 20
+POSTER_GAP = 20
+POSTER_FONT = {
+    "P": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
+    "F": ("11111", "10000", "10000", "11110", "10000", "10000", "10000"),
+    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "X": ("10001", "10001", "01010", "00100", "01010", "10001", "10001"),
+    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+}
 ResponseData = tuple[int, bytes, str]
+
+
+def _paint(rows: list[bytearray], x: int, y: int, width: int, height: int) -> None:
+    span = bytes(POSTER_GOLD) * width
+    for row_index in range(y, y + height):
+        rows[row_index][x * 3 : (x + width) * 3] = span
+
+
+def _paint_text(rows: list[bytearray], text: str, top: int) -> None:
+    char_width = 5 * POSTER_SCALE
+    line_width = len(text) * char_width + (len(text) - 1) * POSTER_GAP
+    x = (POSTER_WIDTH - line_width) // 2
+    for char in text:
+        for row_index, bits in enumerate(POSTER_FONT[char]):
+            for column_index, bit in enumerate(bits):
+                if bit == "1":
+                    _paint(
+                        rows,
+                        x + column_index * POSTER_SCALE,
+                        top + row_index * POSTER_SCALE,
+                        POSTER_SCALE,
+                        POSTER_SCALE,
+                    )
+        x += char_width + POSTER_GAP
+
+
+def _png_chunk(kind: bytes, payload: bytes) -> bytes:
+    return (
+        struct.pack(">I", len(payload))
+        + kind
+        + payload
+        + struct.pack(">I", zlib.crc32(kind + payload))
+    )
+
+
+def _make_poster_png() -> bytes:
+    background = bytes(POSTER_BACKGROUND) * POSTER_WIDTH
+    rows = [bytearray(background) for _ in range(POSTER_HEIGHT)]
+    border = 12
+    _paint(rows, 80, 80, 840, border)
+    _paint(rows, 80, 1408, 840, border)
+    _paint(rows, 80, 80, border, 1340)
+    _paint(rows, 908, 80, border, 1340)
+    _paint_text(rows, "PAPER", 580)
+    _paint_text(rows, "FOXES", 760)
+    raw = b"".join(b"\x00" + bytes(row) for row in rows)
+    header = struct.pack(">IIBBBBB", POSTER_WIDTH, POSTER_HEIGHT, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", header)
+        + _png_chunk(b"IDAT", zlib.compress(raw))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+POSTER_PNG = _make_poster_png()
 
 
 class Origin:
@@ -57,11 +124,11 @@ def _movie_details() -> dict[str, Any]:
         "overview": "A made-up film for the installer test.",
         "release_date": "2025-05-01",
         "runtime": 95,
-        "poster_path": "/poster.svg",
+        "poster_path": "/poster.png",
         "images": {
             "posters": [
                 {
-                    "file_path": "/poster.svg",
+                    "file_path": "/poster.png",
                     "iso_639_1": None,
                     "vote_average": 9.0,
                     "width": 1000,
@@ -128,7 +195,7 @@ def _tmdb_response(path: str) -> ResponseData | None:
     if path.startswith(("/3/discover/", "/3/search/")):
         return _json_response({"results": []})
     if path.startswith("/t/p/"):
-        return 200, POSTER_SVG, "image/svg+xml"
+        return 200, POSTER_PNG, "image/png"
     return None
 
 

@@ -20,6 +20,7 @@ from scenario_client import (
     run,
     say,
     wait_health,
+    wait_poster,
     wait_quiet,
 )
 
@@ -27,7 +28,6 @@ TEST_ROOT = Path("/opt/onesheet-test")
 INFO = json.loads((TEST_ROOT / "info.json").read_text(encoding="utf-8"))
 STATE = TEST_ROOT / "state.json"
 LATEST = TEST_ROOT / "latest"
-PICTURES = TEST_ROOT / "pictures"
 HOME = Path("/home/pi")
 PREFIX = "/home/pi/.local/share/onesheet"
 UPDATE_TIMEOUT = 360.0
@@ -36,8 +36,8 @@ POSTER_ID = 11
 
 
 def capture(name: str) -> None:
-    PICTURES.mkdir(parents=True, exist_ok=True)
-    target = PICTURES / name
+    target = TEST_ROOT / "pictures" / name
+    target.parent.mkdir(parents=True, exist_ok=True)
     result = run(["grim", str(target)], timeout=30.0)
     if result.returncode != 0 or not target.is_file():
         raise AssertionError(f"picture {name} could not be taken: {result.stderr.strip()}")
@@ -162,6 +162,7 @@ def setup_requests() -> None:
     for method, path, body in calls:
         status, answer = api(method, path, body)
         assert status == HTTP_NO_CONTENT, (method, path, status, answer)
+    wait_poster("/posters/poster.png", HOME / ".onesheet" / "logs" / "onesheet.log")
     wait_quiet()
     capture("02-poster-turned.png")
 
