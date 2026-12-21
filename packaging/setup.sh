@@ -19,6 +19,7 @@ RESTART_NEEDED=0
 
 exec 3>&1
 mkdir -p "$LOG_DIR"
+chmod 700 "$HOME/.onesheet"
 exec >>"$LOG_FILE" 2>&1
 
 say() {

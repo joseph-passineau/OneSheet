@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import stat
 from contextlib import suppress
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+import pytest
 from engine_helpers import T0
 from runner_helpers import FakeClock, preloaded_film_engine
 
@@ -27,6 +30,8 @@ from onesheet.simulator.catalog import SimulatorCatalog
 
 SECRET = "secret-token-value"
 EXPECTED_LOG_FILES = 10
+PRIVATE_MODE = 0o700
+OLD_MODE = 0o755
 
 
 def _onesheet_handler() -> RotatingFileHandler:
@@ -36,6 +41,56 @@ def _onesheet_handler() -> RotatingFileHandler:
             assert isinstance(handler, RotatingFileHandler)
             return handler
     raise AssertionError("no log handler configured")
+
+
+def _record_chmod(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, int]]:
+    requested: list[tuple[Path, int]] = []
+    original = Path.chmod
+
+    def record(path: Path, mode: int, *, follow_symlinks: bool = True) -> None:
+        requested.append((path, mode))
+        original(path, mode, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "chmod", record)
+    return requested
+
+
+def _assert_private(folder: Path) -> None:
+    if os.name != "nt":
+        assert stat.S_IMODE(folder.stat().st_mode) == PRIVATE_MODE
+
+
+def test_a_new_onesheet_folder_is_private(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    requested = _record_chmod(monkeypatch)
+    configure_logging(tmp_path, SECRET)
+    folder = tmp_path / ".onesheet"
+    assert (folder, PRIVATE_MODE) in requested
+    _assert_private(folder)
+
+
+def test_an_existing_open_onesheet_folder_is_made_private(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / ".onesheet"
+    folder.mkdir()
+    folder.chmod(OLD_MODE)
+    requested = _record_chmod(monkeypatch)
+    configure_logging(tmp_path, SECRET)
+    assert (folder, PRIVATE_MODE) in requested
+    _assert_private(folder)
+
+
+def test_failing_to_make_the_folder_private_warns_and_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(_path: Path, _mode: int, *, follow_symlinks: bool = True) -> None:
+        del follow_symlinks
+        raise PermissionError("made-up permission failure")
+
+    monkeypatch.setattr(Path, "chmod", refuse)
+    path = configure_logging(tmp_path, SECRET)
+    assert path.is_file()
+    assert "Could not make the OneSheet folder private" in path.read_text(encoding="utf-8")
 
 
 def test_live_logs_go_to_home_folder_not_the_project(tmp_path: Path) -> None:

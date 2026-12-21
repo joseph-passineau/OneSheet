@@ -7,6 +7,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 ONESHEET_FOLDER = Path(".onesheet")
+ONESHEET_FOLDER_MODE = 0o700
 LOG_FOLDER = ONESHEET_FOLDER / "logs"
 LOG_FILE_NAME = "onesheet.log"
 MAX_LOG_BYTES = 5 * 1024 * 1024
@@ -28,6 +29,8 @@ LIBRARY_LOGGERS = (
     "socket",
 )
 HANDLER_MARK = "_onesheet_log_handler"
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class SecretHider:
@@ -82,6 +85,13 @@ def logs_folder(home: Path | None = None) -> Path:
     return root / LOG_FOLDER
 
 
+def _restrict_onesheet_folder(folder: Path) -> None:
+    try:
+        folder.chmod(ONESHEET_FOLDER_MODE)
+    except OSError as error:
+        _LOGGER.warning("Could not make the OneSheet folder private: %s", error)
+
+
 def configure_logging(
     home: Path | None = None,
     token: str | None = None,
@@ -109,4 +119,5 @@ def configure_logging(
     root.setLevel(logging.DEBUG)
     for name in LIBRARY_LOGGERS:
         logging.getLogger(name).setLevel(logging.INFO)
+    _restrict_onesheet_folder(folder.parent)
     return path
