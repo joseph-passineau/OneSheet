@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from setup_api_helpers import open_pairing
 from simulator_helpers import run_simulator
 
 from onesheet.tmdb import BAD_KEY_MESSAGE
@@ -41,6 +42,7 @@ def test_setup_flag_starts_with_nothing_configured_and_three_made_up_players(
     assert {player.name for player in players} == set(SETUP_PLAYERS)
     assert any(player.cast_type == "audio" for player in players)
     with TestClient(app) as client:
+        open_pairing(client, app)
         setup = client.get("/api/setup").json()
         listed = client.get("/api/players").json()
     assert setup["done"] is False
@@ -67,6 +69,7 @@ def test_made_up_keys_are_accepted_without_network_and_other_keys_are_refused(
 
     monkeypatch.setattr(setup_routes, "check_token", refuse_to_ask)
     with caplog.at_level(logging.DEBUG), TestClient(app) as client:
+        open_pairing(client, app)
         refused = client.put("/api/key", json={"key": "real-looking-key"})
         bare = client.put("/api/key", json={"key": "made-up"})
         accepted = client.put("/api/key", json={"key": f"  {MADE_UP_KEY}\n"})
@@ -105,6 +108,7 @@ def test_simulator_never_reads_or_writes_the_token_file(
     assert code == 0
     assert app.state.token_store.token is None
     with TestClient(app) as client:
+        open_pairing(client, app)
         assert client.get("/api/setup").json()["has_key"] is False
         saved = client.put("/api/key", json={"key": "made-up-in-memory"})
     assert saved.status_code == HTTP_NO_CONTENT
@@ -116,6 +120,7 @@ def test_simulator_never_reads_or_writes_the_token_file(
     assert second_code == 0
     assert second_app.state.token_store.token is None
     with TestClient(second_app) as client:
+        open_pairing(client, second_app)
         assert client.get("/api/setup").json()["has_key"] is False
         second_saved = client.put("/api/key", json={"key": "made-up-again"})
     assert second_saved.status_code == HTTP_NO_CONTENT

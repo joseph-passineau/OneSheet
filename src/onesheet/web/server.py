@@ -76,6 +76,7 @@ def create_server(app: FastAPI, host: str, port: int) -> Server:
         host=host,
         port=port,
         access_log=False,
+        proxy_headers=False,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         log_config=None,
     )

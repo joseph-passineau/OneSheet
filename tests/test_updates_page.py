@@ -12,6 +12,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from web_app_helpers import mark_setup_done
 from web_helpers import FakeCatalog, fixed_clock, make_tracker
 
 from onesheet.engine import Engine
@@ -102,6 +103,7 @@ def _make_app(
             start_update=chosen.start_update or (lambda: started.append(True)),
         ),
     )
+    mark_setup_done(app)
     return app, requested, started
 
 

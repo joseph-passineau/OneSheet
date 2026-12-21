@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from idle_helpers import make_title
+from setup_api_helpers import open_pairing
 from web_helpers import make_tracker
 
 from onesheet.display_content import Timing
@@ -93,6 +94,7 @@ def test_five_steps_from_an_empty_folder_reach_the_first_idle_poster(
     )
     app, engine, poster_folder = _flow_app(tmp_path, _FlowCatalog(title))
     with TestClient(app) as client:
+        open_pairing(client, app)
         assert client.get("/api/setup").json()["done"] is False
 
         screen = client.put("/api/settings/screen", json={"rotation": "right"})

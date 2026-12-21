@@ -16,15 +16,17 @@ from web_helpers import FakeCatalog
 from onesheet import __main__ as live
 from onesheet.database import open_database
 from onesheet.engine import Engine
+from onesheet.pairing import PAIRING_REQUIRED_MESSAGE
 from onesheet.pin import PinService, hash_pin
 from onesheet.settings import SettingsStore
 from onesheet.web.app import create_app
 from onesheet.web.app_options import WebOptions
-from onesheet.web.pin_routes import OPEN_API_ROUTES, PROTECTED_API_ROUTES
+from onesheet.web.pin_routes import COOKIE_NAME, OPEN_API_ROUTES, PROTECTED_API_ROUTES
 
 MADE_UP_PIN = "7391"
 HTTP_NO_CONTENT = 204
 HTTP_UNAUTHORIZED = 401
+HTTP_FORBIDDEN = 403
 HTTP_OK = 200
 
 
@@ -89,6 +91,7 @@ def test_every_open_route_and_the_pages_stay_open_with_a_pin(tmp_path: Path) -> 
             ("POST", "/api/pick/resume"),
             ("POST", "/api/pick/end"),
             ("POST", "/api/light-up"),
+            ("POST", "/api/pairing/open"),
         ]
         for method, path in calls:
             response = client.request(method, path)
@@ -99,7 +102,7 @@ def test_every_open_route_and_the_pages_stay_open_with_a_pin(tmp_path: Path) -> 
         )
 
 
-def test_during_setup_there_is_no_pin_even_if_one_is_saved(tmp_path: Path) -> None:
+def test_during_setup_a_saved_pin_opens_nothing_and_the_number_does(tmp_path: Path) -> None:
     folder = tmp_path / ".onesheet"
     connection = open_database(folder / "onesheet.db")
     try:
@@ -114,7 +117,19 @@ def test_during_setup_there_is_no_pin_even_if_one_is_saved(tmp_path: Path) -> No
     )
     with TestClient(app) as client:
         client.cookies.clear()
+        pin_open = client.post("/api/pin/open", json={"pin": MADE_UP_PIN})
+        refused = client.get("/api/settings")
+        client.cookies.clear()
+        opened = client.post("/api/pairing/open", json={"number": app.state.pairing.number})
         response = client.get("/api/settings")
+    assert pin_open.status_code == HTTP_FORBIDDEN
+    assert pin_open.cookies.get(COOKIE_NAME) is None
+    assert refused.status_code == HTTP_UNAUTHORIZED
+    assert refused.json() == {
+        "detail": PAIRING_REQUIRED_MESSAGE,
+        "reason": "pairing",
+    }
+    assert opened.status_code == HTTP_NO_CONTENT
     assert response.status_code == HTTP_OK
 
 

@@ -216,7 +216,7 @@ def test_without_a_session_a_protected_request_answers_401_without_the_pin(
         client.cookies.clear()
         response = client.get("/api/settings")
     assert response.status_code == HTTP_UNAUTHORIZED
-    assert response.json()["detail"] == PIN_REQUIRED_MESSAGE
+    assert response.json() == {"detail": PIN_REQUIRED_MESSAGE, "reason": "pin"}
     assert MADE_UP_PIN not in response.text
     assert MADE_UP_PIN not in caplog.text
 

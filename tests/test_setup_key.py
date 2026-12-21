@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from setup_api_helpers import MADE_UP_KEY, make_setup_app
+from setup_api_helpers import MADE_UP_KEY, make_setup_app, open_pairing
 
 from onesheet.log_files import configure_logging
 from onesheet.tmdb import BAD_KEY_MESSAGE, check_token
@@ -41,6 +41,7 @@ def test_a_short_refused_key_does_not_hide_its_letters_from_later_logs(
     path = configure_logging(tmp_path, None)
     try:
         with TestClient(app) as client:
+            open_pairing(client, app)
             short = client.put("/api/key", json={"key": "e"})
             refused = client.put("/api/key", json={"key": DAMAGED_KEY})
         logging.getLogger("onesheet.test").info(MESSAGE)
@@ -75,6 +76,7 @@ def test_only_a_well_formed_key_is_hidden_before_checking(
     monkeypatch.setattr(setup_routes, "hide_from_logs", remember)
     monkeypatch.setattr(setup_routes, "check_token", check)
     with TestClient(app) as client:
+        open_pairing(client, app)
         short = client.put("/api/key", json={"key": "e"})
         code = client.put("/api/key", json={"key": SHORT_CODE})
         accepted = client.put("/api/key", json={"key": f"  {MADE_UP_KEY}\n"})

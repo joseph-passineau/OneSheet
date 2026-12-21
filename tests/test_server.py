@@ -156,7 +156,7 @@ def test_real_server_stops_fast_while_a_lookup_is_blocked() -> None:
 
 
 def test_server_turns_off_access_log_and_uses_a_two_second_grace() -> None:
-    async def scenario() -> tuple[bool, int | None]:
+    async def scenario() -> tuple[bool, int | None, bool]:
         app = create_app(
             Engine(),
             FakeCatalog(),
@@ -165,11 +165,16 @@ def test_server_turns_off_access_log_and_uses_a_two_second_grace() -> None:
             WebOptions(port=PORT, address_tracker=make_tracker()[0]),
         )
         server = create_server(app, "127.0.0.1", PORT)
-        return server.config.access_log, server.config.timeout_graceful_shutdown
+        return (
+            server.config.access_log,
+            server.config.timeout_graceful_shutdown,
+            server.config.proxy_headers,
+        )
 
-    access_log, timeout = asyncio.run(scenario())
+    access_log, timeout, proxy_headers = asyncio.run(scenario())
     assert access_log is False
     assert timeout == GRACEFUL_SHUTDOWN_SECONDS
+    assert proxy_headers is False
     assert DEFAULT_PORT == EXPECTED_DEFAULT_PORT
 
 

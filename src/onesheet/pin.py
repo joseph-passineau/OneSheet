@@ -80,10 +80,15 @@ def verify_pin(pin: str, saved: PinSettings) -> bool:
 class PinService:
     """Verify, set and remove the PIN, with sessions and attempts in memory."""
 
-    def __init__(self, settings_store: SettingsStore, clock: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        settings_store: SettingsStore,
+        clock: Callable[[], datetime],
+        sessions: Sessions | None = None,
+    ) -> None:
         self._settings_store = settings_store
         self._clock = clock
-        self._sessions = Sessions()
+        self._sessions = Sessions() if sessions is None else sessions
         self._tries = TryLimit()
 
     def now(self) -> datetime:

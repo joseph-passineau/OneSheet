@@ -17,11 +17,13 @@ from onesheet.engine import Engine
 from onesheet.history import History
 from onesheet.idle_updater import IdleCatalog, IdleConfig, IdleUpdater
 from onesheet.live_catalog import LiveCatalog
+from onesheet.pairing import Pairing
 from onesheet.pin import PinService
 from onesheet.play_counter import PlayCounter
 from onesheet.poster_keeper import PosterKeeper, PosterKeeperConfig
 from onesheet.poster_store import PosterStore
 from onesheet.runner import Clock, Runner, RunnerOptions
+from onesheet.sessions import Sessions
 from onesheet.settings import SettingsStore
 from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
@@ -33,6 +35,7 @@ from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnos
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
 from onesheet.web.origin import register_web_middleware
+from onesheet.web.pairing_routes import register_pairing_routes
 from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
     TEMPLATES_FOLDER,
@@ -85,16 +88,30 @@ def _set_state(app: FastAPI, values: dict[str, Any]) -> None:
         setattr(app.state, name, value)
 
 
+def _make_services(
+    clock: Clock,
+    settings_store: SettingsStore,
+) -> tuple[CompanionPresence, PinService, Pairing]:
+    sessions = Sessions()
+    return (
+        CompanionPresence(clock),
+        PinService(settings_store, clock, sessions),
+        Pairing(sessions, clock),
+    )
+
+
 def _register_routes_and_pin(
     app: FastAPI,
     context: Context,
     pin: PinService,
-    settings_store: SettingsStore,
+    pairing: Pairing,
     update_context: UpdateRoutesContext,
 ) -> None:
+    settings_store = context.settings.settings_store
     register_routes(app, context)
     register_update_routes(app, update_context)
-    register_pin_routes(app, pin, settings_store)
+    register_pin_routes(app, pin, pairing, settings_store)
+    register_pairing_routes(app, pairing, settings_store)
     register_diagnostics_routes(app, context)
 
 
@@ -142,7 +159,7 @@ def create_app(
     )
     if isinstance(catalog, LiveCatalog) and settings.token_store is not None:
         catalog.use(settings.token_store.token, language)
-    presence, pin_service = CompanionPresence(clock), PinService(settings_store, clock)
+    presence, pin_service, pairing = _make_services(clock, settings_store)
     play_counter = PlayCounter(settings.timing)
     poster_store, image_client, owns_image_client, display_poster_url = _make_poster_store(settings)
     idle = IdleService(engine, history, settings_store, clock)
@@ -261,7 +278,7 @@ def create_app(
         app,
         context,
         pin_service,
-        settings_store,
+        pairing,
         _update_routes_context(settings, app_version),
     )
     return app
