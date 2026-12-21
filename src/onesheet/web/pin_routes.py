@@ -26,8 +26,6 @@ OPEN_API_ROUTES = frozenset(
     {
         "GET /api/health",
         "GET /api/updates",
-        "POST /api/updates/check",
-        "POST /api/updates/install",
         "POST /api/pin/open",
         "GET /api/search",
         "POST /api/pick",
@@ -42,6 +40,8 @@ PROTECTED_API_ROUTES = frozenset(
         "GET /api/setup",
         "PUT /api/key",
         "POST /api/setup/done",
+        "POST /api/updates/check",
+        "POST /api/updates/install",
         "PUT /api/pin",
         "GET /api/settings",
         "PUT /api/settings/idle",

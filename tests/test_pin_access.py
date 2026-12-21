@@ -10,14 +10,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from web_app_helpers import make_service_app
+from web_app_helpers import make_service_app, setup_done_database
 from web_helpers import FakeCatalog
 
 from onesheet import __main__ as live
 from onesheet.database import open_database
 from onesheet.engine import Engine
 from onesheet.pin import PinService, hash_pin
-from onesheet.settings import SettingsStore, SetupSettings
+from onesheet.settings import SettingsStore
 from onesheet.web.app import create_app
 from onesheet.web.app_options import WebOptions
 from onesheet.web.pin_routes import OPEN_API_ROUTES, PROTECTED_API_ROUTES
@@ -43,17 +43,12 @@ def _fixed_clock() -> datetime:
 
 
 def _live_folder_app(tmp_path: Path) -> FastAPI:
-    folder = tmp_path / ".onesheet"
-    connection = open_database(folder / "onesheet.db")
-    try:
-        SettingsStore(connection).save_setup(SetupSettings(done=True))
-    finally:
-        connection.close()
+    database_path = setup_done_database(tmp_path / ".onesheet")
     return create_app(
         Engine(),
         FakeCatalog(),
         _fixed_clock,
-        options=WebOptions(port=8080, database_path=folder / "onesheet.db"),
+        options=WebOptions(port=8080, database_path=database_path),
     )
 
 

@@ -33,6 +33,17 @@ def mark_setup_done(app: FastAPI) -> None:
     app.state.idle_service.apply(app.state.updater.current_lists())
 
 
+def setup_done_database(folder: Path) -> Path:
+    """Create a database in a folder with the first setup done and return its path."""
+    path = folder / "onesheet.db"
+    connection = open_database(path)
+    try:
+        SettingsStore(connection).save_setup(SetupSettings(done=True))
+    finally:
+        connection.close()
+    return path
+
+
 def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
