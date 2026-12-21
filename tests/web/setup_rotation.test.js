@@ -102,3 +102,34 @@ test("another rotation error after tapping upright stays on the step and can be 
   assert.deepEqual(shown, ["setup-key"]);
   assert.deepEqual(JSON.parse(storage.getItem(PROGRESS_KEY)), ["screen"]);
 });
+
+test("after a refused rotation and the new number, one tap goes on", async () => {
+  const dom = setupDom();
+  let refused = true;
+  const fetch = async (url) => {
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/settings/screen" && refused) {
+      return { ok: false, status: 401, json: async () => ({ reason: "pairing" }) };
+    }
+    return jsonResponse({});
+  };
+  const { controller, shown } = makeController(dom, fetch, { storage: fakeStorage() });
+  await controller.load();
+  controller.begin();
+  controller.onShown("screen");
+  setUnauthorizedHandler(() => controller.requirePairing());
+  choose(dom.rotation, "right");
+  await flush();
+  await flush();
+  setUnauthorizedHandler(null);
+  assert.deepEqual(shown, ["setup-pair"]);
+
+  refused = false;
+  const resumed = await controller.resumeAfterPairing();
+  controller.begin();
+  controller.onShown(resumed.step);
+  dom.screenNext.fire("click");
+  await flush();
+  await flush();
+  assert.deepEqual(shown, ["setup-pair", "setup-key"]);
+});

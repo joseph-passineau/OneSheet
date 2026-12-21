@@ -202,32 +202,25 @@ test("the number screen stops the player list refresh", async () => {
   assert.equal(activeBefore.at(-1).active, false);
 });
 
-test("typing the number again does not bind a button twice", async () => {
+test("typing the number again does not bind the rotation twice", async () => {
   const dom = setupDom();
-  const storage = fakeStorage({ [PROGRESS_KEY]: JSON.stringify(["screen"]) });
-  const keyPuts = [];
-  const fetch = async (url, options = {}) => {
+  let rotationSaves = 0;
+  const fetch = async (url) => {
     if (url === "/api/setup") return jsonResponse(setupData());
-    if (url === "/api/key" && options.method === "PUT") {
-      keyPuts.push(options.body);
-      return jsonResponse({});
-    }
+    if (url === "/api/settings/screen") rotationSaves += 1;
     return jsonResponse({});
   };
-  const { controller } = makeController(dom, fetch, { storage });
+  const { controller } = makeController(dom, fetch);
   await controller.load();
-  controller.onShown("key");
   controller.begin();
+  controller.onShown("screen");
   controller.requirePairing();
   const resumed = await controller.resumeAfterPairing();
-  assert.deepEqual(resumed, { done: false, step: "key" });
   controller.begin();
-  controller.onShown("key");
-  dom.keyInput.value = "made-up-key";
-  dom.keyButton.fire("click");
+  controller.onShown(resumed.step);
+  choose(dom.rotation, "right");
   await flush();
-  await flush();
-  assert.equal(keyPuts.length, 1);
+  assert.equal(rotationSaves, 1);
 });
 
 test("a pairing 401 from the poll does not end setup and shows the number screen", async () => {

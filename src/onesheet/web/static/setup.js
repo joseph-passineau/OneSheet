@@ -76,6 +76,7 @@ async function resumeAfterPairing(ctx) {
   const preferred = ctx.controller.returnStep;
   const result = await loadSetup(ctx);
   if (result.done || result.pairing) return result;
+  ctx.controller.screenSave = null; // The page now shows the rotation the service has.
   const steps = ctx.controller.orderedSteps();
   const step = preferred !== null && steps.includes(preferred) ? preferred : result.step;
   ctx.controller.returnStep = null;
