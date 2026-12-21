@@ -22,7 +22,7 @@ The shell scripts in `site/` and `packaging/` are checked by `shellcheck`, as pa
 
 ### The user guide
 
-The guide is Markdown in `site/`, made by GitHub's `jekyll-build-pages` action and published on GitHub Pages at `https://joseph-passineau.github.io/OneSheet/`. `site/install.sh` is served from the same site. Pictures come from the mockup and simulator, with made-up titles only; the live demo is `docs/mockup/` copied into the site when it is built. `tools/check_pages.py` checks the guide's links, page titles, picture descriptions, pictures and the install command. A pull request builds the site without publishing it; a push to `main` publishes it.
+The guide is Markdown in `site/`, made by GitHub's `jekyll-build-pages` action and published on GitHub Pages at `https://joseph-passineau.github.io/OneSheet/`. `site/install.sh` is served from the same site. Pictures come from the mockup and simulator, with made-up titles only; `docs/mockup/` is copied into the site when it is built. `tools/check_pages.py` checks the guide's links, page titles, picture descriptions, pictures and the install command. A pull request builds the site without publishing it; a push to `main` publishes it.
 
 ## Python
 

@@ -12,7 +12,6 @@ description: OneSheet turns a Raspberry Pi and a portrait screen into a cinema p
     <p class="hero__lede">OneSheet turns a Raspberry Pi and a portrait screen into a cinema-style poster case. It lights up the poster of what's playing on your TV, Chromecast or Cast player. It also keeps the wall alive with posters when nothing is on.</p>
     <div class="hero__actions">
       <a class="button button--primary" href="install.html">Install it <svg class="button__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
-      <a class="button" href="#live-demo">Try the live demo</a>
     </div>
     <ul class="hero__highlights">
       <li>Follows Cast players</li>
@@ -102,22 +101,6 @@ description: OneSheet turns a Raspberry Pi and a portrait screen into a cinema p
       </div>
     </article>
   </div>
-</section>
-
-<section class="section" id="live-demo">
-  <div class="section__head section__head--center">
-    <p class="kicker">Try before you install</p>
-    <h2 class="section__title">Meet the live demo.</h2>
-    <p class="section__lede">A working mockup with made-up titles. Change the poster, preview every state and open the companion. No Raspberry Pi needed.</p>
-  </div>
-  <div class="demo-shell">
-    <div class="demo-shell__bar">
-      <span class="demo-shell__dots" aria-hidden="true"><span></span><span></span><span></span></span>
-      <p class="demo-shell__label">Live demo · made-up titles only</p>
-    </div>
-    <iframe class="demo-frame" src="demo/index.html?guide" title="Live OneSheet demo" loading="lazy"></iframe>
-  </div>
-  <p class="demo-caption">Uses made-up titles only. Open the demo on a larger screen for the best view.</p>
 </section>
 
 <section class="section" id="get-started">

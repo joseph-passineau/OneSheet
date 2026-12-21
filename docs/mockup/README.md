@@ -7,7 +7,7 @@ The reference for how OneSheet looks. Open a page in a browser; no server or ins
 
 # Display
 
-Add a scenario name to the address to open it directly, such as `index.html#paused`. The names are the keys in `scenarios.js`. Add `?theme=classic` before it for the classic theme, as in `index.html?theme=classic#paused`. Add `?guide` to hide the classic theme choice and its note, as the user guide's live demo does.
+Add a scenario name to the address to open it directly, such as `index.html#paused`. The names are the keys in `scenarios.js`. Add `?theme=classic` before it for the classic theme, as in `index.html?theme=classic#paused`. Add `?guide` to hide the classic theme choice and its note.
 
 ## Guide screenshots
 

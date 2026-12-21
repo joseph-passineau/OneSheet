@@ -67,7 +67,13 @@ def test_the_site_pages_and_titles_exist() -> None:
     assert (SITE / "install.sh").is_file()
     assert "Install it" in (SITE / "index.md").read_text(encoding="utf-8")
     assert "Netflix" in (SITE / "every-day.md").read_text(encoding="utf-8")
-    assert "live demo" in (SITE / "index.md").read_text(encoding="utf-8").lower()
+
+
+def test_the_home_page_does_not_show_the_live_demo() -> None:
+    index = (SITE / "index.md").read_text(encoding="utf-8")
+    assert "Meet the live demo." not in index
+    assert "demo/index.html" not in index
+    assert 'href="#live-demo"' not in index
 
 
 def test_the_guide_needs_the_right_boards_and_explains_the_desktop_command() -> None:
@@ -80,9 +86,7 @@ def test_the_guide_needs_the_right_boards_and_explains_the_desktop_command() -> 
     assert "~/.local/share/onesheet/current/onesheet-kiosk --exit" in wrong
 
 
-def test_the_guide_demo_hides_the_classic_theme_choice() -> None:
-    index = (SITE / "index.md").read_text(encoding="utf-8")
-    assert 'src="demo/index.html?guide"' in index
+def test_the_mockup_can_hide_the_classic_theme_choice() -> None:
     mockup = (ROOT / "docs" / "mockup" / "mockup.js").read_text(encoding="utf-8")
     assert 'options.has("guide")' in mockup
     assert 'option[value="classic"]' in mockup

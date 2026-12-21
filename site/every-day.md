@@ -16,7 +16,7 @@ Some apps, such as Netflix, may not tell the player the title, so picking it you
 
 ## Pick a title by hand
 
-1. Open the companion on your phone. If you closed it, scan the code or open the address from the display. On the Pi's own screen, open `http://127.0.0.1` or the address shown at the bottom of the display.
+1. Open the companion on your phone. If you closed it, scan the code on the display, or type the address shown at the bottom of the display into your phone's browser.
 2. On the **Display** tab, tap **Pick a title**.
 3. Type the name of a film or TV show, then tap it in the list.
 
