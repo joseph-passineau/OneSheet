@@ -1,6 +1,7 @@
 /* Mockup only: shows one screen at a time. The links between screens are in the HTML. */
 
 const SCREENS = [
+  { id: "setup-pair", label: "Setup: type the number", section: "setup-pair" },
   { id: "setup-screen", label: "Setup 1: turn the image", section: "setup-screen" },
   { id: "setup-key", label: "Setup 2: TMDB key", section: "setup-key" },
   { id: "setup-language", label: "Setup 3: language", section: "setup-language" },

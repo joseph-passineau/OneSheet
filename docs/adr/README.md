@@ -19,3 +19,5 @@ One file per decision that would be costly to reverse. Copy the shape of an exis
 | [0013](0013-rotation-in-the-page.md) | Turn the image in the page | Accepted |
 | [0014](0014-install-layout.md) | One command installs a ready-made release | Accepted |
 | [0015](0015-updates.md) | Updates started by hand that undo themselves | Accepted |
+| [0016](0016-pairing-code.md) | A number on the display before the first setup | Accepted |
+| [0017](0017-port-8080.md) | Port 8080 instead of port 80 | Accepted |

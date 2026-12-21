@@ -47,7 +47,7 @@ const SCENARIOS = {
     poster: { file: "paper-foxes.svg", title: "Paper Foxes" },
     ask: {
       question: "What are you watching?",
-      detail: "Netflix is playing. Scan to show its poster, or open 192.0.2.10",
+      detail: "Netflix is playing. Scan to show its poster, or open 192.0.2.10:8080",
     },
   },
   "unknown-title-no-posters": {
@@ -58,7 +58,7 @@ const SCENARIOS = {
       heading: "What are you watching?",
       showQr: true,
       lines: [
-        { text: "Netflix is playing, but we can't tell what. Scan to pick the title, or open", address: "192.0.2.10" },
+        { text: "Netflix is playing, but we can't tell what. Scan to pick the title, or open", address: "192.0.2.10:8080" },
       ],
     },
     message: "Scan to show the poster",
@@ -108,7 +108,8 @@ const SCENARIOS = {
       heading: "Set up your display",
       showQr: true,
       lines: [
-        { text: "Use a phone on the same Wi-Fi network, or open", address: "192.0.2.10" },
+        { text: "Use a phone on the same Wi-Fi network, or open", address: "192.0.2.10:8080" },
+        { text: "Then type this number on your phone:", code: "482 915" },
       ],
     },
     message: "Scan with your phone's camera",
@@ -120,9 +121,26 @@ const SCENARIOS = {
     notice: {
       heading: "Almost showtime",
       showQr: false,
-      lines: [{ text: "Finish the setup on your phone." }],
+      lines: [
+        { text: "Finish the setup on your phone." },
+        { text: "If your phone asks for a number, type:", code: "482 915" },
+      ],
     },
     message: "The show starts when you're done",
+  },
+  "setup-other-device": {
+    label: "Setup: display opened on another device",
+    state: "notice",
+    marquee: "Welcome",
+    notice: {
+      heading: "Set up your display",
+      showQr: true,
+      lines: [
+        { text: "Use a phone on the same Wi-Fi network, or open", address: "192.0.2.10:8080" },
+        { text: "The number to type is on the Raspberry Pi's own screen." },
+      ],
+    },
+    message: "Scan with your phone's camera",
   },
   "setup-no-network": {
     label: "Setup: no network",
@@ -145,7 +163,7 @@ const SCENARIOS = {
     notice: {
       heading: "What are you watching?",
       showQr: true,
-      lines: [{ text: "Pick a title or change settings from your phone. Scan, or open", address: "192.0.2.10" }],
+      lines: [{ text: "Pick a title or change settings from your phone. Scan, or open", address: "192.0.2.10:8080" }],
     },
     message: "The posters will be right back",
   },
