@@ -3,29 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page.title }} - OneSheet</title>
+  {% if page.title == "OneSheet" %}
+  <title>OneSheet · Your wall, now showing</title>
+  {% else %}
+  <title>{{ page.title }} · OneSheet</title>
+  {% endif %}
+  {% if page.description %}<meta name="description" content="{{ page.description }}">{% endif %}
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" type="image/svg+xml" href="{{ 'assets/images/logo.svg' | relative_url }}">
   <link rel="stylesheet" href="{{ 'assets/site.css' | relative_url }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="site-name" href="{{ '/' | relative_url }}">OneSheet</a>
-    <nav class="site-nav" aria-label="Guide pages">
-      <a href="{{ '/what-you-need.html' | relative_url }}">What you need</a>
-      <a href="{{ '/install.html' | relative_url }}">Install</a>
-      <a href="{{ '/first-setup.html' | relative_url }}">First setup</a>
-      <a href="{{ '/every-day.html' | relative_url }}">Every day</a>
-      <a href="{{ '/settings.html' | relative_url }}">Settings</a>
-      <a href="{{ '/updates.html' | relative_url }}">Updates</a>
-      <a href="{{ '/if-something-is-wrong.html' | relative_url }}">If something is wrong</a>
-      <a href="{{ '/privacy.html' | relative_url }}">Privacy</a>
-    </nav>
+    <div class="site-header__inner">
+      <a class="site-brand" href="{{ '/' | relative_url }}" aria-label="OneSheet home">
+        <span class="site-brand__marquee">
+          <span class="site-brand__bulbs" aria-hidden="true"></span>
+          <span class="site-brand__panel"><span class="site-brand__name">OneSheet</span></span>
+          <span class="site-brand__bulbs" aria-hidden="true"></span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Guide pages">
+        <a class="site-nav__link" href="{{ '/what-you-need.html' | relative_url }}"{% if page.url == '/what-you-need.html' %} aria-current="page"{% endif %}>What you need</a>
+        <a class="site-nav__link" href="{{ '/install.html' | relative_url }}"{% if page.url == '/install.html' %} aria-current="page"{% endif %}>Install</a>
+        <a class="site-nav__link" href="{{ '/first-setup.html' | relative_url }}"{% if page.url == '/first-setup.html' %} aria-current="page"{% endif %}>First setup</a>
+        <a class="site-nav__link" href="{{ '/every-day.html' | relative_url }}"{% if page.url == '/every-day.html' %} aria-current="page"{% endif %}>Every day</a>
+        <a class="site-nav__link" href="{{ '/settings.html' | relative_url }}"{% if page.url == '/settings.html' %} aria-current="page"{% endif %}>Settings</a>
+      </nav>
+    </div>
   </header>
-  <main class="page">
+  <main id="main" class="page{% if page.wide %} page--wide{% else %} page--guide{% endif %}">
     {{ content }}
+    {% if page.prev_url or page.next_url %}
+    <nav class="pager" aria-label="Guide pages">
+      {% if page.prev_url %}<a class="pager__link pager__link--prev" href="{{ page.prev_url | relative_url }}"><span class="pager__label">Previous</span><span class="pager__title">{{ page.prev }}</span></a>{% endif %}
+      {% if page.next_url %}<a class="pager__link pager__link--next" href="{{ page.next_url | relative_url }}"><span class="pager__label">Next</span><span class="pager__title">{{ page.next }}</span></a>{% endif %}
+    </nav>
+    {% endif %}
   </main>
   <footer class="site-footer">
-    <img class="tmdb-logo" src="{{ 'assets/images/tmdb-logo.svg' | relative_url }}" alt="TMDB logo">
-    <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+    <div class="site-footer__inner">
+      <div class="site-footer__top">
+        <div class="site-footer__brand">
+          <a class="site-footer__name" href="{{ '/' | relative_url }}" aria-label="OneSheet home">
+            <span class="site-brand__marquee">
+              <span class="site-brand__bulbs" aria-hidden="true"></span>
+              <span class="site-brand__panel"><span class="site-brand__name">OneSheet</span></span>
+              <span class="site-brand__bulbs" aria-hidden="true"></span>
+            </span>
+          </a>
+          <p class="site-footer__tagline">A cinema poster case for your home, run by a Raspberry Pi.</p>
+        </div>
+        <div class="site-footer__links">
+          <p class="site-footer__heading">Guide</p>
+          <nav class="site-footer__nav" aria-label="All guide pages">
+            <a href="{{ '/what-you-need.html' | relative_url }}">What you need</a>
+            <a href="{{ '/install.html' | relative_url }}">Install</a>
+            <a href="{{ '/first-setup.html' | relative_url }}">First setup</a>
+            <a href="{{ '/every-day.html' | relative_url }}">Every day</a>
+            <a href="{{ '/settings.html' | relative_url }}">Settings</a>
+            <a href="{{ '/updates.html' | relative_url }}">Updates</a>
+            <a href="{{ '/if-something-is-wrong.html' | relative_url }}">If something is wrong</a>
+            <a href="{{ '/privacy.html' | relative_url }}">Privacy</a>
+          </nav>
+        </div>
+      </div>
+      <div class="site-footer__notice">
+        <img class="tmdb-logo" src="{{ 'assets/images/tmdb-logo.svg' | relative_url }}" alt="TMDB logo">
+        <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+      </div>
+    </div>
   </footer>
 </body>
 </html>

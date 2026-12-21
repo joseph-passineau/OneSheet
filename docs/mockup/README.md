@@ -9,6 +9,17 @@ The reference for how OneSheet looks. Open a page in a browser; no server or ins
 
 Add a scenario name to the address to open it directly, such as `index.html#paused`. The names are the keys in `scenarios.js`. Add `?theme=classic` before it for the classic theme, as in `index.html?theme=classic#paused`. Add `?guide` to hide the classic theme choice and its note, as the user guide's live demo does.
 
+## Guide screenshots
+
+The user guide's pictures are real captures of the mockup at 540 × 960, with `?preview` so the controls are hidden:
+
+- `site/assets/images/display-modern.png`: `index.html?preview#movie`
+- `site/assets/images/display-classic.png`: `index.html?preview&theme=classic#movie`
+- `site/assets/images/display-setup.png`: `index.html?preview#setup`
+- `site/assets/images/display-idle.png`: `index.html?preview#previously-shown`
+
+The companion pictures are 430 × 932 crops of `companion.html#now-manual`, `#setup-key` and `#settings` in a 680 × 932 window. `site/assets/images/tv-frame.png` is a real wall-mounted TV photo from Pexels (photo 6020432 by Yair Elgazar, Pexels License), cropped, turned vertical and cut out for the screen. Keep made-up titles only.
+
 ## What to reuse
 
 | File | Role |

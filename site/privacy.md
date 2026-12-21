@@ -1,11 +1,22 @@
 ---
 layout: default
 title: Privacy
+description: What OneSheet keeps on your Raspberry Pi, and what is sent to TMDB and GitHub.
+prev: If something is wrong
+prev_url: /if-something-is-wrong.html
 ---
 
 # Privacy
 
-OneSheet runs on your own Raspberry Pi and keeps your data there. Nothing is sent to us.
+<p class="lede">OneSheet runs on your own Raspberry Pi and keeps your data there. Nothing is sent to us.</p>
+
+<aside class="callout callout--info">
+  <span class="callout__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5h.01"></path></svg></span>
+  <div class="callout__body">
+    <p class="callout__title">Your data stays home</p>
+    <p>There is no OneSheet account and no OneSheet server. Settings, history and the TMDB key live in the <code>.onesheet</code> folder on your Raspberry Pi.</p>
+  </div>
+</aside>
 
 ## What is kept, and where
 
@@ -36,4 +47,10 @@ Your Raspberry Pi sends requests to TMDB using your own key: searches, title det
 ~/.local/share/onesheet/uninstall --remove-data
 ```
 
-It asks for confirmation before deleting `.onesheet`. Without `--remove-data`, uninstalling keeps your settings and history in `.onesheet`.
+<aside class="callout callout--danger">
+  <span class="callout__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V7l-8-4Z"></path><path d="M12 9v4"></path><path d="M12 16h.01"></path></svg></span>
+  <div class="callout__body">
+    <p class="callout__title">This deletes your settings and history</p>
+    <p>It asks for confirmation before deleting <code>.onesheet</code>, and it can't be undone. Without <code>--remove-data</code>, uninstalling keeps your settings and history in <code>.onesheet</code>.</p>
+  </div>
+</aside>

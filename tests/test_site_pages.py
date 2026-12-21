@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import re
+import struct
 from pathlib import Path
 
 from tools.check_pages import EXPECTED_INSTALL_COMMAND, site_problems
+from tools.scanning import list_committable_files
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -100,6 +102,108 @@ def test_the_site_has_the_tmdb_notice_and_no_outside_files() -> None:
         text = path.read_text(encoding="utf-8")
         assert "@font-face" not in text
         assert "counter" not in text
+
+
+SCREENSHOTS = (
+    ("display-modern.png", 540, 960),
+    ("display-classic.png", 540, 960),
+    ("display-setup.png", 540, 960),
+    ("display-idle.png", 540, 960),
+    ("companion.png", 430, 932),
+    ("companion-setup.png", 430, 932),
+    ("companion-settings.png", 430, 932),
+)
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    header = path.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">II", header[16:24])
+
+
+def test_the_guide_shows_real_screenshots_in_tv_and_phone_frames() -> None:
+    images = SITE / "assets" / "images"
+    for name, width, height in SCREENSHOTS:
+        path = images / name
+        assert path.is_file(), name
+        assert _png_size(path) == (width, height)
+    index = (SITE / "index.md").read_text(encoding="utf-8")
+    assert "assets/images/display-modern.png" in index
+    assert "assets/images/companion.png" in index
+    assert 'class="tv-frame' in index
+    assert 'class="phone-frame' in index
+    setup = (SITE / "first-setup.md").read_text(encoding="utf-8")
+    assert "assets/images/display-setup.png" in setup
+    assert "assets/images/companion-setup.png" in setup
+    css = (SITE / "assets" / "site.css").read_text(encoding="utf-8")
+    assert _png_size(images / "tv-frame.png") == (725, 1243)
+    assert 'url("images/tv-frame.png")' in css
+    for selector in (
+        ".tv-frame",
+        ".phone-frame",
+        ".callout",
+        ".callout--info",
+        ".callout--warning",
+    ):
+        assert selector in css
+
+
+def test_every_instruction_page_has_alert_or_info_cards() -> None:
+    instruction_pages = (
+        "what-you-need.md",
+        "install.md",
+        "first-setup.md",
+        "every-day.md",
+        "settings.md",
+        "updates.md",
+        "if-something-is-wrong.md",
+        "privacy.md",
+    )
+    kinds: set[str] = set()
+    for name in instruction_pages:
+        text = (SITE / name).read_text(encoding="utf-8")
+        assert 'class="callout' in text, name
+        for kind in ("info", "tip", "warning", "danger"):
+            if f"callout--{kind}" in text:
+                kinds.add(kind)
+    assert {"info", "warning"} <= kinds
+
+
+def test_the_project_uses_no_em_dash() -> None:
+    em_dash = "\u2014"
+    suffixes = {
+        ".md",
+        ".html",
+        ".css",
+        ".js",
+        ".py",
+        ".yml",
+        ".yaml",
+        ".toml",
+        ".json",
+        ".txt",
+        ".sh",
+    }
+    offenders = [
+        str(path)
+        for path in list_committable_files()
+        if path.suffix.lower() in suffixes and em_dash in path.read_text(encoding="utf-8")
+    ]
+    assert offenders == []
+
+
+def test_site_links_can_target_headings_written_as_html(tmp_path: Path) -> None:
+    site = _make_site(tmp_path)
+    (site / "index.md").write_text(
+        "---\nlayout: default\ntitle: OneSheet\n---\n# OneSheet\n"
+        "[Jump](other.html#an-html-title)\n",
+        encoding="utf-8",
+    )
+    (site / "other.md").write_text(
+        "---\nlayout: default\ntitle: Other\n---\n<h2>An HTML title</h2>\n",
+        encoding="utf-8",
+    )
+    assert site_problems(site) == []
 
 
 def test_the_rules_find_broken_page_links_titles_pictures_and_command(

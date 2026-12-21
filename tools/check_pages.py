@@ -21,6 +21,7 @@ IMAGE_PATTERN = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)")
 IMG_TAG_PATTERN = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 ATTR_PATTERN = re.compile(r"""(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.+?)\s*#*$", re.MULTILINE)
+HTML_HEADING_PATTERN = re.compile(r"<h([1-6])\b[^>]*>(.*?)</h\1>", re.DOTALL | re.IGNORECASE)
 LIQUID_LINK_PATTERN = re.compile(
     r"""<a[^>]+href="\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}"[^>]*>(.*?)</a>""",
     re.DOTALL,
@@ -82,10 +83,12 @@ def _read_site_pages(site: Path) -> dict[str, SitePage]:
     for path in sorted(site.glob("*.md")):
         front, body = _front_matter(path.read_text(encoding="utf-8"))
         title = front.get("title", "").strip()
-        headings = frozenset(
-            _heading_slug(match.group(2)) for match in HEADING_PATTERN.finditer(body)
+        headings = {_heading_slug(match.group(2)) for match in HEADING_PATTERN.finditer(body)}
+        headings.update(
+            _heading_slug(TAG_PATTERN.sub("", match.group(2)))
+            for match in HTML_HEADING_PATTERN.finditer(body)
         )
-        pages[path.stem] = SitePage(title=title, body=body, headings=headings)
+        pages[path.stem] = SitePage(title=title, body=body, headings=frozenset(headings))
     return pages
 
 
