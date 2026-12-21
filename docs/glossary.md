@@ -12,6 +12,9 @@ Use these words in the docs and the code.
 | **Diagnostics** | Logs and recent raw device data, kept on the Pi and downloadable from the companion. |
 | **Dimming** | Lowering the brightness of the lit parts around the poster during a film or always. |
 | **Display** | The full-screen page shown on the vertical screen. |
+| **Installer** | `site/install.sh` and `packaging/setup.sh`: download a release, check its fingerprint, and install it in `~/.local/share/onesheet` without touching `~/.onesheet`. |
+| **Kiosk** | `packaging/onesheet-kiosk`: waits for the service, shows the display in full-screen `chromium`, restarts it if it stops, and stops it with `--exit`. |
+| **Release** | One tagged version: `onesheet-<version>-arm64.tar.gz`, its `release.json`, and the notes from `CHANGELOG.md`. |
 | **Footer** | The band under the poster: times, rating, runtime, episode. |
 | **History** | Every title that was Now Playing long enough to count, whatever its rating. |
 | **Idle** | The state when no known title is playing. |
@@ -39,3 +42,6 @@ Use these words in the docs and the code.
 | **Title** | A movie or a TV series. An episode belongs to a title. |
 | **Title source** | Anything that can report what is playing. Version 1 has Cast and manual pick. |
 | **Unknown title** | Something is playing but has no accepted match. |
+| **Update** | Installing a newer release beside the version in use. The new version must answer ready and stay up, or the old version and its database copy are put back. |
+| **User guide** | The website at `https://joseph-passineau.github.io/OneSheet/`, made from `site/` for people who aren't developers. |
+| **Version** | The release number, written once in `pyproject.toml` and shown by `--version` and `/api/health`. |

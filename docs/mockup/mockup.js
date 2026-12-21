@@ -151,4 +151,9 @@ if ([...themeSelect.options].some(({ value }) => value === requestedTheme)) {
   themeSelect.value = requestedTheme;
 }
 controls.hidden = options.has("preview"); // Used by the companion's theme picker.
+if (options.has("guide")) {
+  themeSelect.querySelector('option[value="classic"]').remove();
+  themeSelect.closest(".controls__theme").hidden = true;
+  controls.querySelector(".controls__note").hidden = true;
+}
 showTheme(themeSelect.value);

@@ -185,7 +185,7 @@ def build_archive(
         raise
 
 
-async def stream_archive(path: Path) -> AsyncGenerator[bytes, None]:
+async def stream_archive(path: Path) -> AsyncGenerator[bytes]:
     """Send the archive in chunks, deleting it when sent or disconnected."""
     try:
         with path.open("rb") as file:

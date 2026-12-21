@@ -207,9 +207,7 @@ def preloaded_film_engine(engine: Engine, clock: FakeClock) -> None:
     engine.match_finished(requests[0], matched(LIGHTHOUSE), clock.now)
 
 
-async def stop_runner(
-    task: asyncio.Task[None], *streams: AsyncGenerator[EngineState, None]
-) -> None:
+async def stop_runner(task: asyncio.Task[None], *streams: AsyncGenerator[EngineState]) -> None:
     task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task

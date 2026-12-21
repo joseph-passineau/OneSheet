@@ -1,9 +1,7 @@
-"""Turn settings into the worded views for the companion."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import time
 
 from pydantic import BaseModel
@@ -20,6 +18,7 @@ from onesheet.settings import (
     Rotation,
     Settings,
 )
+from onesheet.version import package_version
 from onesheet.web.history_view import history_count_text
 from onesheet.web.view_parts import SEPARATOR
 
@@ -30,6 +29,7 @@ PROTECTION_PAGE_TITLE = "Burn-in protection"
 SCREEN_PAGE_TITLE = "Screen"
 PLAYERS_PAGE_TITLE = "Players"
 ACCESS_PAGE_TITLE = "Language, PIN and TMDB key"
+UPDATES_PAGE_TITLE, UPDATES_VERSION_LINE = "Updates", "Version {version}"
 DIAGNOSTICS_PAGE_TITLE = "Diagnostics"
 DIAGNOSTICS_PAGE_LINE = "Raw player data and reports"
 ABOUT_PAGE_TITLE = "About"
@@ -140,6 +140,7 @@ class SettingsSummary:
     has_pin: bool = False
     has_key: bool = False
     key_from_environment: bool = False
+    version: str = field(default_factory=package_version)
 
 
 def _lower_first(text: str) -> str:
@@ -252,6 +253,11 @@ def build_settings_view(
             page="access",
             title=ACCESS_PAGE_TITLE,
             line=_access_line(settings, details.has_pin),
+        ),
+        SettingsPageView(
+            page="updates",
+            title=UPDATES_PAGE_TITLE,
+            line=UPDATES_VERSION_LINE.format(version=details.version),
         ),
         SettingsPageView(
             page="diagnostics",

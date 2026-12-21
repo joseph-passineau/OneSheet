@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="onesheet-version" content="{{ version }}">
   <title>OneSheet companion</title>
   <link rel="stylesheet" href="/static/companion.css">
   <link rel="stylesheet" href="/static/settings.css">
@@ -114,6 +115,7 @@
           <li><a href="#settings-screen"><b>Screen</b><span data-page-line="screen"></span></a></li>
           <li><a href="#settings-players"><b>Players</b><span data-page-line="players"></span></a></li>
           <li><a href="#settings-access"><b>Language, PIN and TMDB key</b><span data-page-line="access"></span></a></li>
+          <li><a href="#settings-updates"><b>Updates</b><span data-page-line="updates"></span></a></li>
           <li><a href="#diagnostics"><b>Diagnostics</b><span data-page-line="diagnostics"></span></a></li>
           <li><a href="#about"><b>About</b><span data-page-line="about"></span></a></li>
         </ul>
@@ -296,6 +298,22 @@
         <p class="error access-key-error" role="status" hidden></p>
         <p class="hint access-key-saved" role="status" hidden></p>
         <p class="error access-error" role="status" hidden></p>
+      </section>
+
+      <section data-screen="settings-updates" hidden>
+        <a class="back" href="#settings">Settings</a>
+        <h1>Updates</h1>
+        <p class="updates-version">OneSheet, version {{ version }}</p>
+        <button type="button" class="button updates-check" hidden>Look for a new version</button>
+        <div class="updates-available" hidden>
+          <h2 class="updates-available-heading"></h2>
+          <p class="updates-available-notes"></p>
+          <button type="button" class="button button--primary updates-install"></button>
+          <p class="hint">The display restarts. Your settings and history are kept. If the new version doesn't start, the previous one comes back by itself.</p>
+        </div>
+        <p class="updates-progress" role="status" hidden></p>
+        <p class="updates-result" role="status" hidden></p>
+        <p class="error updates-error" role="status" hidden></p>
       </section>
 
       <section data-screen="pin" hidden>

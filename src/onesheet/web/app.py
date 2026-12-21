@@ -6,7 +6,6 @@ import logging
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -31,11 +30,14 @@ from onesheet.title_cache import TitleCache
 from onesheet.tmdb import Catalog, create_image_client
 from onesheet.tmdb import poster_url as tmdb_poster_url
 from onesheet.token_store import TokenStore
+from onesheet.update_files import start_updater_service
+from onesheet.update_network import DEFAULT_RELEASE_URL, DEFAULT_RELEASES_API_URL
+from onesheet.version import package_version
 from onesheet.web.address import AddressTracker
 from onesheet.web.diagnostics_routes import diagnostics_folder, register_diagnostics_routes
 from onesheet.web.idle_service import IdleService
 from onesheet.web.lifespan import lifespan
-from onesheet.web.origin import register_origin_middleware
+from onesheet.web.origin import register_web_middleware
 from onesheet.web.pin_routes import register_pin_routes
 from onesheet.web.routes import (
     HTTP_PORT,
@@ -45,6 +47,7 @@ from onesheet.web.routes import (
 )
 from onesheet.web.settings_routes import SettingsContext
 from onesheet.web.setup_routes import CompanionPresence
+from onesheet.web.update_routes import UpdateRoutesContext, register_update_routes
 from onesheet.web.view_builder import ViewParts, make_view_builder
 from onesheet.web.view_parts import PosterUrl
 
@@ -71,18 +74,17 @@ class WebOptions:
     token_store: TokenStore | None = None
     log_folder: Path | None = None
     check_key: Callable[[str], str | None] | None = None
+    package_version: str | None = None
+    updates_installed: bool | None = None
+    update_client: httpx.Client | None = None
+    release_url: str = DEFAULT_RELEASE_URL
+    releases_api_url: str = DEFAULT_RELEASES_API_URL
+    start_update: Callable[[], None] | None = None
 
 
 def service_poster_url(path: str, _size: str) -> str:
     """Serve display posters from this service's poster folder."""
     return f"/posters{path}" if path.startswith("/") else f"/posters/{path}"
-
-
-def _package_version() -> str:
-    try:
-        return version("onesheet")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def _make_poster_store(
@@ -113,10 +115,39 @@ def _register_routes_and_pin(
     context: Context,
     pin: PinService,
     settings_store: SettingsStore,
+    update_context: UpdateRoutesContext,
 ) -> None:
     register_routes(app, context)
+    register_update_routes(app, update_context)
     register_pin_routes(app, pin, settings_store)
     register_diagnostics_routes(app, context)
+
+
+def _update_routes_context(settings: WebOptions, app_version: str) -> UpdateRoutesContext:
+    home = settings.database_path.parent.parent if settings.database_path is not None else None
+    current = home / ".local" / "share" / "onesheet" / "current" if home is not None else None
+    installed = (
+        settings.updates_installed
+        if settings.updates_installed is not None
+        else current is not None and (current.exists() or current.is_symlink())
+    )
+    return UpdateRoutesContext(
+        package_version=app_version,
+        installed=installed,
+        home=home,
+        client=settings.update_client,
+        start_update=settings.start_update or start_updater_service,
+        release_url=settings.release_url,
+        releases_api_url=settings.releases_api_url,
+    )
+
+
+def _resolve_options(options: WebOptions | None) -> tuple[WebOptions, str]:
+    settings = WebOptions() if options is None else options
+    app_version = (
+        package_version() if settings.package_version is None else settings.package_version
+    )
+    return settings, app_version
 
 
 def create_app(
@@ -127,7 +158,7 @@ def create_app(
     options: WebOptions | None = None,
 ) -> FastAPI:
     """Build the application around the engine, catalog and clock."""
-    settings = WebOptions() if options is None else options
+    settings, app_version = _resolve_options(options)
     tracker = settings.address_tracker or AddressTracker()
     connection = (
         open_memory_database()
@@ -186,6 +217,7 @@ def create_app(
                     port=settings.port,
                     settings_store=settings_store,
                     presence=presence,
+                    version=app_version,
                 )
             ),
             on_state=idle.on_state,
@@ -226,7 +258,7 @@ def create_app(
         },
     )
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
-    register_origin_middleware(app)
+    register_web_middleware(app)
     settings_context = SettingsContext(
         settings_store=settings_store,
         history=history,
@@ -240,6 +272,7 @@ def create_app(
         runner=runner,
         token_store=settings.token_store,
         pin=pin_service,
+        package_version=app_version,
     )
     context = Context(
         engine=engine,
@@ -250,12 +283,18 @@ def create_app(
         templates=Jinja2Templates(directory=str(TEMPLATES_FOLDER)),
         poster_url=poster_url,
         port=settings.port,
-        package_version=_package_version(),
+        package_version=app_version,
         settings=settings_context,
         poster_store=poster_store,
         image_client=image_client,
         presence=presence,
         check_key=settings.check_key,
     )
-    _register_routes_and_pin(app, context, pin_service, settings_store)
+    _register_routes_and_pin(
+        app,
+        context,
+        pin_service,
+        settings_store,
+        _update_routes_context(settings, app_version),
+    )
     return app

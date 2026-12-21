@@ -1,6 +1,6 @@
 /* The companion page: screens, start and live updates. */
 
-import { openContentStream } from "./connection.js";
+import { createVersionGuard, openContentStream, readPageVersion } from "./connection.js";
 import { createDiagnosticsScreen } from "./diagnostics.js";
 import { setAllButtonsDisabled, setUnauthorizedHandler } from "./elements.js";
 import { createHistoryScreen } from "./history.js";
@@ -14,6 +14,7 @@ import { createPlayersSettingsScreen } from "./settings_players.js";
 import { createPlayingSettingsScreen } from "./settings_playing.js";
 import { createProtectionSettingsScreen } from "./settings_protection.js";
 import { createScreenSettingsScreen } from "./settings_screen.js";
+import { createUpdatesScreen } from "./settings_updates.js";
 import { createSetupController } from "./setup.js";
 import { SETUP_SCREEN_IDS, setupScreenId, setupStepForScreen } from "./setup_state.js";
 
@@ -29,6 +30,7 @@ const SCREEN_NAMES = new Set([
   "settings-screen",
   "settings-players",
   "settings-access",
+  "settings-updates",
   "diagnostics",
   "pin",
   "about",
@@ -101,6 +103,10 @@ const accessSettings = createAccessSettingsScreen({
   companion,
   errorElement: companion.querySelector(".access-error"),
 });
+const updatesScreen = createUpdatesScreen({
+  companion,
+  errorElement: companion.querySelector(".updates-error"),
+});
 const diagnosticsScreen = createDiagnosticsScreen({
   companion,
   errorElement: companion.querySelector(".diagnostics-error"),
@@ -166,6 +172,7 @@ const SCREEN_LOADERS = {
   "settings-screen": screenSettings,
   "settings-players": playersSettings,
   "settings-access": accessSettings,
+  "settings-updates": updatesScreen,
   diagnostics: diagnosticsScreen,
 };
 
@@ -240,9 +247,26 @@ async function startSetup() {
   showScreen();
 }
 
+function isEditingField() {
+  const active = document.activeElement;
+  return Boolean(active?.matches?.("input, textarea, select, [contenteditable='true']"));
+}
+
+const versionGuard = createVersionGuard({
+  pageVersion: readPageVersion(),
+  reload: () => window.location.reload(),
+  editing: isEditingField,
+});
+document.addEventListener?.("focusout", () => {
+  window.setTimeout(() => versionGuard.leaveField(), 0);
+});
+
 void startSetup();
 openContentStream({
   createSource: () => new EventSource("/events/companion"),
-  onView: nowScreen.renderNow,
+  onView: (view) => {
+    if (versionGuard.check(view)) return;
+    nowScreen.renderNow(view);
+  },
   schedule: (callback, delay) => window.setTimeout(callback, delay),
 });

@@ -39,6 +39,7 @@ def test_get_settings_returns_menu_lines_and_idle_values(tmp_path: Path) -> None
         "screen",
         "players",
         "access",
+        "updates",
         "diagnostics",
         "about",
     ]

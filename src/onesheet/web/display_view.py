@@ -66,6 +66,7 @@ class DisplayView(BaseModel):
     shift: bool = True
     dimmed: bool = False
     rotation: Rotation = Rotation.NONE
+    version: str = ""
 
 
 def _notice_from_content(notice: ContentNotice, companion_address: str | None) -> DisplayNotice:

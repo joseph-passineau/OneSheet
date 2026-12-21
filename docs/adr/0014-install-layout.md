@@ -11,6 +11,7 @@
 - **The command** is `curl -fsSL https://joseph-passineau.github.io/OneSheet/install.sh | bash`. The guide has it ready to copy, and the Raspberry Pi has a browser to open the guide.
 - **It asks no question**, except the system password if the system wants it. It can be run again at any time: it repairs or updates, and keeps the settings and history.
 - **Supported:** Raspberry Pi OS with desktop, 64-bit, based on Debian 13. Anything else is refused with one sentence, before any change.
+- **Python 3.13 only:** OneSheet requires Python 3.13 or newer (owner's decision, 2026-12-20). The supported Raspberry Pi OS comes with Python 3.13, so there is no supported Python 3.11 install. Development and the checks run on Python 3.13.
 - **A release is one archive**, made by GitHub Actions on an ARM computer. It contains the app and every Python package it needs. Nothing is compiled or fetched from elsewhere on the Raspberry Pi.
 - **Where:**
 

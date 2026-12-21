@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }} - OneSheet</title>
+  <link rel="stylesheet" href="{{ 'assets/site.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-name" href="{{ '/' | relative_url }}">OneSheet</a>
+    <nav class="site-nav" aria-label="Guide pages">
+      <a href="{{ '/what-you-need.html' | relative_url }}">What you need</a>
+      <a href="{{ '/install.html' | relative_url }}">Install</a>
+      <a href="{{ '/first-setup.html' | relative_url }}">First setup</a>
+      <a href="{{ '/every-day.html' | relative_url }}">Every day</a>
+      <a href="{{ '/settings.html' | relative_url }}">Settings</a>
+      <a href="{{ '/updates.html' | relative_url }}">Updates</a>
+      <a href="{{ '/if-something-is-wrong.html' | relative_url }}">If something is wrong</a>
+      <a href="{{ '/privacy.html' | relative_url }}">Privacy</a>
+    </nav>
+  </header>
+  <main class="page">
+    {{ content }}
+  </main>
+  <footer class="site-footer">
+    <img class="tmdb-logo" src="{{ 'assets/images/tmdb-logo.svg' | relative_url }}" alt="TMDB logo">
+    <p class="hint">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+  </footer>
+</body>
+</html>

@@ -82,11 +82,15 @@ def logs_folder(home: Path | None = None) -> Path:
     return root / LOG_FOLDER
 
 
-def configure_logging(home: Path | None = None, token: str | None = None) -> Path:
+def configure_logging(
+    home: Path | None = None,
+    token: str | None = None,
+    file_name: str = LOG_FILE_NAME,
+) -> Path:
     """Send verbose logs to rotating files and return the current log path."""
     folder = logs_folder(home)
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / LOG_FILE_NAME
+    path = folder / file_name
     root = logging.getLogger()
     for handler in list(root.handlers):
         if getattr(handler, HANDLER_MARK, False):

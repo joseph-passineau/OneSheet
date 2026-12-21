@@ -9,7 +9,6 @@ import threading
 from collections.abc import Iterable, Sequence
 from contextlib import ExitStack
 from datetime import UTC, datetime
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TextIO
 
@@ -19,6 +18,7 @@ from onesheet.output import write_line
 from onesheet.probe.recording import RecordingWriter, read_recording
 from onesheet.probe.sanitizer import sanitize
 from onesheet.probe.summary import format_summary, summarize
+from onesheet.version import package_version
 
 RECORDING_FOLDER_NAME = "onesheet-probe"
 NO_PLAYER_MESSAGE_SECONDS = 15.0
@@ -32,20 +32,13 @@ NETWORK_ERROR_MESSAGE = (
 NOTE_SAVE_ERROR_MESSAGE = "Could not save the note. Check that the disk is not full."
 
 
-def _package_version() -> str:
-    try:
-        return version("onesheet")
-    except PackageNotFoundError:
-        return "unknown"
-
-
 def _start_entry() -> Entry:
     return Entry(
         time=datetime.now(UTC),
         kind=Kind.START,
         player=None,
         data={
-            "version": _package_version(),
+            "version": package_version(),
             "python": platform.python_version(),
             "system": platform.platform(),
         },

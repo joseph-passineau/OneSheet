@@ -97,3 +97,11 @@ On the first start, it asks for five things: which way to turn the image, the TM
 A removed title comes back if it is played again. Logs may still mention it until they are deleted.
 
 An optional PIN, off by default, protects settings. Picking a title never needs it.
+
+## Install and updates (version 1.0.0)
+
+- One line in a terminal downloads the latest release, checks its fingerprint and installs it in `~/.local/share/onesheet`, keeping settings and history in `~/.onesheet`. It needs 64-bit Raspberry Pi OS with desktop, and refuses anything else with one sentence before changing anything.
+- The service and the kiosk browser start at boot without a login. The kiosk shows `http://127.0.0.1/display` full screen and restarts if the browser stops.
+- The Updates page on the companion checks for a newer release only when asked and never offers a trial release. An update installs beside the old version, never runs during a film, keeps a copy of the database, waits for the new version to answer ready and stay up for 30 seconds, and puts the old version and database back if it doesn't. A power cut during the switch is repaired before OneSheet starts.
+- The user guide is at `https://joseph-passineau.github.io/OneSheet/`. The app keeps its data on the Pi; only TMDB and, when installing or asked for a version, GitHub receive requests.
+- Not in version 1: turning the screen itself off, a ready-made SD card image, automatic updates, and the classic theme.

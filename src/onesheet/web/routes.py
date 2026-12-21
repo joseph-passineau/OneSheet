@@ -32,6 +32,7 @@ from onesheet.web.companion_view import (
     CompanionOption,
     option_list,
 )
+from onesheet.web.health_routes import register_health_route
 from onesheet.web.settings_routes import SettingsContext, register_settings_routes
 from onesheet.web.setup_routes import CompanionPresence, SetupConfig, register_setup_routes
 from onesheet.web.view_parts import PosterUrl
@@ -110,6 +111,7 @@ def _register_page_routes(app: FastAPI, context: Context) -> None:
 
     @app.api_route("/display", methods=["GET", "HEAD"], response_class=HTMLResponse)
     def display_page(request: Request) -> Response:
+        _LOGGER.info("Serving display page for version %s", context.package_version)
         return context.templates.TemplateResponse(
             request, "display.html", {"version": context.package_version}
         )
@@ -287,6 +289,7 @@ def _register_poster_route(app: FastAPI, context: Context) -> None:
 def register_routes(app: FastAPI, context: Context) -> None:
     """Register every page, event and API route."""
     _register_page_routes(app, context)
+    register_health_route(app, context.package_version, context.runner)
     _register_event_routes(app, context)
     _register_search_route(app, context)
     _register_pick_routes(app, context)

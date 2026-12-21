@@ -57,7 +57,7 @@ def test_refresh_waits_one_second_between_checks(
 def test_a_stop_is_not_lost_when_a_change_arrives_at_the_same_moment(
     steps_after_change: int,
 ) -> None:
-    """Python 3.11 loses this cancellation when asyncio.wait_for is used."""
+    """asyncio.wait_for can lose this cancellation; asyncio.timeout does not."""
 
     async def scenario() -> bool:
         runner = Runner(Engine(), StaticCatalog({}, {}), FakeClock())

@@ -38,6 +38,10 @@ body {
   display: none !important;
 }
 
+.updates-available-notes {
+  white-space: pre-line;
+}
+
 .companion section {
   flex: 1;
   padding: 24px 20px 32px;

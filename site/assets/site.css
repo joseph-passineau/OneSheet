@@ -1,0 +1,141 @@
+/* The guide uses the companion's dark, phone-friendly look, with no outside files. */
+
+html,
+body {
+  margin: 0;
+  background: #0b0a09;
+  color: #f3eadb;
+  font:
+    18px / 1.55 system-ui,
+    sans-serif;
+}
+
+a {
+  color: #ffe7b0;
+}
+
+.site-header,
+.page,
+.site-footer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.site-header {
+  padding-top: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #4b443a;
+}
+
+.site-name {
+  font-size: 26px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+.site-nav a {
+  text-decoration: none;
+}
+
+.page {
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 32px 0 10px;
+  font-size: 22px;
+}
+
+p {
+  margin: 0 0 16px;
+}
+
+.hint {
+  color: #b5aa99;
+  font-size: 15px;
+}
+
+.button {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 8px 0 16px;
+  padding: 12px 24px;
+  border: 1px solid #fff1d6;
+  border-radius: 6px;
+  background: #fff1d6;
+  color: #17110c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.screen-frame {
+  box-sizing: border-box;
+  max-width: 390px;
+  margin: 0 auto 16px;
+  padding: 16px;
+  border: 2px solid #4b443a;
+  border-radius: 10px;
+  background: #14120f;
+  box-shadow: 0 0 40px rgb(255 241 214 / 12%);
+}
+
+.demo-frame {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 520px;
+  border: 1px solid #4b443a;
+  border-radius: 8px;
+  background: #0b0a09;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 12px;
+  border: 1px solid #4b443a;
+  border-radius: 6px;
+  background: #14120f;
+  font-size: 15px;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-top: 16px;
+  padding-bottom: 40px;
+  border-top: 1px solid #4b443a;
+}
+
+.tmdb-logo {
+  width: 90px;
+}
+
+.site-footer p {
+  flex: 1 1 260px;
+  margin: 0;
+}

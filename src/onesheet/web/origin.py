@@ -11,6 +11,14 @@ from fastapi import FastAPI, Request, Response
 from onesheet.web.routes import HTTP_PORT
 
 SAFE_METHODS = frozenset({"GET", "HEAD"})
+NO_CACHE = "no-cache"
+NO_CACHE_PATHS = frozenset({"/", "/display"})
+STATIC_PREFIX = "/static"
+
+
+def needs_no_cache(path: str) -> bool:
+    """Return whether a page or a static file must be revalidated by the browser."""
+    return path in NO_CACHE_PATHS or path == STATIC_PREFIX or path.startswith(f"{STATIC_PREFIX}/")
 
 
 def same_host_and_port(origin: str, host: str | None) -> bool:
@@ -39,8 +47,8 @@ def same_host_and_port(origin: str, host: str | None) -> bool:
     return origin_port == host_port
 
 
-def register_origin_middleware(app: FastAPI) -> None:
-    """Refuse changes from other sites on every request."""
+def register_web_middleware(app: FastAPI) -> None:
+    """Refuse changes from other sites and keep pages and scripts revalidated."""
 
     @app.middleware("http")
     async def reject_cross_site_changes(
@@ -51,4 +59,7 @@ def register_origin_middleware(app: FastAPI) -> None:
             origin = request.headers.get("origin")
             if origin is not None and not same_host_and_port(origin, request.headers.get("host")):
                 return Response(status_code=HTTPStatus.FORBIDDEN)
-        return await call_next(request)
+        response = await call_next(request)
+        if needs_no_cache(request.url.path):
+            response.headers["Cache-Control"] = NO_CACHE
+        return response

@@ -99,6 +99,7 @@ class SettingsContext:
     runner: Runner
     token_store: TokenStore | None
     pin: PinService
+    package_version: str
 
 
 def _history_changed(context: SettingsContext) -> None:
@@ -215,6 +216,7 @@ def register_settings_routes(app: FastAPI, context: SettingsContext) -> None:
             has_pin=context.pin.is_set(),
             has_key=token_store is not None and token_store.token is not None,
             key_from_environment=bool(token_store is not None and token_store.from_environment),
+            version=context.package_version,
         )
         return build_settings_view(settings, context.history.titles(), summary)
 
