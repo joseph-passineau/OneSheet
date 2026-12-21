@@ -12,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL_FOLDER = ROOT / "tests" / "install"
 RUN = INSTALL_FOLDER / "run.py"
+SCENARIOS = INSTALL_FOLDER / "arm_scenarios.py"
 EXPECTED_PHASES = 3
 HOST_DF = "Filesystem Size Used Avail Use% Mounted on\n/dev/sda1 14G 9G 5G 64% /\n"
 CARD_DF = "Filesystem Size Used Avail Use% Mounted on\n/dev/loop0p2 4.9G 4.1G 800M 84% /\n"
@@ -72,7 +73,7 @@ def test_each_step_prints_the_card_and_runner_disk_usage(
     assert "14G 9G 5G 64% /" in output
 
 
-def test_build_usage_is_reported_and_repos_and_caches_are_removed(
+def test_build_usage_is_reported_and_caches_are_removed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     disk_usage = _module(monkeypatch)
@@ -88,14 +89,25 @@ def test_build_usage_is_reported_and_repos_and_caches_are_removed(
     cleanup = machine.commands[1]
     assert cleanup[:2] == ["/bin/sh", "-c"]
     for path in (
-        "/opt/onesheet-test/repos",
         "/root/.cache/uv",
         "/root/.cache/pip",
         "/home/pi/.cache/uv",
         "/home/pi/.cache/pip",
     ):
         assert path in cleanup[2]
+    assert "/opt/onesheet-test/repos" not in cleanup[2]
     assert "/opt/onesheet-test/releases" not in cleanup[2]
+
+
+def test_cleanup_paths_are_not_used_by_the_scenarios_or_runner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    disk_usage = _module(monkeypatch)
+    scenario_text = SCENARIOS.read_text(encoding="utf-8")
+    run_text = RUN.read_text(encoding="utf-8")
+    for path in disk_usage.CLEANUP_PATHS:
+        assert path not in scenario_text
+        assert path not in run_text
 
 
 def test_each_phase_reports_du_usage(

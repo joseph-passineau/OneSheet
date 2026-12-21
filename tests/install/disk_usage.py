@@ -16,7 +16,6 @@ CONTAINER_USAGE_PATHS = (
     "/home/pi/.local/share/onesheet",
 )
 CLEANUP_PATHS = (
-    "/opt/onesheet-test/repos",
     "/root/.cache/uv",
     "/root/.cache/pip",
     "/home/pi/.cache/uv",
