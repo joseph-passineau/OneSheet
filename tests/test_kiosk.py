@@ -12,7 +12,8 @@ from typing import Any, cast
 from installer_helpers import REPO, FakePi, bash_path
 
 KIOSK = REPO / "packaging" / "onesheet-kiosk"
-DISPLAY_URL = "http://127.0.0.1/display"
+HEALTH_URL = "http://127.0.0.1:8080/api/health"
+DISPLAY_URL = "http://127.0.0.1:8080/display"
 PROFILE_PATH = ".local/share/onesheet/browser-profile"
 HEALTH_TRIES = 3
 BROWSER_RUNS = 2
@@ -66,7 +67,7 @@ def test_kiosk_waits_for_health_then_starts_chromium_with_its_profile(
         health_calls = [
             call
             for call in calls[:first_chromium]
-            if call[0] == "curl" and "/api/health" in " ".join(call)
+            if call[0] == "curl" and HEALTH_URL in " ".join(call)
         ]
         assert len(health_calls) >= HEALTH_TRIES
         args = _first_chromium_arguments(state)

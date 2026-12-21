@@ -89,7 +89,6 @@ class FakePi:
             "systemd": {"enabled": False, "active": False},
             "linger": False,
             "blanking": True,
-            "sysctl": None,
             "version": version,
             "health_ready": True,
             "calls": [],

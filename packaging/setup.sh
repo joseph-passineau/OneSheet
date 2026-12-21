@@ -7,8 +7,6 @@ VERSIONS="$ROOT/versions"
 CURRENT="$ROOT/current"
 SERVICES_DIR="$HOME/.config/systemd/user"
 AUTOSTART_FILE="$HOME/.config/labwc/autostart"
-SYSCTL_FILE="/etc/sysctl.d/90-onesheet.conf"
-SYSCTL_LINE="net.ipv4.ip_unprivileged_port_start=80"
 AUTOSTART_START="# OneSheet kiosk start"
 AUTOSTART_END="# OneSheet kiosk end"
 LOG_DIR="$HOME/.onesheet/logs"
@@ -116,17 +114,6 @@ check_version() {
   say "Version ${VERSION} works"
 }
 
-set_port() {
-  local current=""
-  current="$(sudo cat "$SYSCTL_FILE" 2>/dev/null || true)"
-  if [ "$current" != "$SYSCTL_LINE" ]; then
-    printf '%s\n' "$SYSCTL_LINE" | sudo tee "$SYSCTL_FILE" >/dev/null
-    sudo sysctl -p "$SYSCTL_FILE" >/dev/null
-    CHANGED=1
-  fi
-  say "Port 80 is allowed for OneSheet"
-}
-
 install_user_files() {
   mkdir -p "$SERVICES_DIR"
   local reload=0 unit name
@@ -203,7 +190,7 @@ activate() {
   local attempts="${ONESHEET_HEALTH_ATTEMPTS:-60}"
   local attempt=0 health="" health_version="" ready=0
   while [ "$attempt" -lt "$attempts" ]; do
-    health="$(curl -fsS --max-time 2 http://127.0.0.1/api/health 2>/dev/null || true)"
+    health="$(curl -fsS --max-time 2 http://127.0.0.1:8080/api/health 2>/dev/null || true)"
     case "$health" in
       *'"ready":true'*)
         health_version="$(printf '%s' "$health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
@@ -276,7 +263,6 @@ main() {
   install_packages
   install_version
   check_version
-  set_port
   install_services
   disable_blanking
   activate

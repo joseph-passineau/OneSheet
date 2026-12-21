@@ -14,13 +14,13 @@ from onesheet.token_store import TokenStore
 from onesheet.update_network import DEFAULT_RELEASE_URL, DEFAULT_RELEASES_API_URL
 from onesheet.version import package_version
 from onesheet.web.address import AddressTracker
-from onesheet.web.routes import HTTP_PORT
+from onesheet.web.server import DEFAULT_PORT
 from onesheet.web.view_parts import PosterUrl
 
 
 @dataclass(frozen=True)
 class WebOptions:
-    port: int = HTTP_PORT
+    port: int = DEFAULT_PORT
     address_tracker: AddressTracker | None = None
     database_path: Path | None = None
     timing: Timing = Timing()

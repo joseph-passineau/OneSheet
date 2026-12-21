@@ -6,7 +6,7 @@ After=network.target
 [Service]
 Type=simple
 ExecStartPre=-%h/.local/share/onesheet/repair-update
-ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet --port 80
+ExecStart=%h/.local/share/onesheet/current/bin/python -m onesheet
 WorkingDirectory=%h
 Restart=on-failure
 RestartSec=5

@@ -28,9 +28,6 @@ printf '/dev/root 30000000 1000000 %s 50%% /\n' "$(fake_value free_kb 2000000)"
     "cat": r"""start_command cat "$@"
 case "${1:-}" in
   *os-release) "$REAL_CAT" "$FAKE_PI_DATA/os_release" ;;
-  *90-onesheet.conf)
-    if [ -f "$FAKE_PI_DATA/sysctl" ]; then "$REAL_CAT" "$FAKE_PI_DATA/sysctl"; else exit 1; fi
-    ;;
   *) "$REAL_CAT" "$@" ;;
 esac
 """,
@@ -61,13 +58,7 @@ done
 if [ "$installing" -eq 1 ]; then printf 'Setting up made-up packages\n'; fi
 """,
     "tee": r"""start_command tee "$@"
-last="${!#}"
-case "$last" in
-  *90-onesheet.conf) "$REAL_CAT" > "$FAKE_PI_DATA/sysctl" ;;
-  *) "$REAL_TEE" "$@" ;;
-esac
-""",
-    "sysctl": r"""start_command sysctl "$@"
+"$REAL_TEE" "$@"
 """,
     "loginctl": r"""start_command loginctl "$@"
 case "${1:-}" in
@@ -170,7 +161,6 @@ for arg in "$@"; do case "$arg" in -*r*) recursive=1 ;; esac; done
 for target in "$@"; do
   case "$target" in
     -*) continue ;;
-    *90-onesheet.conf) "$REAL_RM" -f "$FAKE_PI_DATA/sysctl" ;;
     *) if [ "$recursive" -eq 1 ]; then "$REAL_RM" -rf "$target"; else "$REAL_RM" -f "$target"; fi ;;
   esac
 done
@@ -204,20 +194,6 @@ if [ "$release_file" -eq 1 ]; then
 fi
 case "$url" in
   *"/api/health"*)
-    service="$HOME/.config/systemd/user/onesheet.service"
-    service_port=80
-    if [ -f "$service" ]; then
-      service_port=8080
-      while IFS= read -r line || [ -n "$line" ]; do
-        case "$line" in ExecStart=*"-m onesheet"*)
-          case "$line" in *--recover*) ;; *)
-            port="$(printf '%s' "$line" | "$REAL_SED" -n "$PORT_SED")"
-            if [ -n "$port" ]; then service_port="$port"; fi
-            break
-          ;; esac
-        ;; esac
-      done < "$service"
-    fi
     url_port=80
     case "$url" in
       http://*:*)
@@ -226,7 +202,7 @@ case "$url" in
         url_port="${hostpart##*:}"
         ;;
     esac
-    if [ "$url_port" != "$service_port" ]; then exit 7; fi
+    if [ "$url_port" != "8080" ]; then exit 7; fi
     remaining="$(fake_value health_fail_times 0)"
     if [ "$remaining" -gt 0 ]; then
       printf '%s\n' "$((remaining - 1))" > "$FAKE_PI_DATA/health_fail_times"
