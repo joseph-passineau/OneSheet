@@ -230,4 +230,41 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 
 ## Review
 
-*Filled in by the reviewer.*
+*Reviewed on 2026-12-21, at `fa73766`.*
+
+**Verdict: changes needed, and close.** The protection itself is right: without a session, every protected request is refused during setup, only a loopback client receives the number, and made-up headers don't change that. Every check passes, except `shellcheck`, which isn't installed on this PC. In the simulator, the number screen has the right sizes at 390 px, and "Set up your display" is complete in the four directions.
+
+### Must fix
+
+- [ ] **Must fix 1: a refused rotation is skipped, and so is the number screen.** `web/static/setup.js`, `onScreenNext`. Reproduced in the real page: choose "Turn right", tap "The text is upright" before the answer comes, and let the answer be a 401 with `pairing`, as after a restart. `saveRotation` swallows the refusal, so the step is marked as done and "Connect to TMDB" replaces the number screen, although the rotation wasn't saved. Go on only when the save succeeded: let `saveRotation` say whether it did. After the number, the same step comes back, with the rotation the service has. Test it with an answer that arrives after the tap, for a `pairing` 401 and for another error.
+
+- [ ] **Must fix 2: breakages that no test notices.** Each was tried on a copy of the branch.
+  - `display.js` can stop drawing the number: remove `createNoticeCode` from the line, and every JavaScript test still passes. Without the number, nobody can set up a display.
+  - The list of players can keep refreshing behind the number screen (`requirePairing`, `ctx.players.stop()`). Each refused refresh would empty the field while the person types.
+  - `onesheet.service` can get `--port 80` back: `test_ports.py` still passes. Task 4 asked for one test that fails when any port in `packaging/` differs.
+  - `setup.sh` can lose `chmod 700`. The ARM suite wouldn't notice either, because the service does the same a moment later. Check that the script asks for it before anything else is written in the folder.
+  - The wrong tries can stop being "in a row" (`Pairing.open`, `self._tries.reset()`). Test four wrong numbers, the right one, then a wrong one: it answers 403, not 429.
+  - The number can be logged when it is made. The log test only looks at the tries: start its capture before the application is created.
+  - A 401 without a known `reason` can count as "setup is done", in `loadSetup` and in `readDone`. Test that it doesn't.
+  - `beginSetup` can bind the buttons a second time after the number is typed again. Test that one tap then sends one request.
+
+- [ ] **Must fix 3: blank lines were removed to stay under 300 lines.** `web/static/companion.js` and `display.css`. The limit asks to split a file, not to squeeze it. Put the blank lines back. Move the start of the setup and the pairing (`startSetup`, `finishPairing`, `handleUnauthorized`, `openPinScreen`) out of `companion.js` into their own module, and the `@font-face` rules out of `display.css` into `fonts.css`, or an equivalent split.
+
+### Suggestions
+
+- [ ] **Suggestion 1: a lost connection just after the right number leaves the setup.** `companion.js`, `finishPairing`. If `GET /api/setup` fails once, the page goes to the display tab with setup not done, and only a reload brings it back. Not tried, read in the code. Stay on the number screen with "Could not continue. Try again." instead.
+- [ ] **Suggestion 2: small leftovers.** `noteUnauthorized` in `elements.js` is no longer used: remove it. `UnauthorizedError` always says "Enter the PIN.", even when the number is asked for: use a sentence that fits its `reason`.
+- [ ] **Suggestion 3: a name that no longer fits.** `Pairing` returns a `PinOpenResult` with a `PinOpenStatus`. Both now belong to `sessions.py`, under names without "Pin".
+- [ ] **Suggestion 4: documents.** In `brief.md`, "On the first start" begins two sentences of the same paragraph: merge them. In `docs/roadmap.md`, milestone 5 still says "Planned".
+
+### Answers about the report
+
+- Leaving the line out when the database can't say whether setup is done is right: showing nothing is the safe side.
+- Refusing `POST /api/pin/open` during setup is right.
+
+### Not verified
+
+- The ARM suite: it runs once the owner pushes. Its new steps were only read.
+- Another device on a real network. The tests make up the client's address, and the display was only opened on this PC.
+- No Raspberry Pi: the reinstall from 1.0.0, the permissions of a real `~/.onesheet`, and a real phone.
+- `shellcheck` didn't run here. GitHub runs it.
