@@ -213,7 +213,20 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 
 ## Report
 
-*Filled in by the coder.*
+- **Tasks done:** All nine tasks, one commit each, then this report. `uv run python -m tools.check` passed on Python 3.13, including all Python and JavaScript tests; ShellCheck was skipped on this PC because it is not installed.
+- **Differences from the plan, and why:**
+  - Task 1: `WebOptions` and `resolve_options` moved to `web/app_options.py`; tests and callers import them there. `pin.py` keeps `PinService` and uses `Sessions` and `TryLimit` from the new `sessions.py`.
+  - Task 3: the mode is tested by recording the requested mode on Windows and checking the real mode on POSIX.
+  - Task 4: `WebOptions` also defaults to port 8080, and `update_network.py` imports the same `DEFAULT_PORT`. The fake Raspberry Pi's curl now accepts only port 8080. The fake sysctl wrapper and state were removed with the packaging setting.
+  - Task 5: `PinService` accepts the shared `Sessions` object, and `Pairing` also uses it with its own `TryLimit`. `POST /api/pin/open` refuses during setup. The protected middleware and update routes distinguish `reason` values `pairing` and `pin`.
+  - Task 6: the extra setup line is added per client by `/events/display`; the shared view is unchanged. If the database cannot say whether setup is done, the line is left out. The two notices were checked in a browser at the four rotations with nothing cut.
+  - Task 7: `createCodeEntry` in `elements.js` is shared by `pin_screen.js` and the new `pair_screen.js`. Setup keeps the interrupted step when a `pairing` 401 comes back, and the existing setup timer polls while the number screen is open. The number screen was checked in the simulator at 390 px: 350 px fields and buttons of at least 48 px.
+  - Task 8: the simulator needed no source change because it uses the real service; a test now reads the number from its loopback display stream. The ARM scenario sets a PIN during setup, checks `~/.onesheet` is `0700`, reads the pairing number from `/events/display`, refuses an update without a session, signs in with the PIN around each update, and sets the folder back after changing it to `0755`. It also checks `/etc/sysctl.d/` before and after install and uninstall. ARM helper tests run on the PC; the ARM suite itself cannot run here.
+  - Task 9: `display-setup.png` was regenerated from the mockup at 540 × 960 with `?preview#setup` using headless Edge. The version is 1.1.0 in `pyproject.toml` and `uv.lock`.
+- **Not tested, or not certain:**
+  - No real Raspberry Pi or ARM container was used. The GitHub ARM run has not happened because I can't push; its failures will need review fixes.
+  - ShellCheck was not installed on this PC; that one check was reported skipped by `tools.check`.
+  - The guide pages other than the regenerated picture were not opened in a browser at 390 px; `tools.check` validated their links, headings, pictures and wording.
 
 ## Review
 
