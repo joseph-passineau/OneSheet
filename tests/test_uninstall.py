@@ -92,10 +92,16 @@ def test_uninstall_closes_the_kiosk_before_removing_files(tmp_path: Path) -> Non
     assert marker.read_text(encoding="utf-8") == "--exit"
 
 
-def test_uninstall_keeps_linger_when_onesheet_did_not_enable_it(tmp_path: Path) -> None:
+def test_install_and_uninstall_keep_linger_that_was_already_on(tmp_path: Path) -> None:
     pi = FakePi(tmp_path, autostart=EXISTING_AUTOSTART)
     pi.update_state(linger=True)
-    assert pi.run_install().returncode == 0
+    first = pi.run_install()
+    assert first.returncode == 0, first.stderr
+    assert not (pi.home / ".local/share/onesheet/linger-enabled").exists()
+    state = pi.state()
+    assert state["linger"] is True
+    assert called(state, "loginctl", "show-user", "pi", "--property=Linger", "--value")
+    assert not called(state, "loginctl", "enable-linger")
     pi.clear_calls()
     assert pi.run_uninstall().returncode == 0
     state = pi.state()

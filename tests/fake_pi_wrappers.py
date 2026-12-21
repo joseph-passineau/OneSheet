@@ -71,16 +71,36 @@ esac
 """,
     "loginctl": r"""start_command loginctl "$@"
 case "${1:-}" in
-  show-linger)
-    if [ "$(fake_value linger 0)" = "1" ]; then
-      printf 'Linger=yes\n'
-    else
-      printf 'Linger=no\n'
+  show-user)
+    shift
+    user=""; property=""; value=0
+    for arg in "$@"; do
+      case "$arg" in
+        --property=*) property="${arg#--property=}" ;;
+        --value) value=1 ;;
+        -*) printf 'loginctl: unknown option %s\n' "$arg" >&2; exit 1 ;;
+        *) user="$arg" ;;
+      esac
+    done
+    if [ "$user" != "$(fake_value user pi)" ] || [ "$property" != "Linger" ]; then
+      printf 'loginctl: invalid show-user arguments\n' >&2
+      exit 1
     fi
+    if [ "$(fake_value linger 0)" = "1" ]; then answer=yes; else answer=no; fi
+    if [ "$value" -eq 1 ]; then printf '%s\n' "$answer"; else printf 'Linger=%s\n' "$answer"; fi
     ;;
-  enable-linger) printf '1\n' > "$FAKE_PI_DATA/linger" ;;
-  disable-linger) printf '0\n' > "$FAKE_PI_DATA/linger" ;;
-  *) exit 1 ;;
+  enable-linger|disable-linger)
+    if [ -n "${2:-}" ] && [ "${2:-}" != "$(fake_value user pi)" ]; then
+      printf 'loginctl: no such user %s\n' "$2" >&2
+      exit 1
+    fi
+    enabled=1; [ "${1:-}" = "enable-linger" ] || enabled=0
+    printf '%s\n' "$enabled" > "$FAKE_PI_DATA/linger"
+    ;;
+  *)
+    printf 'loginctl: unknown command "%s"\n' "${1:-}" >&2
+    exit 1
+    ;;
 esac
 """,
     "systemctl": r"""start_command systemctl "$@"

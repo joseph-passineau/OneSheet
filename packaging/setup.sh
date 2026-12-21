@@ -157,8 +157,8 @@ install_user_files() {
 
 enable_linger() {
   local linger=""
-  linger="$(loginctl show-linger "$USER_NAME" 2>/dev/null || true)"
-  if [ "$linger" != "Linger=yes" ]; then
+  linger="$(loginctl show-user "$USER_NAME" --property=Linger --value 2>/dev/null || true)"
+  if [ "$linger" != "yes" ]; then
     sudo loginctl enable-linger "$USER_NAME"
     : > "$ROOT/linger-enabled"
     CHANGED=1

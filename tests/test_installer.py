@@ -84,6 +84,12 @@ def test_activate_requires_the_health_version_to_match(
     assert FAILURE_START in result.stdout
 
 
+def test_the_installer_reads_the_linger_value_with_show_user() -> None:
+    setup = (PACKAGING / "setup.sh").read_text(encoding="utf-8")
+    assert 'loginctl show-user "$USER_NAME" --property=Linger --value' in setup
+    assert "show-linger" not in setup
+
+
 def test_the_installer_syncs_before_marking_a_version_complete() -> None:
     setup = (PACKAGING / "setup.sh").read_text(encoding="utf-8")
     assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
