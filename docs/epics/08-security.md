@@ -248,7 +248,7 @@ The rules are in [0016](../adr/0016-pairing-code.md).
   - A 401 without a known `reason` can count as "setup is done", in `loadSetup` and in `readDone`. Test that it doesn't.
   - `beginSetup` can bind the buttons a second time after the number is typed again. Test that one tap then sends one request.
 
-- [ ] **Must fix 3: blank lines were removed to stay under 300 lines.** `web/static/companion.js` and `display.css`. The limit asks to split a file, not to squeeze it. Put the blank lines back. Move the start of the setup and the pairing (`startSetup`, `finishPairing`, `handleUnauthorized`, `openPinScreen`) out of `companion.js` into their own module, and the `@font-face` rules out of `display.css` into `fonts.css`, or an equivalent split.
+- [x] **Must fix 3: blank lines were removed to stay under 300 lines.** `web/static/companion.js` and `display.css`. The limit asks to split a file, not to squeeze it. Put the blank lines back. Move the start of the setup and the pairing (`startSetup`, `finishPairing`, `handleUnauthorized`, `openPinScreen`) out of `companion.js` into their own module, and the `@font-face` rules out of `display.css` into `fonts.css`, or an equivalent split.
 
 ### Suggestions
 
