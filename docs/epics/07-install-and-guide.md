@@ -564,3 +564,11 @@ The same failure also saved an empty journal again ("No journal files were found
 - [x] **Must fix 39: the install workflow fails after a passing suite.** `.github/workflows/install.yml`, the `setup-uv` step. Add `enable-cache: false`. A test checks it. Leave `check.yml` as it is: it runs `uv sync`, which fills the cache.
 
   Fixed by the reviewer at the owner's request: `enable-cache: false` in `install.yml`, with `test_setup_uv_saves_no_cache_in_the_install_workflow`, which fails without it.
+
+### Final result
+
+*Checked on 2026-12-21, pull request 10, at `b92a550`.*
+
+**Verdict: accepted. Epic 07 is done.** Every check, the site build and the ARM suite pass on GitHub. On the official Raspberry Pi OS image, the suite installs, restarts, sets up from the phone, survives a killed browser and a power cut, answers "Already up to date" the second time, updates to 1.1.0, goes back from a broken 1.2.0, and uninstalls. The five pictures were looked at and are right. The runs found one bug in OneSheet itself (must fix 38, linger), now fixed and tested.
+
+**Not proven by these runs:** Raspberry Pi OS's automatic login and first-start setup (they need text consoles that a container doesn't have), the real graphics chip, the HDMI screen, the Wi-Fi and real players. The first install on a real Raspberry Pi shows those. Publishing a release and the guide on GitHub Pages happen after the merge.
