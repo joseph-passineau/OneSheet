@@ -61,7 +61,7 @@ next_url: /updates.html
   </section>
   <section class="info-card">
     <h2 id="language-pin-and-tmdb-key">Language, PIN and TMDB key</h2>
-    <p>Choose the poster language: English (Canada) or French (Canada). Turn the PIN on to protect settings with a 4 to 6 digit code. Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi; see <a href="if-something-is-wrong.html#a-forgotten-pin">If something is wrong</a>. Replace the TMDB key here if you ever need to.</p>
+    <p>Choose the poster language: English (Canada) or French (Canada). Turn the PIN on to protect settings with a 4 to 6 digit code. Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi; see <a href="if-something-is-wrong.html#a-forgotten-pin">If something is wrong</a>. Replace the API Read Access Token here if you ever need to; the page explains how to get one.</p>
   </section>
   <section class="info-card">
     <h2 id="updates">Updates</h2>

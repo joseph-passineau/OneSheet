@@ -31,14 +31,14 @@
       <section data-screen="setup-key">
         <p class="step">Step 2 of 5</p>
         <h1>Connect to TMDB</h1>
-        <p>Posters and film details come from TMDB, a free movie database. You need your own key.</p>
+        <p>Posters and film details come from TMDB, a free movie database. You need your own API Read Access Token.</p>
         <ol>
           <li>Create a free account on themoviedb.org.</li>
           <li>In your account settings, open <b>API</b> and ask for access.</li>
-          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it here.</li>
+          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it below.</li>
         </ol>
-        <label class="field">TMDB key <input type="password" autocomplete="off"></label>
-        <p class="hint">The key stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
+        <label class="field">API Read Access Token <input type="password" autocomplete="off"></label>
+        <p class="hint">It stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
         <a class="button button--primary" href="#setup-language">Check the key and continue</a>
         <a class="button" href="#setup-screen">Back</a>
       </section>
@@ -339,7 +339,12 @@
         <a class="button" href="#settings-access">Save the PIN</a>
         <p class="hint">Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi.</p>
 
-        <h2>TMDB key</h2>
+        <h2>API Read Access Token</h2>
+        <ol>
+          <li>Create a free account on themoviedb.org.</li>
+          <li>In your account settings, open <b>API</b> and ask for access.</li>
+          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it below.</li>
+        </ol>
         <label class="field">Replace the key <input type="password" autocomplete="off" placeholder="A key is saved"></label>
         <a class="button" href="#settings">Check and save the new key</a>
       </section>

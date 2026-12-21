@@ -23,7 +23,7 @@ next_url: /every-day.html
     <div class="phone-frame">
       <div class="phone-frame__body">
         <span class="phone-frame__notch" aria-hidden="true"></span>
-        <img src="assets/images/companion-setup.png" width="430" height="932" loading="lazy" alt="Step 2 of setup in the OneSheet companion, Connect to TMDB, with instructions and a field for the TMDB key.">
+        <img src="assets/images/companion-setup.png" width="430" height="932" loading="lazy" alt="Step 2 of setup in the OneSheet companion, Connect to TMDB, with instructions and a field for the API Read Access Token.">
       </div>
     </div>
     <figcaption>The companion opens in your phone's browser. No app to install.</figcaption>

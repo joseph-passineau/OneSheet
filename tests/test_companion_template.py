@@ -13,6 +13,7 @@ TEMPLATE = (
     / "templates"
     / "companion.html"
 )
+INSTRUCTION_PLACES = 2
 
 
 class _CompanionParser(HTMLParser):
@@ -39,6 +40,19 @@ class _CompanionParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == "section":
             self.current_screen = None
+
+
+def test_setup_and_settings_name_the_api_read_access_token_and_how_to_get_it() -> None:
+    html = TEMPLATE.read_text(encoding="utf-8")
+    assert "You need your own API Read Access Token." in html
+    assert '<label class="field">API Read Access Token <input class="setup-key"' in html
+    assert "<h2>API Read Access Token</h2>" in html
+    for instruction in (
+        "Create a free account on themoviedb.org.",
+        "open <b>API</b> and ask for access.",
+        "Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it below.",
+    ):
+        assert html.count(instruction) == INSTRUCTION_PLACES
 
 
 def test_every_hash_link_and_every_screen_name_has_its_screen() -> None:

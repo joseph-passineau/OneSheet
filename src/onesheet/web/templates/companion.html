@@ -30,14 +30,14 @@
       <section data-screen="setup-key" hidden>
         <p class="step setup-step">Step 2 of 5</p>
         <h1>Connect to TMDB</h1>
-        <p>Posters and film details come from TMDB, a free movie database. You need your own key.</p>
+        <p>Posters and film details come from TMDB, a free movie database. You need your own API Read Access Token.</p>
         <ol>
           <li>Create a free account on themoviedb.org.</li>
           <li>In your account settings, open <b>API</b> and ask for access.</li>
-          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it here.</li>
+          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it below.</li>
         </ol>
-        <label class="field">TMDB key <input class="setup-key" type="password" autocomplete="off"></label>
-        <p class="hint">The key stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
+        <label class="field">API Read Access Token <input class="setup-key" type="password" autocomplete="off"></label>
+        <p class="hint">It stays on your Raspberry Pi. It crosses your home network without encryption once, when you save it.</p>
         <button type="button" class="button button--primary setup-key-next">Check the key and continue</button>
         <p class="error setup-key-error" role="status" hidden></p>
         <a class="button setup-back" href="#setup-screen">Back</a>
@@ -291,7 +291,12 @@
         <p class="hint access-pin-saved" role="status" hidden></p>
         <p class="hint">Picking a title never needs the PIN. If you forget it, it can only be removed on the Raspberry Pi.</p>
 
-        <h2>TMDB key</h2>
+        <h2>API Read Access Token</h2>
+        <ol>
+          <li>Create a free account on themoviedb.org.</li>
+          <li>In your account settings, open <b>API</b> and ask for access.</li>
+          <li>Copy the <b>API Read Access Token</b>, the longer of the two codes, and paste it below.</li>
+        </ol>
         <label class="field access-key-field">Replace the key <input class="access-key" type="password" autocomplete="off" placeholder="A key is saved"></label>
         <p class="hint access-key-environment" hidden>This key comes from the computer's environment.</p>
         <button type="button" class="button access-key-save">Check and save the new key</button>
