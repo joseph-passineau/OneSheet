@@ -556,3 +556,9 @@ The same failure also saved an empty journal again ("No journal files were found
   - Make the made-up `loginctl` behave like the real one: answer `show-user USER --property=Linger --value`, and fail with an error for any command the real one doesn't have, `show-linger` included.
   - Tests: a second install says "Already up to date" and runs no `enable-linger`; with linger already on before the first install, no `linger-enabled` is written, and the uninstall leaves linger on.
   - Search `packaging/` and `site/` for any other command that the made-up Raspberry Pi accepts but the real one doesn't, and say what you found in the Report.
+
+### Eleventh runs on GitHub
+
+*Read on 2026-12-21, pull request 10, at `c8e1121`.* Must fix 38 works, and **the whole ARM suite passed** (373 seconds): the first install, the restart, the setup from the phone, the killed browser, the power cut, the same command again ("Already up to date"), a good update to 1.1.0, a bad update to 1.2.0 that went back, and the uninstall. The five pictures are right. The job still failed, after the suite, in the clean-up of `setup-uv`: `Cache path /home/runner/work/_temp/setup-uv-cache does not exist on disk`. Its `enable-cache` is `auto` by default, which turns the cache on for GitHub-hosted runners ([setup-uv's README at v10.4.2](https://github.com/astral-sh/setup-uv/blob/36300bab3f61b84e19f32b6bd26b7897f3c7e951/README.md)), but this workflow never fills it.
+
+- [ ] **Must fix 39: the install workflow fails after a passing suite.** `.github/workflows/install.yml`, the `setup-uv` step. Add `enable-cache: false`. A test checks it. Leave `check.yml` as it is: it runs `uv sync`, which fills the cache.
