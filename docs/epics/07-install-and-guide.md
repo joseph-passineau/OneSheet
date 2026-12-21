@@ -572,3 +572,7 @@ The same failure also saved an empty journal again ("No journal files were found
 **Verdict: accepted. Epic 07 is done.** Every check, the site build and the ARM suite pass on GitHub. On the official Raspberry Pi OS image, the suite installs, restarts, sets up from the phone, survives a killed browser and a power cut, answers "Already up to date" the second time, updates to 1.1.0, goes back from a broken 1.2.0, and uninstalls. The five pictures were looked at and are right. The runs found one bug in OneSheet itself (must fix 38, linger), now fixed and tested.
 
 **Not proven by these runs:** Raspberry Pi OS's automatic login and first-start setup (they need text consoles that a container doesn't have), the real graphics chip, the HDMI screen, the Wi-Fi and real players. The first install on a real Raspberry Pi shows those. Publishing a release and the guide on GitHub Pages happen after the merge.
+
+### Security audit after version 1.0.0
+
+Its findings, including the one about the Updates page of task 6, are answered in [epic 08](08-security.md).

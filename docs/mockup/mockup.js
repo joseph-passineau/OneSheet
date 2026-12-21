@@ -45,9 +45,16 @@ function renderPoster(content) {
   poster.alt = title;
 }
 
-function createNoticeLine({ text, address }) {
+function createNoticeCode(code) {
+  const element = createElement("strong", code);
+  element.className = "notice__code";
+  return element;
+}
+
+function createNoticeLine({ text, address, code }) {
   const line = createElement("p", text);
   if (address) line.append(createElement("strong", address));
+  if (code) line.append(createNoticeCode(code));
   return line;
 }
 

@@ -8,6 +8,7 @@ Each milestone ends with something the friend can run or see.
 | [2: now playing](#milestone-2-now-playing) | Done |
 | [3: idle posters](#milestone-3-idle-posters) | Done |
 | [4: install](#milestone-4-install) | Code done: installer, full screen, updates, ARM tests and user guide. Version 1.0.0 is ready to publish and try. |
+| [5: security](#milestone-5-security) | Planned |
 
 ## Milestone 1: probe
 
@@ -44,6 +45,12 @@ Title sources, TMDB matching and the display with the modern theme, developed ag
 [Epic 07](epics/07-install-and-guide.md): one command to install, start on boot, full screen, updates from the companion, and the user guide on GitHub Pages. Done: the ARM tests pass on GitHub, and the real Raspberry Pi try comes with the first install.
 
 **Done when** someone follows the guide alone, from an empty card to a working display, and version 1.0.0 is published.
+
+## Milestone 5: security
+
+[Epic 08](epics/08-security.md): a number on the display before the first setup, updates behind the PIN, a private data folder, and port 8080, which needs no system setting.
+
+**Done when** a phone that can't see the display can't set it up, and version 1.1.0 is ready to publish.
 
 ## Later
 
