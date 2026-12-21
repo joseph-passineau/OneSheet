@@ -238,7 +238,7 @@ The rules are in [0016](../adr/0016-pairing-code.md).
 
 - [x] **Must fix 1: a refused rotation is skipped, and so is the number screen.** `web/static/setup.js`, `onScreenNext`. Reproduced in the real page: choose "Turn right", tap "The text is upright" before the answer comes, and let the answer be a 401 with `pairing`, as after a restart. `saveRotation` swallows the refusal, so the step is marked as done and "Connect to TMDB" replaces the number screen, although the rotation wasn't saved. Go on only when the save succeeded: let `saveRotation` say whether it did. After the number, the same step comes back, with the rotation the service has. Test it with an answer that arrives after the tap, for a `pairing` 401 and for another error.
 
-- [ ] **Must fix 2: breakages that no test notices.** Each was tried on a copy of the branch.
+- [x] **Must fix 2: breakages that no test notices.** Each was tried on a copy of the branch.
   - `display.js` can stop drawing the number: remove `createNoticeCode` from the line, and every JavaScript test still passes. Without the number, nobody can set up a display.
   - The list of players can keep refreshing behind the number screen (`requirePairing`, `ctx.players.stop()`). Each refused refresh would empty the field while the person types.
   - `onesheet.service` can get `--port 80` back: `test_ports.py` still passes. Task 4 asked for one test that fails when any port in `packaging/` differs.

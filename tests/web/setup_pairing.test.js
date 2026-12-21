@@ -3,7 +3,11 @@ import { test } from "node:test";
 
 import { ensureOk, setUnauthorizedHandler } from "../../src/onesheet/web/static/elements.js";
 import { PAIR_SCREEN_ID } from "../../src/onesheet/web/static/setup_context.js";
-import { PROGRESS_KEY, SETUP_POLL_MS } from "../../src/onesheet/web/static/setup_state.js";
+import {
+  PLAYERS_REFRESH_MS,
+  PROGRESS_KEY,
+  SETUP_POLL_MS,
+} from "../../src/onesheet/web/static/setup_state.js";
 import {
   choose,
   fakeStorage,
@@ -125,6 +129,92 @@ test("while the number screen is open the existing poll watches for the setup en
   assert.equal(controller.active, false);
   assert.equal(controller.pairing, false);
   assert.equal(storage.values.has(PROGRESS_KEY), false);
+});
+
+test("a 401 without a known reason is not setup done in load or the poll", async () => {
+  const storage = fakeStorage({ [PROGRESS_KEY]: JSON.stringify(["screen"]) });
+  const dom = setupDom();
+  const fetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ detail: "Enter the PIN." }),
+  });
+  const { controller } = makeController(dom, fetch, { storage });
+  await assert.rejects(controller.load());
+  assert.equal(controller.active, false);
+  assert.equal(controller.pairing, false);
+  assert.equal(storage.values.has(PROGRESS_KEY), true);
+
+  const pollDom = setupDom();
+  let calls = 0;
+  const pollFetch = async (url) => {
+    if (url === "/api/setup") {
+      calls += 1;
+      if (calls === 1) return jsonResponse(setupData());
+      return { ok: false, status: 401, json: async () => ({ detail: "Enter the PIN." }) };
+    }
+    return jsonResponse([]);
+  };
+  const made = makeController(pollDom, pollFetch);
+  await made.controller.load();
+  made.controller.begin();
+  made.controller.onShown("screen");
+  const pollTimer = made.timers.find((timer) => timer.delay === SETUP_POLL_MS && timer.active);
+  assert.ok(pollTimer);
+  pollTimer.callback();
+  await flush();
+  assert.deepEqual(made.done, []);
+  assert.equal(made.controller.active, true);
+  assert.equal(made.controller.pairing, false);
+  assert.deepEqual(made.shown, []);
+});
+
+test("the number screen stops the player list refresh", async () => {
+  const dom = setupDom();
+  const fetch = async (url) => {
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/players") return jsonResponse([]);
+    return jsonResponse({});
+  };
+  const { controller, timers } = makeController(dom, fetch);
+  await controller.load();
+  controller.begin();
+  controller.onShown("players");
+  await flush();
+  const activeBefore = timers.filter((timer) => timer.active && timer.delay === PLAYERS_REFRESH_MS);
+  assert.equal(activeBefore.length, 2);
+  controller.requirePairing();
+  const activeAfter = timers.filter((timer) => timer.active && timer.delay === PLAYERS_REFRESH_MS);
+  assert.equal(activeAfter.length, 1);
+  assert.equal(activeBefore.at(-1).active, false);
+});
+
+test("typing the number again does not bind a button twice", async () => {
+  const dom = setupDom();
+  const storage = fakeStorage({ [PROGRESS_KEY]: JSON.stringify(["screen"]) });
+  const keyPuts = [];
+  const fetch = async (url, options = {}) => {
+    if (url === "/api/setup") return jsonResponse(setupData());
+    if (url === "/api/key" && options.method === "PUT") {
+      keyPuts.push(options.body);
+      return jsonResponse({});
+    }
+    return jsonResponse({});
+  };
+  const { controller } = makeController(dom, fetch, { storage });
+  await controller.load();
+  controller.onShown("key");
+  controller.begin();
+  controller.requirePairing();
+  const resumed = await controller.resumeAfterPairing();
+  assert.deepEqual(resumed, { done: false, step: "key" });
+  controller.begin();
+  controller.onShown("key");
+  dom.keyInput.value = "made-up-key";
+  dom.keyButton.fire("click");
+  await flush();
+  await flush();
+  assert.equal(keyPuts.length, 1);
 });
 
 test("a pairing 401 from the poll does not end setup and shows the number screen", async () => {

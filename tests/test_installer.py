@@ -94,6 +94,13 @@ def test_the_installer_syncs_before_marking_a_version_complete() -> None:
     assert setup.index("\n    sync\n") < setup.index(': > "$VERSION_DIR/complete"')
 
 
+def test_the_installer_makes_the_folder_private_before_writing_its_log() -> None:
+    lines = (PACKAGING / "setup.sh").read_text(encoding="utf-8").splitlines()
+    mkdir_line = lines.index('mkdir -p "$LOG_DIR"')
+    assert lines[mkdir_line + 1] == 'chmod 700 "$HOME/.onesheet"'
+    assert lines[mkdir_line + 2] == 'exec >>"$LOG_FILE" 2>&1'
+
+
 @pytest.mark.parametrize("setting", ["release_missing", "archive_missing"])
 def test_a_missing_release_file_is_not_blamed_on_the_network(tmp_path: Path, setting: str) -> None:
     pi = FakePi(tmp_path)

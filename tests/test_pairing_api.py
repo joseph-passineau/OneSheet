@@ -285,10 +285,11 @@ def test_the_number_never_appears_in_logs_after_a_right_and_a_wrong_try(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    app, _store = _app(tmp_path, monkeypatch)
-    with caplog.at_level(logging.DEBUG), TestClient(app) as client:
-        wrong = client.post("/api/pairing/open", json={"number": WRONG_NUMBER})
-        right = client.post("/api/pairing/open", json={"number": SPACED_NUMBER})
+    with caplog.at_level(logging.DEBUG):
+        app, _store = _app(tmp_path, monkeypatch)
+        with TestClient(app) as client:
+            wrong = client.post("/api/pairing/open", json={"number": WRONG_NUMBER})
+            right = client.post("/api/pairing/open", json={"number": SPACED_NUMBER})
     assert wrong.status_code == HTTP_FORBIDDEN
     assert right.status_code == HTTP_NO_CONTENT
     for text in (wrong.text, right.text, caplog.text):

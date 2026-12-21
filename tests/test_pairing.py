@@ -98,6 +98,14 @@ def test_the_fifth_wrong_number_blocks_every_try_for_one_minute(
     )
 
 
+def test_a_right_number_resets_wrong_tries_in_a_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    pairing = _pairing(monkeypatch)
+    for _ in range(4):
+        assert pairing.open("000000", START).status is PinOpenStatus.WRONG
+    assert pairing.open(MADE_UP_NUMBER, START).status is PinOpenStatus.OPENED
+    assert pairing.open("000000", START).status is PinOpenStatus.WRONG
+
+
 def test_pairing_shares_the_pin_sessions_but_has_its_own_try_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

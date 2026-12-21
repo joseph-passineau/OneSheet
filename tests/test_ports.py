@@ -17,6 +17,7 @@ from onesheet.web.routes import companion_address
 from onesheet.web.server import DEFAULT_PORT
 
 LOCAL_URL = re.compile(r"http://127\.0\.0\.1(?::(\d+))?/")
+PORT_FLAG = re.compile(r"--port(?:\s+|=)(\d+)")
 EXPECTED_PORT = 8080
 PACKAGING_URLS = 3
 
@@ -32,6 +33,16 @@ def test_packaging_uses_the_python_port() -> None:
     assert len(found_urls) >= PACKAGING_URLS
     for name, value in found_urls:
         assert value == port, (name, value)
+
+
+def test_the_service_uses_the_python_port_without_a_port_flag() -> None:
+    service = (PACKAGING / "onesheet.service").read_text(encoding="utf-8")
+    assert "--port" not in service
+    port = str(DEFAULT_PORT)
+    for name in ("setup.sh", "uninstall", "onesheet-kiosk"):
+        text = (PACKAGING / name).read_text(encoding="utf-8")
+        for found in PORT_FLAG.findall(text):
+            assert found == port, (name, found)
 
 
 def test_the_updater_health_address_uses_the_python_port() -> None:

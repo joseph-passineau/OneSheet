@@ -11,6 +11,7 @@ import {
   rotationDegrees,
   shouldPlayPowerOn,
 } from "./display_logic.js";
+import { createNoticeLine } from "./display_notice.js";
 
 const EMPTY_LINE = "";
 
@@ -75,23 +76,6 @@ function createFact([name, value]) {
   const fact = document.createElement("div");
   fact.append(createElement("dt", name), createElement("dd", value));
   return fact;
-}
-
-function createNoticeCode(code) {
-  const element = createElement("strong", code);
-  element.className = "notice__code";
-  return element;
-}
-
-function createNoticeLine(line) {
-  const paragraph = createElement("p", line.text);
-  if (line.address !== null && line.address !== undefined) {
-    paragraph.append(createElement("strong", line.address));
-  }
-  if (line.code !== null && line.code !== undefined) {
-    paragraph.append(createNoticeCode(line.code));
-  }
-  return paragraph;
 }
 
 function renderNotice(view) {
