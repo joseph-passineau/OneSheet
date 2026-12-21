@@ -18,7 +18,7 @@ IMAGE_BASE = "https://downloads.raspberrypi.com/raspios_arm64/images"
 IMAGE_FOLDER_PREFIX = "raspios_arm64-"
 IMAGE_SUFFIX = "-raspios-trixie-arm64.img.xz"
 SHA_CHUNK = 1024 * 1024
-IMAGE_EXTRA_BYTES = 2 * 1024 * 1024 * 1024
+IMAGE_EXTRA_BYTES = 8 * 1024 * 1024 * 1024
 PARTITION_LINE = re.compile(r"^(\d+):", re.MULTILINE)
 
 

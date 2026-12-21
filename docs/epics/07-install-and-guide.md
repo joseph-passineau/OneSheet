@@ -533,7 +533,7 @@ The same failure also saved an empty journal again ("No journal files were found
 
 *Read on 2026-12-21, pull request 10, at `aa92add`.* Must fix 35's numbers settle the card question. The runner's disk has **100 GB free** (`/dev/root 145G`), not 14 GB: the reviewer's reading of GitHub's table was wrong. The test card has only **1.2 GB free before anything is installed** (`/dev/loop0p2 6.8G 5.2G 1.2G`), and the build only adds 30 MB, so the cleanup can't help. This run then failed earlier, for a new reason: the made-up GitHub couldn't start, with `OSError: [Errno 98] Address already in use` on port 443 (journal, `fake_origin.py` line 241). The container shares the runner's network, since it is started without `--private-network` ([systemd-nspawn](https://github.com/systemd/systemd/blob/v257/man/systemd-nspawn.xml)), so something on the runner held port 443. The run doesn't say what.
 
-- [ ] **Must fix 36: a bigger card, and a clear answer when port 443 is taken.** `tests/install/`.
+- [x] **Must fix 36: a bigger card, and a clear answer when port 443 is taken.** `tests/install/`.
   - Set `IMAGE_EXTRA_BYTES` to 8 GB. With must fix 35's check, the run stops early if it is ever too small again.
   - Before starting the made-up GitHub, print `ss -ltnp 'sport = :443'` inside the container. If the port is taken, stop with "Port 443 is already in use on the runner" and that output, instead of waiting 30 seconds for nothing. Don't kill or change what holds it: first we need to know what it is.
   - If `onesheet-origin.service` stops, print `journalctl -u onesheet-origin --no-pager` at once.

@@ -20,6 +20,7 @@ from machine_control import (
     terminate,
     wait_until_stopped,
 )
+from origin_control import check_port_443, wait_for_origin
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
 MACHINE = "onesheet-test"
@@ -268,6 +269,7 @@ class Machine:
 
 
 def start_origin(machine: Machine, release_url: str, releases_api_url: str) -> None:
+    check_port_443(MACHINE, container_run)
     origin = (
         "systemd-run --machine "
         f"{MACHINE} --unit=onesheet-origin --collect --quiet -- "
@@ -286,10 +288,4 @@ def start_origin(machine: Machine, release_url: str, releases_api_url: str) -> N
 
 
 def wait_origin(machine: Machine, release_url: str) -> None:
-    script = (
-        "for i in $(seq 1 30); do "
-        "curl -fsS --max-time 2 "
-        f"{shlex.quote(release_url)} "
-        ">/dev/null && exit 0; sleep 1; done; exit 1"
-    )
-    machine.run(["/bin/bash", "-c", script], timeout=60.0)
+    wait_for_origin(MACHINE, release_url, container_run)
