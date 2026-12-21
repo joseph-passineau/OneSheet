@@ -75,7 +75,7 @@ Classic has large bright areas that stay in place, so its card in the theme pick
 
 A web page served by the Pi. The display shows its QR code during setup, for the first minute after each start unless something is playing, and when a playing title is unknown. The [mockup](mockup/README.md#companion) is the visual reference.
 
-On the first start, it asks for five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
+On the first start, the display shows a pairing code: a number of 6 digits, sent only to a browser on the Pi itself and made anew at each start. The companion asks for it before the five setup questions. On the first start, it then asks for five things: which way to turn the image, the TMDB key, the poster language, the rating limit and the players to follow. Afterwards, it lets people:
 
 - search for a title and tap it to set it as playing, then pause or end it
 - change settings, each on its own page (see below)
@@ -101,7 +101,7 @@ An optional PIN, off by default, protects settings. Picking a title never needs 
 ## Install and updates (version 1.0.0)
 
 - One line in a terminal downloads the latest release, checks its fingerprint and installs it in `~/.local/share/onesheet`, keeping settings and history in `~/.onesheet`. It needs 64-bit Raspberry Pi OS with desktop, and refuses anything else with one sentence before changing anything.
-- The service and the kiosk browser start at boot without a login. The kiosk shows `http://127.0.0.1/display` full screen and restarts if the browser stops.
-- The Updates page on the companion checks for a newer release only when asked and never offers a trial release. An update installs beside the old version, never runs during a film, keeps a copy of the database, waits for the new version to answer ready and stay up for 30 seconds, and puts the old version and database back if it doesn't. A power cut during the switch is repaired before OneSheet starts.
+- The service and the kiosk browser start at boot without a login. The kiosk shows `http://127.0.0.1:8080/display` full screen and restarts if the browser stops.
+- The Updates page on the companion checks for a newer release only when asked and never offers a trial release. With a PIN set, looking for and installing an update need the PIN. An update installs beside the old version, never runs during a film, keeps a copy of the database, waits for the new version to answer ready and stay up for 30 seconds, and puts the old version and database back if it doesn't. A power cut during the switch is repaired before OneSheet starts.
 - The user guide is at `https://joseph-passineau.github.io/OneSheet/`. The app keeps its data on the Pi; only TMDB and, when installing or asked for a version, GitHub receive requests.
 - Not in version 1: turning the screen itself off, a ready-made SD card image, automatic updates, and the classic theme.

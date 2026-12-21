@@ -10,12 +10,12 @@ next_url: /every-day.html
 
 # First setup
 
-<p class="lede">The first time OneSheet starts, the screen shows a code with a welcome message. Scan the code with your phone's camera, then answer five short steps.</p>
+<p class="lede">The first time OneSheet starts, the screen shows a code with a welcome message. Scan the code with your phone's camera, type the number shown on the display, then answer five short steps.</p>
 
 <div class="showcase">
   <figure class="showcase__item">
     <div class="tv-frame">
-      <img src="assets/images/display-setup.png" width="540" height="960" loading="lazy" alt="The OneSheet display on first start, with a Welcome marquee and a QR code on a red curtain under Set up your display.">
+      <img src="assets/images/display-setup.png" width="540" height="960" loading="lazy" alt="The OneSheet display on first start, with a Welcome marquee, a QR code and the number 482 915 to type on the phone under Set up your display.">
     </div>
     <figcaption>The first start: open your phone's camera and scan the code on the display.</figcaption>
   </figure>
@@ -37,6 +37,13 @@ next_url: /every-day.html
     <p>The companion is a web page served by your Raspberry Pi. You'll use it to choose titles and change every setting, today and whenever you like.</p>
   </div>
 </aside>
+
+<h2 id="type-the-number">Type the number</h2>
+
+<p>Before the five steps, the companion asks for the number shown on the display. The page says <strong>Type the number</strong> and: <strong>Look at the display. It shows a number of 6 digits.</strong> It proves that you're in front of the display. You type it only for the first setup.</p>
+<p>Type the number shown on the Raspberry Pi's own screen, then tap <strong>Start the setup</strong>. The space in the number is fine, for example <code>482 915</code>.</p>
+<p>If the Raspberry Pi restarts during setup, the display shows a new number. Type the new one. If you open the companion by typing the display's address on your phone, it looks like <code>192.0.2.10:8080</code>.</p>
+<p>The number only appears on the Raspberry Pi's own screen. On another device, the display says: <strong>The number to type is on the Raspberry Pi's own screen.</strong></p>
 
 <ol class="steps">
   <li class="step-card">

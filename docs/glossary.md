@@ -28,6 +28,7 @@ Use these words in the docs and the code.
 | **Now Playing** | The state when a known title is playing, and that title. |
 | **One sheet** | The film industry's name for a standard theater poster. |
 | **Other posters** | The extra TMDB posters of a playing title, up to five in all, shown in turn during the film. |
+| **Pairing code** | The 6 digit number shown on the display until setup is done, typed on the phone before the setup questions. It is made anew at each start and kept only in memory. |
 | **PIN** | The optional 4 to 6 digit code that protects settings on the companion. |
 | **Play** | One time a title was Now Playing for at least 10 minutes. Several episodes in a row are one play. |
 | **Player** | A device that plays media, such as a Chromecast or a TV. Not the Raspberry Pi. |

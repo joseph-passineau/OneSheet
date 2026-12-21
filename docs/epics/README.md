@@ -11,7 +11,7 @@ An epic is a group of ordered tasks that deliver one roadmap milestone. A coding
 | [05: burn-in and posters](05-burn-in-and-posters.md) (dark screen, other posters, posters without internet) | 3 | Done |
 | [06: setup from the phone](06-setup.md) (first setup, key, players, PIN, diagnostics) | 4 | Done |
 | [07: install and guide](07-install-and-guide.md) (one command, full screen, updates, user guide) | 4 | Done |
-| [08: security fixes and pairing](08-security.md) (a number on the display before setup, updates behind the PIN, port 8080) | 5 | Approved, not started |
+| [08: security fixes and pairing](08-security.md) (a number on the display before setup, updates behind the PIN, port 8080) | 5 | Being built |
 
 ## How an epic runs
 

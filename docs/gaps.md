@@ -44,7 +44,7 @@ Rotation and the cursor no longer depend on the system ([0013](adr/0013-rotation
 
 ### G6: local network security
 
-The companion uses plain HTTP, so the TMDB key crosses the home network unencrypted during setup. With the PIN off, anyone on the network can change the rating limit. During setup, whoever opens the companion first configures it.
+The companion uses plain HTTP, so the TMDB key crosses the home network unencrypted during setup. With the PIN off, anyone on the network can change the rating limit. During setup, only someone who sees the display can configure it: the companion asks for the pairing code shown only on the Raspberry Pi's own screen. The rest stays open.
 
 ### G7: changing address
 

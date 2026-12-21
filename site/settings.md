@@ -65,7 +65,7 @@ next_url: /updates.html
   </section>
   <section class="info-card">
     <h2 id="updates">Updates</h2>
-    <p>See the version and install a new one when you ask. See <a href="updates.html">Updates</a>.</p>
+    <p>See the version and install a new one when you ask. With a PIN set, looking for a new version and installing one need the PIN too. See <a href="updates.html">Updates</a>.</p>
   </section>
   <section class="info-card">
     <h2 id="diagnostics">Diagnostics</h2>

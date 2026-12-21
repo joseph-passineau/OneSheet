@@ -24,6 +24,14 @@ next_url: /privacy.html
 
 You can change when the screen goes dark in <a href="settings.html#burn-in-protection">Settings, Burn-in protection</a>. If the screen is still black, check that the Pi has power and that the screen cable is in.
 
+## The phone refuses the number
+
+If the companion says **Wrong number. Look at the display.**, look at the display again and type the number shown now. The number changes when the Raspberry Pi restarts, so the old one no longer works. If it says **Too many tries. Wait one minute.**, wait one minute and try again with the number on the display.
+
+## The number isn't shown
+
+The number only appears on the Raspberry Pi's own screen. On another device, the display says **The number to type is on the Raspberry Pi's own screen.** Go to the Raspberry Pi and read the number there.
+
 ## "No network connection"
 
 The Pi can't reach your Wi-Fi network. Check that your Wi-Fi network is working and that the Pi is in range. If the name or password is wrong, connect the Pi to your router with a cable. OneSheet tries again every few seconds and keeps showing saved posters when it can.
