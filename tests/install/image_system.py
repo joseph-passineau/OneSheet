@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
-import contextlib
 import os
 import secrets
 import shlex
 import shutil
-import signal
 import subprocess
 import time
 from pathlib import Path
-from typing import Any
 
 from arm_log import record_command
 from certificate import make_certificate
 from desktop_session import mask_service, wait_for_desktop_session
 from image_mount import Rootfs
+from machine_control import (
+    STOP_TIMEOUT,
+    ensure_not_registered,
+    terminate,
+    wait_until_stopped,
+)
 
 INSTALL_FOLDER = Path(__file__).resolve().parent
 MACHINE = "onesheet-test"
@@ -200,6 +203,7 @@ class Machine:
     def start(self) -> None:
         if self.process is not None:
             return
+        ensure_not_registered(MACHINE)
         log = self.log_path.open("w", encoding="utf-8")
         environment = dict(os.environ)
         environment["SYSTEMD_NSPAWN_API_VFS_WRITABLE"] = "network"
@@ -225,7 +229,8 @@ class Machine:
         deadline = time.monotonic() + BOOT_TIMEOUT
         while time.monotonic() < deadline:
             if self.process is not None and self.process.poll() is not None:
-                raise RuntimeError("systemd-nspawn stopped.")
+                log_text = self.log_path.read_text(encoding="utf-8", errors="replace")
+                raise RuntimeError(f"systemd-nspawn stopped:\n{log_text}")
             probe = container_run(MACHINE, ["/bin/true"], timeout=10.0, check=False)
             if probe.returncode == 0:
                 return
@@ -238,23 +243,22 @@ class Machine:
     def stop(self) -> None:
         if self.process is None:
             return
+        process = self.process
         subprocess.run(["machinectl", "poweroff", MACHINE], check=False)
         try:
-            self.process.wait(timeout=60.0)
+            process.wait(timeout=STOP_TIMEOUT)
         except subprocess.TimeoutExpired:
             self.kill_hard()
+            return
+        wait_until_stopped(MACHINE, process)
         self.process = None
         time.sleep(2.0)
 
     def kill_hard(self) -> None:
         if self.process is None:
             return
-        os_any: Any = os
-        signal_any: Any = signal
-        with contextlib.suppress(ProcessLookupError):
-            os_any.killpg(os_any.getpgid(self.process.pid), signal_any.SIGKILL)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            self.process.wait(timeout=30.0)
+        process = self.process
+        terminate(MACHINE, process)
         self.process = None
         time.sleep(2.0)
 
