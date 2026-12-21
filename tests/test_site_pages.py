@@ -86,6 +86,14 @@ def test_the_guide_needs_the_right_boards_and_explains_the_desktop_command() -> 
     assert "~/.local/share/onesheet/current/onesheet-kiosk --exit" in wrong
 
 
+def test_the_install_page_says_the_script_asks_to_restart() -> None:
+    install = (SITE / "install.md").read_text(encoding="utf-8")
+    setup = (ROOT / "packaging" / "setup.sh").read_text(encoding="utf-8")
+    assert "Restart now? [y/N]" in setup
+    assert "Restart now? [y/N]" in install
+    assert "sudo reboot" in install
+
+
 def test_the_mockup_can_hide_the_classic_theme_choice() -> None:
     mockup = (ROOT / "docs" / "mockup" / "mockup.js").read_text(encoding="utf-8")
     assert 'options.has("guide")' in mockup

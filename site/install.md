@@ -56,7 +56,10 @@ next_url: /first-setup.html
     <span class="step-card__num" aria-hidden="true">4</span>
     <div class="step-card__body">
       <h2 id="4-restart">Restart</h2>
-      <p>Type <code>sudo reboot</code> in the terminal and press Enter, or choose <strong>Restart</strong> from the desktop menu.</p>
+      <p>Then it asks:</p>
+      <pre><code>Restart now? [y/N]</code></pre>
+      <p>Type <code>y</code> and press Enter, and the Raspberry Pi restarts by itself.</p>
+      <p>If you answered <code>n</code>, or it didn't ask, type <code>sudo reboot</code> in the terminal and press Enter, or choose <strong>Restart</strong> from the desktop menu.</p>
       <p>After it starts again, the screen shows a code. Keep it there and go to <a href="first-setup.html">First setup</a>.</p>
     </div>
   </li>
