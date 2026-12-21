@@ -71,6 +71,17 @@ def test_every_action_in_the_install_workflow_is_pinned() -> None:
         assert ACTION_USE.search(line), line
 
 
+def test_setup_uv_saves_no_cache_in_the_install_workflow() -> None:
+    lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
+    start = next(n for n, line in enumerate(lines) if "astral-sh/setup-uv@" in line)
+    step = []
+    for line in lines[start + 1 :]:
+        if line.lstrip().startswith("- "):
+            break
+        step.append(line.strip())
+    assert "enable-cache: false" in step
+
+
 def test_the_workflow_allows_chromium_sandbox_before_the_arm_suite() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     sysctl_path = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"

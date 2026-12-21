@@ -26,6 +26,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
+          # Only uv itself is used here, so there is never a cache to save.
+          enable-cache: false
       - name: Cache Raspberry Pi OS image
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

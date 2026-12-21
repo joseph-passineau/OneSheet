@@ -561,4 +561,6 @@ The same failure also saved an empty journal again ("No journal files were found
 
 *Read on 2026-12-21, pull request 10, at `c8e1121`.* Must fix 38 works, and **the whole ARM suite passed** (373 seconds): the first install, the restart, the setup from the phone, the killed browser, the power cut, the same command again ("Already up to date"), a good update to 1.1.0, a bad update to 1.2.0 that went back, and the uninstall. The five pictures are right. The job still failed, after the suite, in the clean-up of `setup-uv`: `Cache path /home/runner/work/_temp/setup-uv-cache does not exist on disk`. Its `enable-cache` is `auto` by default, which turns the cache on for GitHub-hosted runners ([setup-uv's README at v10.4.2](https://github.com/astral-sh/setup-uv/blob/36300bab3f61b84e19f32b6bd26b7897f3c7e951/README.md)), but this workflow never fills it.
 
-- [ ] **Must fix 39: the install workflow fails after a passing suite.** `.github/workflows/install.yml`, the `setup-uv` step. Add `enable-cache: false`. A test checks it. Leave `check.yml` as it is: it runs `uv sync`, which fills the cache.
+- [x] **Must fix 39: the install workflow fails after a passing suite.** `.github/workflows/install.yml`, the `setup-uv` step. Add `enable-cache: false`. A test checks it. Leave `check.yml` as it is: it runs `uv sync`, which fills the cache.
+
+  Fixed by the reviewer at the owner's request: `enable-cache: false` in `install.yml`, with `test_setup_uv_saves_no_cache_in_the_install_workflow`, which fails without it.
