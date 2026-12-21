@@ -190,8 +190,8 @@ def test_the_arm_runner_sets_up_pi_starts_the_desktop_and_waits_after_each_start
     run_text = RUN.read_text(encoding="utf-8")
     starts = run_text.count("machine.start()")
     assert starts == EXPECTED_STARTS
-    assert run_text.count("_start_pi_session(machine)") == EXPECTED_RESTARTS
-    assert run_text.count("_start_pi_session(machine, password_hash)") == 1
+    assert run_text.count("_start_pi_session(machine, disk)") == EXPECTED_RESTARTS
+    assert run_text.count("_start_pi_session(machine, disk, password_hash)") == 1
     assert "password_hash = prepare_rootfs(" in run_text
     assert 'step("Set up the pi user")' in run_text
     assert 'step("Start pi\'s desktop session")' in run_text

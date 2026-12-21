@@ -13,9 +13,9 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from arm_log import step
 from arm_report import copy_pictures, report_failure_safely
 from desktop_session import check_user_namespaces, set_up_user, start_desktop
+from disk_usage import DiskUsage
 from image_mount import (
     Rootfs,
     enlarge_image,
@@ -134,48 +134,53 @@ def build_command(info: dict[str, str]) -> str:
 # LightDM's automatic login and Raspberry Pi's first-start setup are not tested:
 # they need text consoles that a container doesn't have. They are part of
 # Raspberry Pi OS, not of OneSheet.
-def _start_pi_session(machine: Machine, password_hash: str | None = None) -> None:
+def _start_pi_session(machine: Machine, disk: DiskUsage, password_hash: str | None = None) -> None:
     if password_hash is not None:
-        step("Set up the pi user")
+        disk.step("Set up the pi user")
         set_up_user(MACHINE, password_hash, container_run)
-    step("Start pi's desktop session")
+    disk.step("Start pi's desktop session")
     start_desktop(MACHINE)
-    step("Wait for pi's desktop session")
+    disk.step("Wait for pi's desktop session")
     machine.wait_for_desktop_session()
-    step("Check user namespaces")
+    disk.step("Check user namespaces")
     check_user_namespaces(MACHINE, container_run)
 
 
 def run_phases(
     machine: Machine,
-    rootfs: Rootfs,
     artifacts: Path,
-    release_url: str,
-    releases_api_url: str,
+    urls: tuple[str, str],
+    disk: DiskUsage,
 ) -> None:
     scenario = ["/usr/bin/python3", "-u", "/opt/onesheet-test/arm_scenarios.py"]
-    step("Run the install phase")
+    disk.step("Run the install phase")
+    disk.before_phase()
     output = machine.run([*scenario, "install"], user="pi", timeout=1200.0)
     say(output.strip())
-    step("Boot after the install")
+    disk.after_phase("install")
+    disk.step("Boot after the install")
     machine.stop()
     machine.start()
-    _start_pi_session(machine)
-    start_origin(machine, release_url, releases_api_url)
-    step("Run the after-boot phase")
+    _start_pi_session(machine, disk)
+    start_origin(machine, *urls)
+    disk.step("Run the after-boot phase")
+    disk.before_phase()
     output = machine.run([*scenario, "after-boot"], user="pi", timeout=1200.0)
     say(output.strip())
-    step("Power cut the container")
+    disk.after_phase("after-boot")
+    disk.step("Power cut the container")
     machine.kill_hard()
     machine.start()
-    _start_pi_session(machine)
-    start_origin(machine, release_url, releases_api_url)
+    _start_pi_session(machine, disk)
+    start_origin(machine, *urls)
     try:
-        step("Run the after-power-cut phase")
+        disk.step("Run the after-power-cut phase")
+        disk.before_phase()
         output = machine.run([*scenario, "after-power-cut"], user="pi", timeout=1800.0)
         say(output.strip())
+        disk.after_phase("after-power-cut")
     finally:
-        copy_pictures(rootfs.root, artifacts)
+        copy_pictures(machine.root, artifacts)
 
 
 def setup_image(
@@ -207,20 +212,21 @@ def _start_and_build(
     machine: Machine,
     info: dict[str, str],
     password_hash: str,
-    release_url: str,
-    releases_api_url: str,
+    urls: tuple[str, str],
+    disk: DiskUsage,
 ) -> None:
-    step("Start the container")
+    disk.step("Start the container")
     machine.start()
-    _start_pi_session(machine, password_hash)
-    step("Build the release archives")
+    _start_pi_session(machine, disk, password_hash)
+    disk.step("Build the release archives")
     container_run(
         "onesheet-test",
         ["/bin/bash", "-c", build_command(info)],
         timeout=1800.0,
     )
-    step("Start the fake origin")
-    start_origin(machine, release_url, releases_api_url)
+    disk.after_build()
+    disk.step("Start the fake origin")
+    start_origin(machine, *urls)
 
 
 def _close_run(machine: Machine | None, rootfs: Rootfs | None, work: Path | None) -> None:
@@ -235,25 +241,27 @@ def _close_run(machine: Machine | None, rootfs: Rootfs | None, work: Path | None
 def run_suite(repo: Path, args: argparse.Namespace) -> int:
     settings = read_image_settings()
     cache = Path(args.cache).expanduser()
-    release_url, releases_api_url = update_network_urls(repo)
+    urls = update_network_urls(repo)
     artifacts = Path(args.artifacts).expanduser()
+    disk = DiskUsage(repo)
     work: Path | None = None
     rootfs: Rootfs | None = None
     machine: Machine | None = None
     try:
-        step("Check and download the image")
+        disk.step("Check and download the image")
         archive = ensure_image(cache, settings)
-        step("Extract and enlarge the image")
+        disk.step("Extract and enlarge the image")
         work = Path(tempfile.mkdtemp(prefix="onesheet-arm-"))
         image = extract_image(archive, work)
         enlarge_image(image)
-        step("Mount the image")
+        disk.step("Mount the image")
         rootfs = Rootfs.mount(image, work)
         machine = Machine(rootfs.root)
-        step("Prepare the image")
+        disk.machine = machine
+        disk.step("Prepare the image")
         info, password_hash = setup_image(repo, rootfs, work, args)
-        _start_and_build(machine, info, password_hash, release_url, releases_api_url)
-        run_phases(machine, rootfs, artifacts, release_url, releases_api_url)
+        _start_and_build(machine, info, password_hash, urls, disk)
+        run_phases(machine, artifacts, urls, disk)
     except BaseException as error:
         report_failure_safely(
             error,
